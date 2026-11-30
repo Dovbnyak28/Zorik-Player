@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.zorik.player.core.i18n.AppLanguage
 import app.zorik.player.core.ui.findActivity
+import app.zorik.player.ui.platform.ignoreLegacyFocusReturn
 import app.zorik.player.ui.platform.launchOrLogAbsence
 import app.zorik.player.ui.settings.LocalIconPackCheck
 import app.zorik.player.ui.settings.rememberIconPackCheckAction
@@ -199,6 +200,8 @@ internal fun MainAppContent(
     GuidedTourHost(
         state = guidedTourState,
         callbacks = guidedTourCallbacks,
+        // The main window's outermost layout: see the modifier for why one is needed below API 28.
+        modifier = Modifier.ignoreLegacyFocusReturn(),
         tips = tipConditions,
         hasChannels = playlistState.channels.isNotEmpty(),
     ) {
