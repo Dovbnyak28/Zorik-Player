@@ -255,7 +255,7 @@ Favorites and Settings. Only the first iteration sees the first-run screens: the
 language and accepted terms behind, so the generator walks the gates only when a language picker
 actually appears and every later iteration starts on Home (before 2026-11-26 it waited for the
 picker every time and failed on iteration 2). Last regenerated 2026-11-26 on a plain API 36
-`google_apis` AVD (320x640, swiftshader, no root): stable after 6 iterations, about 5 minutes. The synthetic state is prepared by activities compiled only into `benchmarkRelease` and
+`google_apis_playstore` AVD (320x640, swiftshader, no root): stable after 6 iterations, about 5 minutes. The synthetic state is prepared by activities compiled only into `benchmarkRelease` and
 `nonMinifiedRelease`; `debug` and shipping `release` do not contain them. Append the previous
 wildcard block (`HSPLapp/zorik/player/**->**(**)**` +
 `HSPLandroidx/media3/exoplayer/**->**(**)**`/`common/**`) to the end rather than replacing it

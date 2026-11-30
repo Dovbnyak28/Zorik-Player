@@ -36,6 +36,10 @@ local build produces.
 - Startup profile regenerated for the new first launch, now also covering Favorites and Settings:
   cold start to the first screen on a Mi A2 went from about 470 ms to 415 ms. A tip over playing
   video no longer makes the player page drop frames (29 ms -> 13 ms median frame).
+- Android 7-8.1: the keyboard no longer opens by itself. After a search field was used, opening
+  another screen could focus a text field nobody touched (in Settings the page jumped down to the
+  icon-pack address), and opening a channel from search handed the focus straight back to the
+  search field.
 - Picture-in-picture: pressing Home during fullscreen playback now enters PiP on Android 8-11 too
   (it only did so automatically from Android 12; older releases paused the video instead).
 - Dependencies: Google Play Billing 9.1, Media3 1.11.1 (software decoder rebuilt and re-verified against

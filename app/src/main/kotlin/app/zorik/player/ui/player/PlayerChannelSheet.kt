@@ -52,6 +52,7 @@ import kotlinx.coroutines.delay
 import app.zorik.player.playlist.M3uChannel
 import app.zorik.player.ui.UiTestTags
 import app.zorik.player.ui.components.uaTextFieldColors
+import app.zorik.player.ui.platform.ignoreLegacyFocusReturn
 import app.zorik.player.ui.theme.BodyText
 import app.zorik.player.ui.theme.AppIcons
 import app.zorik.player.ui.theme.ScreenHPadding
@@ -87,7 +88,8 @@ internal fun PlayerChannelSheet(
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = UaTheme.palette.surface2,
     ) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = ScreenHPadding)) {
+        // The sheet is its own window, and Search on the keyboard clears its field's focus.
+        Column(Modifier.ignoreLegacyFocusReturn().fillMaxWidth().padding(horizontal = ScreenHPadding)) {
             Text(stringResource(R.string.nav_channels), style = Title, color = UaTheme.palette.labelPrimary)
             ChannelSearchField(query, onQuery = { query = it })
             if (positions.isNullOrEmpty()) {
