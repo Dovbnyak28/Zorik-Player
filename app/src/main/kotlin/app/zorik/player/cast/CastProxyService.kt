@@ -52,7 +52,7 @@ enum class CastProxyTarget { CHROMECAST, DLNA }
  * Keeps the process (and the local HLS [app.zorik.player.data.cast.ProxyServer] it hosts) alive
  * while a Cast session is being served through the proxy fallback, so MIUI/HyperOS and friends
  * don't kill the app in the background mid-cast. Owns no delivery logic - [CastSessionRepository]
- * starts/stops this 1:1 with the proxy's own start()/stop() (see [ProxySessionPolicy]) via
+ * starts/stops this 1:1 with the proxy's own start()/stop() via
  * [start]/[stop], command-intent only, no binding. Also owns the wake/wifi locks for exactly its
  * own lifetime, since they only make sense while this service (and the proxy) is alive.
  */

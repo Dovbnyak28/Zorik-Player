@@ -3,9 +3,7 @@ package app.zorik.player.core.security
 /**
  * Bytes to lowercase hex, without going through `String.format`.
  *
- * Lifted out of [Fingerprint] when [FileDigest] needed the same encoding, so there is one of these
- * rather than two that could drift. Both reasons it looks like this came from there and both still
- * hold:
+ * Two reasons it looks like this:
  *
  * The digit table is written out rather than derived, so the encoding can never depend on the
  * device's default locale the way `String.format` would - these digests are used as filenames and

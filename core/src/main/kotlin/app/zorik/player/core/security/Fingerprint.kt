@@ -23,7 +23,7 @@ object Fingerprint {
     // This runs on the main thread once per list row (FavoriteKey.of, reached from isFavorite/
     // isChannelLocked) and once per icon candidate, so the hex encoding is a real hot path, not
     // incidental formatting - see [Hex], which is where that encoding and the measurement behind
-    // its shape now live, shared with [FileDigest].
+    // its shape live.
     fun of(value: String): String {
         // digest(input) resets the instance on its way out, so a reused one starts clean; reset()
         // here covers only the case of a caller that threw between an update() and a digest(),

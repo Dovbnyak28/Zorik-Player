@@ -93,9 +93,9 @@ Activation (`proxy/RawTsRemuxActivation.kt`, evaluated once per playlist-resourc
 
 - the response isn't already a recognized HLS playlist (`PlaylistDetector`),
 - its first bytes actually look like MPEG-TS (0x47 sync bytes 188 bytes apart),
-- `core/cast/CastCompatibilityPolicy` classifies the codecs (probed the same way as the Cast pre-flight
-  check, via `core/cast/TsProgramInfoParser`) as `Compatible` - an incompatible codec would still fail
-  after remuxing, so this path only ever fixes the container, never the codec,
+- `core/cast/CastCompatibilityPolicy` does not report `IncompatibleVideo` (MPEG-2 video) for the codecs
+  `core/cast/TsProgramInfoParser` reads from the same response's first bytes - an incompatible codec
+  would still fail after remuxing, so this path only ever fixes the container, never the codec,
 - `AppPreferences.rawTsRemuxEnabled` is on (default true - an escape hatch in case keyframe
   detection turns out unreliable on some real broadcast; switching it off falls back to the
   previous plain passthrough behavior with no release needed).

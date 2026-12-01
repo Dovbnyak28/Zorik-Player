@@ -83,14 +83,6 @@ class FeaturePolicyTest {
         }
     }
 
-    @Test
-    fun isFreeAgreesWithTheFreeTiersOwnSet() {
-        val free = FeaturePolicy.featuresFor(LicenseTier.FREE)
-        for (feature in Feature.entries) {
-            assertEquals(feature.name, feature in free, FeaturePolicy.isFree(feature))
-        }
-    }
-
     /** Reserved names must stay locked until something implements them: a flag that reads "unlocked"
      * for a feature with no code behind it is how a paywall accidentally advertises nothing. */
     @Test
@@ -100,8 +92,9 @@ class FeaturePolicyTest {
             Feature.NAS, Feature.SMB, Feature.WEBDAV,
             Feature.PLEX, Feature.JELLYFIN, Feature.EMBY,
         )
+        val free = FeaturePolicy.featuresFor(LicenseTier.FREE)
         for (feature in reserved) {
-            assertTrue("$feature must not be free", !FeaturePolicy.isFree(feature))
+            assertTrue("$feature must not be free", feature !in free)
         }
     }
 }
