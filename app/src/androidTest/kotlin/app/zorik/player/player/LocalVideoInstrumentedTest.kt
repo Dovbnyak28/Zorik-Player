@@ -10,7 +10,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import app.zorik.player.ui.player.VideoSurface
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.test.uiautomator.By
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.test.onNodeWithContentDescription

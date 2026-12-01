@@ -1,8 +1,6 @@
 package app.zorik.player.ui.player
 
-import android.app.Activity
 import android.content.Context
-import android.content.ContextWrapper
 import android.os.Build
 import androidx.annotation.OptIn
 import androidx.compose.foundation.layout.Box
@@ -11,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import app.zorik.player.core.ui.findActivity
 import app.zorik.player.ui.components.LocalOpeningInProgress
 import app.zorik.player.ui.components.rememberOpening
 import androidx.compose.ui.platform.LocalContext
@@ -162,14 +161,6 @@ fun PlayerHost(
             }
         }
     }
-}
-
-/** Unwraps the (possibly themed/wrapped) Compose [Context] to the host Activity, so
- * [Activity.isChangingConfigurations] can distinguish a real close from a rotation. */
-private tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
 }
 
 /** Below API 26 there is no picture-in-picture to be in, and the property does not exist. */

@@ -15,6 +15,7 @@ import app.zorik.player.core.i18n.AppLanguage
 import app.zorik.player.epg.EpgUiState
 import app.zorik.player.premium.Feature
 import app.zorik.player.ui.components.SecondaryButton
+import app.zorik.player.ui.language.nativeNameRes
 import app.zorik.player.ui.premium.LocalFeatureGate
 import app.zorik.player.ui.theme.AppIcons
 import app.zorik.player.ui.theme.AppTheme
@@ -96,13 +97,6 @@ internal fun AppTheme.nameRes(): Int = when (this) {
     AppTheme.MIDNIGHT -> R.string.theme_name_midnight
     AppTheme.DAYLIGHT -> R.string.theme_name_daylight
     AppTheme.SYSTEM -> R.string.theme_name_system
-}
-
-private fun AppLanguage.nativeNameRes(): Int = when (this) {
-    AppLanguage.UKRAINIAN -> R.string.language_name_uk
-    AppLanguage.ENGLISH -> R.string.language_name_en
-    AppLanguage.RUSSIAN -> R.string.language_name_ru
-    AppLanguage.SPANISH -> R.string.language_name_es
 }
 
 @Composable

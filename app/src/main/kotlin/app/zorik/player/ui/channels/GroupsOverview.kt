@@ -40,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -70,7 +69,6 @@ import app.zorik.player.ui.components.uaTextFieldColors
 import app.zorik.player.ui.theme.AppIcons
 import app.zorik.player.ui.theme.Caption
 import app.zorik.player.ui.theme.GapM
-import app.zorik.player.ui.theme.GroupTileMinWidth
 import app.zorik.player.ui.theme.PRESS_SCALE_ROUND
 import app.zorik.player.ui.theme.RadiusField
 import app.zorik.player.ui.theme.RadiusItem

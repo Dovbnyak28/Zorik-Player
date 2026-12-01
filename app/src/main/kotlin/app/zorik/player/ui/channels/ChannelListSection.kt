@@ -38,7 +38,6 @@ import app.zorik.player.R
 import app.zorik.player.data.playlist.filterPlaylistChannels
 import app.zorik.player.core.settings.ChannelLayout
 import app.zorik.player.core.settings.ListDensity
-import app.zorik.player.epg.EpgLookup
 import app.zorik.player.epg.EpgUiState
 import app.zorik.player.playlist.ChannelListKeys
 import app.zorik.player.playlist.ChannelRowShape
@@ -56,7 +55,6 @@ import app.zorik.player.ui.theme.RadiusList
 import app.zorik.player.ui.theme.ChannelTileMinWidth
 import app.zorik.player.ui.theme.ChannelTileMinWidthLarge
 import app.zorik.player.ui.theme.HairlineInsetChannels
-import app.zorik.player.ui.theme.raisedSurface
 import java.io.File
 
 /** One already-selected group's channels: back + title + search, then the list/grid rendering. */
@@ -273,7 +271,7 @@ private fun ChannelLayout.icon(): ImageVector = when (this) {
     ChannelLayout.LARGE_ICONS -> AppIcons.LargeIcons
 }
 
-private fun ChannelLayout.labelRes(): Int = when (this) {
+internal fun ChannelLayout.labelRes(): Int = when (this) {
     ChannelLayout.LIST -> R.string.channel_layout_list
     ChannelLayout.GRID -> R.string.channel_layout_grid
     ChannelLayout.LARGE_ICONS -> R.string.channel_layout_large_icons

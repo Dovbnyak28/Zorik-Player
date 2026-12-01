@@ -23,6 +23,7 @@ import app.zorik.player.playlist.groupDisplayKey
 import app.zorik.player.premium.Feature
 import app.zorik.player.settings.CacheKind
 import app.zorik.player.settings.SettingsUiState
+import app.zorik.player.ui.channels.labelRes
 import app.zorik.player.ui.components.SegmentedControl
 import app.zorik.player.ui.premium.LocalFeatureGate
 import app.zorik.player.ui.theme.AppIcons
@@ -243,12 +244,6 @@ private fun detailLevelLabelRes(index: Int): Int = when (index) {
     0 -> R.string.settings_detail_level_full
     1 -> R.string.settings_detail_level_balanced
     else -> R.string.settings_detail_level_data_saver
-}
-
-private fun ChannelLayout.labelRes(): Int = when (this) {
-    ChannelLayout.LIST -> R.string.channel_layout_list
-    ChannelLayout.GRID -> R.string.channel_layout_grid
-    ChannelLayout.LARGE_ICONS -> R.string.channel_layout_large_icons
 }
 
 private fun BufferSize.labelRes(): Int = when (this) {

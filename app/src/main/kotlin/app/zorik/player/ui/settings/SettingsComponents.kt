@@ -247,18 +247,7 @@ internal fun SettingsSwitchCard(
             Text(description, style = Caption, color = UaTheme.palette.labelSecondary,
                 modifier = Modifier.padding(top = 2.dp))
         }
-        Switch(
-            checked = checked,
-            onCheckedChange = null,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = UaTheme.palette.accentOnFill,
-                checkedTrackColor = UaTheme.palette.azure,
-                checkedBorderColor = UaTheme.palette.azure,
-                uncheckedThumbColor = UaTheme.palette.labelSecondary,
-                uncheckedTrackColor = UaTheme.palette.surface2,
-                uncheckedBorderColor = UaTheme.palette.hairline,
-            ),
-        )
+        SettingsSwitch(checked)
     }
 }
 
@@ -280,19 +269,25 @@ internal fun SwitchRow(label: String, checked: Boolean, onCheckedChange: (Boolea
             color = UaTheme.palette.labelPrimary,
             modifier = Modifier.weight(1f),
         )
-        Switch(
-            checked = checked,
-            onCheckedChange = null,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = UaTheme.palette.accentOnFill,
-                checkedTrackColor = UaTheme.palette.azure,
-                checkedBorderColor = UaTheme.palette.azure,
-                uncheckedThumbColor = UaTheme.palette.labelSecondary,
-                uncheckedTrackColor = UaTheme.palette.surface2,
-                uncheckedBorderColor = UaTheme.palette.hairline,
-            ),
-        )
+        SettingsSwitch(checked)
     }
+}
+
+/** Display only: the row around it is the toggle, so the whole row can be tapped. */
+@Composable
+private fun SettingsSwitch(checked: Boolean) {
+    Switch(
+        checked = checked,
+        onCheckedChange = null,
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = UaTheme.palette.accentOnFill,
+            checkedTrackColor = UaTheme.palette.azure,
+            checkedBorderColor = UaTheme.palette.azure,
+            uncheckedThumbColor = UaTheme.palette.labelSecondary,
+            uncheckedTrackColor = UaTheme.palette.surface2,
+            uncheckedBorderColor = UaTheme.palette.hairline,
+        ),
+    )
 }
 
 @Composable

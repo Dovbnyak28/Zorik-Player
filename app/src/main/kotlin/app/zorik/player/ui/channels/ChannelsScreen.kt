@@ -124,44 +124,9 @@ fun ChannelsScreen(
             )
         }
 
-        // Only a URL-sourced playlist has anything to pull-to-refresh from; a file import would
-        // just spin and settle back with nothing having happened, which reads as broken.
-        if (playlistState.sourceUrl != null) {
-            PullToRefreshBox(
-                isRefreshing = playlistState.isLoading && playlistState.hasChannels,
-                onRefresh = onRefreshPlaylist,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            ) {
-                ChannelsContent(
-                    playlistState = playlistState,
-                    openGroup = openGroup,
-                    overviewGridState = overviewGridState,
-                    epgState = epgState,
-                    iconRefreshKey = iconRefreshKey,
-                    resolveIcon = resolveIcon,
-                    density = density,
-                    layout = layout,
-                    onChannelLayoutSelected = onChannelLayoutSelected,
-                    isFavorite = isFavorite,
-                    onToggleFavorite = onToggleFavorite,
-                    isChannelLocked = isChannelLocked,
-                    onOpenGroup = { openGroupKey = groupDisplayKey(it.group) },
-                    onCloseGroup = { openGroupKey = null },
-                    onOpenChannel = openChannel,
-                    onLongPressChannel = { channelActionsFor = it },
-                    onGuide = { guideChannel = it },
-                    pinnedGroupKeys = pinnedGroupKeys,
-                    hiddenGroupKeys = hiddenGroupKeys,
-                    onPinGroup = onPinGroup,
-                    onHideGroup = onHideGroup,
-                    onClearGroupOverride = onClearGroupOverride,
-                    onOpenAddPlaylist = onOpenAddPlaylist,
-                    onRefreshPlaylist = onRefreshPlaylist,
-                )
-            }
-        } else {
+        val content: @Composable (Modifier) -> Unit = { contentModifier ->
             ChannelsContent(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = contentModifier,
                 playlistState = playlistState,
                 openGroup = openGroup,
                 overviewGridState = overviewGridState,
@@ -187,6 +152,20 @@ fun ChannelsScreen(
                 onOpenAddPlaylist = onOpenAddPlaylist,
                 onRefreshPlaylist = onRefreshPlaylist,
             )
+        }
+
+        // Only a URL-sourced playlist has anything to pull-to-refresh from; a file import would
+        // just spin and settle back with nothing having happened, which reads as broken.
+        if (playlistState.sourceUrl != null) {
+            PullToRefreshBox(
+                isRefreshing = playlistState.isLoading && playlistState.hasChannels,
+                onRefresh = onRefreshPlaylist,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) {
+                content(Modifier)
+            }
+        } else {
+            content(Modifier.weight(1f).fillMaxWidth())
         }
         if (playlistState.hasChannels) BannerAdSlot(AdPlacement.CHANNELS_BANNER,
             Modifier.fillMaxWidth().padding(vertical = GapM))

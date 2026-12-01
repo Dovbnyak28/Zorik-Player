@@ -1,6 +1,8 @@
 package app.zorik.player.epg
 
 import app.zorik.player.core.io.readCountField
+import app.zorik.player.core.io.readNullableUTF
+import app.zorik.player.core.io.writeNullableUTF
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.EOFException
@@ -232,13 +234,6 @@ object EpgSnapshotCodec {
         input.readLong() // documentLength - unused; the payload runs to the stream's natural EOF.
         return DecodedEpgSnapshot.Document(EpgSnapshotHeader(sourceFingerprint, savedAtEpochMillis), rawInput)
     }
-
-    private fun DataOutputStream.writeNullableUTF(value: String?) {
-        writeBoolean(value != null)
-        if (value != null) writeUTF(value)
-    }
-
-    private fun DataInputStream.readNullableUTF(): String? = if (readBoolean()) readUTF() else null
 }
 
 /** Mirrors XMLTV parser's channel-id pool and aggregate ID/icon budget when restoring old caches. */
