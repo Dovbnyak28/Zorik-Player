@@ -4,7 +4,6 @@ import app.zorik.player.ui.theme.UaTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,29 +12,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import app.zorik.player.ui.tv.tvReadingFocus
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.zorik.player.R
 import app.zorik.player.ui.components.PrimaryButton
 import app.zorik.player.ui.components.SecondaryButton
-import app.zorik.player.ui.theme.AppIcons
 import app.zorik.player.ui.theme.BodyText
-import app.zorik.player.ui.theme.CardPadding
-import app.zorik.player.ui.theme.CardTitle
 import app.zorik.player.ui.theme.Caption
 import app.zorik.player.ui.theme.GapM
 import app.zorik.player.ui.theme.LargeTitle
-import app.zorik.player.ui.theme.RadiusCard
 import app.zorik.player.ui.theme.ScreenHPadding
-import app.zorik.player.ui.theme.raisedSurface
 
 /**
  * Renders the Terms of Use text. Used two ways:
@@ -76,24 +66,7 @@ fun TermsScreen(
             .safeDrawingPadding(),
     ) {
         if (onBackClick != null) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = ScreenHPadding, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBackClick) {
-                    Icon(
-                        AppIcons.ArrowBack,
-                        contentDescription = stringResource(R.string.common_back),
-                        tint = UaTheme.palette.labelPrimary,
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.terms_title),
-                    style = CardTitle,
-                    color = UaTheme.palette.labelPrimary,
-                    modifier = Modifier.padding(start = 4.dp),
-                )
-            }
+            ReadingPageHeader(title = stringResource(R.string.terms_title), onBackClick = onBackClick)
         } else {
             // First-launch gate: no back target to navigate to, so no back button - accepting or
             // declining (below) are the only two ways forward.
@@ -118,27 +91,7 @@ fun TermsScreen(
                 )
             }
             items(sections, key = { it.first }) { (titleRes, bodyRes) ->
-                Column(
-                    // Inside a LazyColumn item - shadow = false, see docs/DESIGN_SYSTEM.md "§D Depth".
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .tvReadingFocus()
-                        .raisedSurface(
-                            RoundedCornerShape(RadiusCard),
-                            UaTheme.palette.surface1,
-                            edgeColor = UaTheme.palette.hairline,
-                            shadow = false,
-                        )
-                        .padding(CardPadding),
-                ) {
-                    Text(text = stringResource(titleRes), style = CardTitle, color = UaTheme.palette.labelPrimary)
-                    Text(
-                        text = stringResource(bodyRes),
-                        style = BodyText,
-                        color = UaTheme.palette.labelSecondary,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
+                ReadingCard(title = stringResource(titleRes), body = stringResource(bodyRes))
             }
             item(key = "third-party-licenses") {
                 Text(stringResource(R.string.legal_ffmpeg_notice), style = Caption,
