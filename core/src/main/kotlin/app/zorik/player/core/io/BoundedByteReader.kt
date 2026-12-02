@@ -44,27 +44,6 @@ object BoundedByteReader {
     }
 
     /**
-     * Reads up to [maxBytes] from [input] and stops there, returning whatever was captured -
-     * unlike [readBytes], a source that keeps sending data past the cap is not treated as an
-     * error. Meant for callers that only need a bounded prefix regardless of how much more an
-     * upstream server decides to send (e.g. codec-sniffing a media segment where a misbehaving
-     * server ignored a Range request).
-     */
-    fun readAtMostBytes(input: InputStream, maxBytes: Int): ByteArray {
-        val buffer = ByteArrayOutputStream()
-        val chunk = ByteArray(CHUNK_SIZE)
-        var total = 0
-        while (total < maxBytes) {
-            val toRead = minOf(chunk.size, maxBytes - total)
-            val read = input.read(chunk, 0, toRead)
-            if (read == -1) break
-            total += read
-            buffer.write(chunk, 0, read)
-        }
-        return buffer.toByteArray()
-    }
-
-    /**
      * Streams [input] into [destination] chunk-by-chunk, never holding more than [CHUNK_SIZE]
      * bytes in memory at once - unlike [readBytes], this is meant for large downloads (e.g.
      * multi-megabyte EPG feeds) where buffering the whole body as a ByteArray would be wasteful.

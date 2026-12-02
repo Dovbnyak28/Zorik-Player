@@ -147,7 +147,7 @@ Only successful responses yield observations; 403/404/500 bodies do not become c
 An observer failure is logged without interrupting response serving. Observations retain a producer
 lease but no response, socket, Activity, or UI reference. HLS codecs are no longer fetched by a
 standalone probe: receiver errors remain the fallback signal, and no arbitrary variant can block
-the channel. `TsFirstSegmentDiagnostic` remains a standalone utility, not wired to playback.
+the channel. The standalone probe itself (`TsFirstSegmentDiagnostic`) has been removed.
 
 `CastDirectNetworkOwnershipTest` reproduces the previous receiver/probe conflict with real HTTP
 sockets and a shadowed Cast SDK. It now checks both one load and 30 rapid loads with late SDK results.

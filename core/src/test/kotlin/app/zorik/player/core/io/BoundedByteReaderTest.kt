@@ -75,23 +75,4 @@ class BoundedByteReaderTest {
         check(result is BoundedFileCopyResult.Success)
         assertArrayEquals(bytes, destination.readBytes())
     }
-
-    @Test
-    fun `readAtMostBytes truncates instead of failing when the source keeps sending data`() {
-        val bytes = ByteArray(1000) { it.toByte() }
-
-        val result = BoundedByteReader.readAtMostBytes(ByteArrayInputStream(bytes), maxBytes = 128)
-
-        assertEquals(128, result.size)
-        assertArrayEquals(bytes.copyOf(128), result)
-    }
-
-    @Test
-    fun `readAtMostBytes returns the full content when under the cap`() {
-        val bytes = byteArrayOf(1, 2, 3)
-
-        val result = BoundedByteReader.readAtMostBytes(ByteArrayInputStream(bytes), maxBytes = 128)
-
-        assertArrayEquals(bytes, result)
-    }
 }
