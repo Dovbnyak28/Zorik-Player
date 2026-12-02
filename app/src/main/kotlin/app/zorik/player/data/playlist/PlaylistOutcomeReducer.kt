@@ -47,5 +47,6 @@ object PlaylistOutcomeReducer {
         PlaylistOutcome.StorageError -> current.copy(isLoading = false, error = PlaylistError.Storage)
         is PlaylistOutcome.HttpError -> current.copy(isLoading = false, error = PlaylistError.Http(outcome.code))
         is PlaylistOutcome.ReadError -> current.copy(isLoading = false, error = PlaylistError.Network)
+        PlaylistOutcome.FileUnreadable -> current.copy(isLoading = false, error = PlaylistError.FileUnreadable)
     }
 }

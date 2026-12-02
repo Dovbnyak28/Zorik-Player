@@ -200,4 +200,16 @@ class PlaylistOutcomeReducerTest {
         assertEquals(loadedState.groups, result.groups)
         assertEquals(PlaylistError.Network, result.error)
     }
+
+    @Test
+    fun `an unreadable file is its own error and also preserves the previously loaded channels`() {
+        val result = PlaylistOutcomeReducer.reduce(
+            loadedState,
+            PlaylistOutcome.FileUnreadable,
+            fromCache = false,
+            displayName = null,
+        )
+        assertEquals(loadedState.groups, result.groups)
+        assertEquals(PlaylistError.FileUnreadable, result.error)
+    }
 }
