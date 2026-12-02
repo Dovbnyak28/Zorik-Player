@@ -1,5 +1,7 @@
 package app.zorik.player.ui.player
 
+import android.view.LayoutInflater
+import android.view.View
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -37,7 +39,7 @@ internal fun VideoSurface(viewModel: PlayerViewModel, resizeMode: Int, modifier:
             // surface type - see that file's doc. useController is still set here since
             // app:use_controller in that layout only seeds PlayerView's initial value, not a
             // persistent binding.
-            (android.view.LayoutInflater.from(ctx).inflate(R.layout.player_view, null) as PlayerView).apply {
+            (LayoutInflater.from(ctx).inflate(R.layout.player_view, null) as PlayerView).apply {
                 player = viewModel.player
                 useController = false
             }
@@ -51,7 +53,7 @@ internal fun VideoSurface(viewModel: PlayerViewModel, resizeMode: Int, modifier:
             if (view.player !== viewModel.player) view.player = viewModel.player
             view.resizeMode = resizeMode
             // AndroidView accessibility is exported by the native view, not only Compose semantics.
-            view.importantForAccessibility = android.view.View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            view.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
             view.contentDescription = description
         },
         // Without this, a disposed PlayerView keeps its `player` reference alive - the Player

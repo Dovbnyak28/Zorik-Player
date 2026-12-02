@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import app.zorik.player.R
+import app.zorik.player.favorites.FavoriteChannel
 import app.zorik.player.ui.components.uaTextFieldColors
 import app.zorik.player.ui.theme.AppIcons
 import app.zorik.player.ui.theme.UaTheme
@@ -31,5 +32,5 @@ internal fun FavoriteSearchField(query: String, onQueryChanged: (String) -> Unit
     )
 }
 
-internal fun filteredFavorites(items: List<app.zorik.player.favorites.FavoriteChannel>, query: String) =
+internal fun filteredFavorites(items: List<FavoriteChannel>, query: String) =
     if (query.isEmpty()) items else items.filter { it.displayName.contains(query, ignoreCase = true) }

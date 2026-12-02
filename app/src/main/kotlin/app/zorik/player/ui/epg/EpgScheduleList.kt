@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -66,7 +67,7 @@ internal fun ScheduleList(
             ?: schedule.current?.stopMillis
     }
 
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     // A single list state survives while the user switches between dates. Reset it when the
     // bucket contents change, otherwise a guide scrolled near the end of today can open tomorrow

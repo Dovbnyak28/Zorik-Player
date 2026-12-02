@@ -1,4 +1,7 @@
 package app.zorik.player.ui.components
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.LocalDensity
+import app.zorik.player.ui.theme.CaptionSemibold
 import app.zorik.player.ui.tv.tvFocus
 import app.zorik.player.ui.theme.UaTheme
 import app.zorik.player.ui.theme.raisedSurface
@@ -30,7 +33,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import app.zorik.player.ui.theme.motionDuration
@@ -67,9 +69,9 @@ internal fun HorizontalSegments(
         RoundedCornerShape(RadiusSegInner)
     }
 
-    var containerSizePx by remember { androidx.compose.runtime.mutableStateOf(IntSize.Zero) }
+    var containerSizePx by remember { mutableStateOf(IntSize.Zero) }
     val segmentWidthPx = if (options.isEmpty()) 0 else containerSizePx.width / options.size
-    val density = androidx.compose.ui.platform.LocalDensity.current
+    val density = LocalDensity.current
     val offsetX by animateDpAsState(
         targetValue = with(density) { (segmentWidthPx * selectedIndex).toDp() },
         animationSpec = tween(motionDuration(DUR_PRESS), easing = EaseSpring),
@@ -123,7 +125,7 @@ internal fun HorizontalSegments(
                 ) {
                     Text(
                         text = label,
-                        style = app.zorik.player.ui.theme.CaptionSemibold,
+                        style = CaptionSemibold,
                         color = if (selected) palette.accentOnFill else palette.labelSecondary,
                     )
                 }

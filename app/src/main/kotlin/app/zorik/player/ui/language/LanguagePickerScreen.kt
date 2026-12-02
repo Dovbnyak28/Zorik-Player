@@ -4,7 +4,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -234,7 +233,7 @@ private fun LanguageRow(
     }
 }
 
-private fun AppLanguage.nativeNameRes(): Int = when (this) {
+internal fun AppLanguage.nativeNameRes(): Int = when (this) {
     AppLanguage.UKRAINIAN -> R.string.language_name_uk
     AppLanguage.ENGLISH -> R.string.language_name_en
     AppLanguage.RUSSIAN -> R.string.language_name_ru

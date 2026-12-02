@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.zorik.player.R
+import app.zorik.player.ui.settings.SettingsNavigationRow
 import app.zorik.player.ui.theme.AppIcons
 import app.zorik.player.ui.theme.BodyRegular
 import app.zorik.player.ui.theme.Caption
@@ -74,7 +75,7 @@ private fun RemoteStatusIcon(state: RemoteHeaderState) {
 @Composable
 internal fun RemoteSettingsEntry() {
     if (LocalTvMode.current) return
-    app.zorik.player.ui.settings.SettingsNavigationRow(
+    SettingsNavigationRow(
         title = stringResource(R.string.remote_title),
         subtitle = stringResource(R.string.settings_remote_summary),
         icon = AppIcons.Remote,

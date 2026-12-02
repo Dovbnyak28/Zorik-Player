@@ -10,6 +10,9 @@ import android.provider.Settings
 import android.util.Rational
 import android.view.WindowManager
 import androidx.annotation.RequiresApi
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import java.lang.ref.WeakReference
 import app.zorik.player.core.concurrent.runCatchingNonFatal
 import androidx.media3.common.VideoSize
@@ -176,16 +179,16 @@ internal object FullscreenController {
             ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
         if (activity.requestedOrientation != orientation) activity.requestedOrientation = orientation
-        val windowInsetsController = androidx.core.view.WindowCompat.getInsetsController(
+        val windowInsetsController = WindowCompat.getInsetsController(
             activity.window,
             activity.window.decorView,
         )
         if (enabled) {
             windowInsetsController.systemBarsBehavior =
-                androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            windowInsetsController.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            windowInsetsController.hide(WindowInsetsCompat.Type.systemBars())
         } else {
-            windowInsetsController.show(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            windowInsetsController.show(WindowInsetsCompat.Type.systemBars())
         }
     }
 }

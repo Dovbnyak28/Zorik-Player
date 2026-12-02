@@ -30,7 +30,6 @@ import app.zorik.player.ui.theme.AppTheme
 import app.zorik.player.ui.theme.ZorikTheme
 import app.zorik.player.ui.tv.TvInputRegistry
 import app.zorik.player.ui.tv.TvPresentation
-import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test

@@ -1,5 +1,10 @@
 package app.zorik.player
 
+import android.os.SystemClock
+import app.zorik.player.app.BackupRestoreTarget
+import app.zorik.player.app.BackupRestoreWorkflow
+import app.zorik.player.data.backup.BackupDocumentReader
+import app.zorik.player.data.premium.PremiumAvailability
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
 import android.app.Application
@@ -21,7 +26,6 @@ import app.zorik.player.data.premium.PremiumRepository
 import app.zorik.player.premium.DeveloperMode
 import app.zorik.player.premium.Entitlements
 import app.zorik.player.data.premium.PlayBillingProvider
-import app.zorik.player.premium.PremiumAvailability
 import app.zorik.player.premium.Feature
 import app.zorik.player.premium.FeatureManager
 import app.zorik.player.premium.billing.BillingConnectionState
@@ -58,7 +62,6 @@ import app.zorik.player.playlist.PlaylistSource
 import app.zorik.player.playlist.PlaylistUiState
 import app.zorik.player.settings.CacheKind
 import app.zorik.player.settings.SettingsUiState
-import java.io.File
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -220,10 +223,10 @@ class AppViewModel @JvmOverloads constructor(
     )
     val backupImportSummary: StateFlow<BackupImportSummary?> = backupController.backupImportSummary
     val backupExportResult: StateFlow<BackupExportResult?> = backupController.backupExportResult
-    internal val backupRestoreWorkflow = app.zorik.player.app.BackupRestoreWorkflow(
+    internal val backupRestoreWorkflow = BackupRestoreWorkflow(
         scope = viewModelScope,
         read = { uri -> withContext(ioDispatcher) {
-            app.zorik.player.data.backup.BackupDocumentReader.read(application, uri, currentCoroutineContext().job)
+            BackupDocumentReader.read(application, uri, currentCoroutineContext().job)
         } },
         prepare = { data ->
             if (playlistController.sourceInitialization.awaitLoaded() == null) {
@@ -234,7 +237,7 @@ class AppViewModel @JvmOverloads constructor(
         current = ::buildBackupData,
         apply = { data -> if (Feature.BACKUP in entitlements.value.unlocked) backupController.importDecoded(
             data,
-            app.zorik.player.app.BackupRestoreTarget(
+            BackupRestoreTarget(
                 currentSources = { playlistSources.value },
                 currentFavorites = { favorites.value },
                 onSourcesMerged = { playlistController.applyImportedSources(it, activateIfNeeded = true).join() },
@@ -329,7 +332,7 @@ class AppViewModel @JvmOverloads constructor(
 
     /** Taken once, at construction, so the report can say how long the app had been running - which
      * is what tells a reader whether the log below could contain the moment being reported. */
-    internal val processStartedAtMillis = android.os.SystemClock.elapsedRealtime()
+    internal val processStartedAtMillis = SystemClock.elapsedRealtime()
 
     /** Builds the "Send diagnostics" report text (see HelpScreen) - see [diagnosticsSnapshot]. */
     fun buildDiagnosticsReport(): String = DiagnosticsReportBuilder.build(diagnosticsSnapshot())

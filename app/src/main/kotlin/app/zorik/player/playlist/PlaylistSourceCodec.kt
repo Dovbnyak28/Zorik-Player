@@ -3,6 +3,8 @@ package app.zorik.player.playlist
 import app.zorik.player.core.concurrent.runCatchingNonFatal
 import app.zorik.player.core.io.presizeFor
 import app.zorik.player.core.io.readCountField
+import app.zorik.player.core.io.readNullableUTF
+import app.zorik.player.core.io.writeNullableUTF
 import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.EOFException
@@ -82,14 +84,5 @@ object PlaylistSourceCodec {
             sources += PlaylistSource(id, type, location, displayName, addedAtEpochMillis)
         }
         return sources
-    }
-
-    private fun DataOutputStream.writeNullableUTF(value: String?) {
-        writeBoolean(value != null)
-        if (value != null) writeUTF(value)
-    }
-
-    private fun DataInputStream.readNullableUTF(): String? {
-        return if (readBoolean()) readUTF() else null
     }
 }

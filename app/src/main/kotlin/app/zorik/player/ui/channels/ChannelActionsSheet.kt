@@ -1,9 +1,7 @@
 package app.zorik.player.ui.channels
 import app.zorik.player.ui.theme.UaTheme
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -13,10 +11,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.dp
 import app.zorik.player.R
-import app.zorik.player.ui.theme.BodyText
 import app.zorik.player.ui.theme.GapM
 import app.zorik.player.ui.theme.ScreenHPadding
 import app.zorik.player.ui.theme.Title
@@ -52,11 +47,11 @@ fun ChannelActionsSheet(
                 color = UaTheme.palette.labelPrimary,
                 modifier = Modifier.padding(bottom = GapM),
             )
-            ChannelActionRow(
+            SheetActionRow(
                 label = stringResource(R.string.channels_channel_guide),
                 onClick = { onOpenGuide(); onDismiss() },
             )
-            ChannelActionRow(
+            SheetActionRow(
                 label = stringResource(
                     if (isFavorite) {
                         R.string.channels_channel_remove_favorite
@@ -66,24 +61,12 @@ fun ChannelActionsSheet(
                 ),
                 onClick = { onToggleFavorite(); onDismiss() },
             )
-            ChannelActionRow(
+            SheetActionRow(
                 label = stringResource(
                     if (isLocked) R.string.channels_channel_unlock else R.string.channels_channel_lock,
                 ),
                 onClick = { onToggleLock(); onDismiss() },
             )
         }
-    }
-}
-
-@Composable
-private fun ChannelActionRow(label: String, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
-            .padding(vertical = 14.dp),
-    ) {
-        Text(text = label, style = BodyText, color = UaTheme.palette.labelPrimary)
     }
 }

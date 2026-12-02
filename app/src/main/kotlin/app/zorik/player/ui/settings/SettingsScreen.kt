@@ -6,21 +6,17 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.zorik.player.R
@@ -39,10 +35,10 @@ import app.zorik.player.playlist.PlaylistUiState
 import app.zorik.player.premium.PremiumSectionState
 import app.zorik.player.settings.CacheKind
 import app.zorik.player.settings.SettingsUiState
+import app.zorik.player.ui.components.ScreenHeader
+import app.zorik.player.ui.language.nativeNameRes
 import app.zorik.player.ui.theme.AppTheme
 import app.zorik.player.ui.theme.ScreenHPadding
-import app.zorik.player.ui.theme.Title
-import app.zorik.player.ui.theme.UaTheme
 
 
 @Composable
@@ -119,7 +115,7 @@ fun SettingsScreen(
             Column(
                 modifier = modifier.fillMaxWidth(),
             ) {
-                app.zorik.player.ui.components.ScreenHeader(
+                ScreenHeader(
                     title = stringResource(settingsPageTitle(page)),
                     onBack = if (page == SettingsPage.OVERVIEW) null else ({ page = SettingsPage.OVERVIEW }),
                 )
@@ -141,9 +137,9 @@ fun SettingsScreen(
                         SettingsPage.OVERVIEW -> SettingsOverview(
                             generalSummary = stringResource(R.string.settings_page_general_summary) +
                                 " · " +
-                                stringResource(currentLanguage.settingsLabelRes()) +
+                                stringResource(currentLanguage.nativeNameRes()) +
                                 " · " +
-                                stringResource(currentAppTheme.settingsLabelRes()),
+                                stringResource(currentAppTheme.nameRes()),
                             searchQuery = searchQuery,
                             onSearchQueryChange = { searchQuery = it },
                             onOpenSetting = { entry -> searchTarget = entry.labelRes; page = entry.page },
@@ -235,24 +231,9 @@ internal fun settingsPageTitle(page: SettingsPage): Int = when (page) {
 }
 
 
-private fun AppLanguage.settingsLabelRes(): Int = when (this) {
-    AppLanguage.UKRAINIAN -> R.string.language_name_uk
-    AppLanguage.ENGLISH -> R.string.language_name_en
-    AppLanguage.RUSSIAN -> R.string.language_name_ru
-    AppLanguage.SPANISH -> R.string.language_name_es
-}
-
-private fun AppTheme.settingsLabelRes(): Int = when (this) {
-    AppTheme.AZURE -> R.string.theme_name_azure
-    AppTheme.CINEMA -> R.string.theme_name_cinema
-    AppTheme.MIDNIGHT -> R.string.theme_name_midnight
-    AppTheme.DAYLIGHT -> R.string.theme_name_daylight
-    AppTheme.SYSTEM -> R.string.theme_name_system
-}
-
 @Composable
 private fun OpenEpgSettingsEffect(requested: Boolean, onConsumed: () -> Unit, onOpen: () -> Unit) {
-    androidx.compose.runtime.LaunchedEffect(requested) {
+    LaunchedEffect(requested) {
         if (requested) { onOpen(); onConsumed() }
     }
 }

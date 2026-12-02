@@ -2,6 +2,7 @@ package app.zorik.player.player
 
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.PlaybackException
 import app.zorik.player.core.media.StreamMimeClassifier
 import app.zorik.player.core.media.StreamType
 import app.zorik.player.playlist.M3uChannel
@@ -28,7 +29,7 @@ object MediaItemFactory {
      * cannot oscillate between parsers. Explicit adaptive manifests retain their real errors. */
     fun progressiveFallback(item: MediaItem?, errorCode: Int): MediaItem? {
         val config = item?.localConfiguration ?: return null
-        val canFallback = errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED &&
+        val canFallback = errorCode == PlaybackException.ERROR_CODE_PARSING_MANIFEST_MALFORMED &&
             config.mimeType == MimeTypes.APPLICATION_M3U8 &&
             !config.uri.path.orEmpty().endsWith(".m3u8", ignoreCase = true)
         return if (canFallback) forChannel(config.uri.toString(), progressive = true) else null

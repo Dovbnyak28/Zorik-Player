@@ -1,5 +1,6 @@
 package app.zorik.player.data.cast
 
+import app.zorik.player.core.cast.TsPacketReader
 import app.zorik.player.core.concurrent.runCatchingNonFatal
 import app.zorik.player.log.AppLog
 import app.zorik.player.proxy.LiveHlsPlaylistBuilder
@@ -25,9 +26,6 @@ private const val REMUX_INITIAL_PLAYLIST_WAIT_MILLIS = 8_000L
 private const val REMUX_POLL_INTERVAL_MILLIS = 100L
 private const val REMUX_READ_CHUNK_BYTES = 64 * 1024
 private const val REMUX_READER_JOIN_TIMEOUT_MILLIS = 1_000L
-private const val TS_PACKET_SIZE = 188
-private const val TS_SYNC_BYTE = 0x47
-private const val BYTE_MASK = 0xFF
 
 /**
  * Owns one continuous upstream raw-TS read for the lifetime of a "raw TS remux" channel (see
@@ -190,14 +188,14 @@ internal class RawTsRemuxSession(
      * Returns the trailing incomplete packet bytes to prepend to the next read.
      *
      * [workBuffer] holds one read chunk plus room for the largest possible carry-over (a trailing
-     * partial packet, always under [TS_PACKET_SIZE]) - each read() lands directly after the
+     * partial packet, always under [TsPacketReader.PACKET_SIZE]) - each read() lands directly after the
      * existing carry and [consumePackets] shifts any new trailing partial packet back to the front
      * in place, so this allocates once per connection instead of the `carry + chunk.copyOf(read)`
      * this replaced, which allocated twice per network chunk for the lifetime of every cast
      * session - the single biggest GC-pressure contributor found in a static allocation audit. */
     @Suppress("TooGenericExceptionCaught")
     private fun readUntilDisconnected(input: InputStream, initialCarry: ByteArray): ByteArray {
-        val workBuffer = ByteArray(REMUX_READ_CHUNK_BYTES + TS_PACKET_SIZE)
+        val workBuffer = ByteArray(REMUX_READ_CHUNK_BYTES + TsPacketReader.PACKET_SIZE)
         var carryLength = initialCarry.size
         System.arraycopy(initialCarry, 0, workBuffer, 0, carryLength)
         try {
@@ -305,10 +303,10 @@ internal class RawTsRemuxSession(
      * ready for the next read to land right after it. */
     private fun consumePackets(data: ByteArray, length: Int): Int {
         var offset = 0
-        while (offset + TS_PACKET_SIZE <= length) {
-            if ((data[offset].toInt() and BYTE_MASK) == TS_SYNC_BYTE) {
+        while (offset + TsPacketReader.PACKET_SIZE <= length) {
+            if (TsPacketReader.startsWithSyncByte(data, offset)) {
                 segmenter.feed(data, offset)?.let(::addSegment)
-                offset += TS_PACKET_SIZE
+                offset += TsPacketReader.PACKET_SIZE
             } else {
                 offset++
             }

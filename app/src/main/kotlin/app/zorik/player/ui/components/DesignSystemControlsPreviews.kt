@@ -1,6 +1,4 @@
 package app.zorik.player.ui.components
-import app.zorik.player.ui.theme.raisedSurface
-import app.zorik.player.ui.theme.sunkenSurface
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

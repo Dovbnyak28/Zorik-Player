@@ -1,4 +1,10 @@
 package app.zorik.player.ui.components
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import app.zorik.player.ui.theme.LocalReducedEffects
+import app.zorik.player.ui.theme.ProgressHeightBold
+import app.zorik.player.ui.theme.ProgressHeightThin
+import app.zorik.player.ui.theme.StatusDotSize
 import app.zorik.player.ui.tv.tvFocus
 import app.zorik.player.ui.theme.UaTheme
 import app.zorik.player.ui.theme.darken
@@ -103,7 +109,7 @@ fun PrimaryButton(
             text = text,
             style = ButtonLabel,
             color = contentColor,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            textAlign = TextAlign.Center,
             modifier = if (leadingIcon != null) Modifier.padding(start = 8.dp) else Modifier,
         )
     }
@@ -154,7 +160,7 @@ fun GradientPlayButton(
             // Depth". The edge-highlight border below is the same raisedSurface(fill = Brush)
             // treatment used elsewhere, kept manual here since the glow shadow needs its own
             // spotColor that raisedSurface's shared shadowSoft tone doesn't provide.
-            .then(if (app.zorik.player.ui.theme.LocalReducedEffects.current) Modifier else
+            .then(if (LocalReducedEffects.current) Modifier else
                 Modifier.shadow(10.dp, CircleShape, spotColor = UaTheme.palette.azureGlow))
             .clip(CircleShape)
             .background(UaTheme.palette.accentGradient)
@@ -287,7 +293,7 @@ fun StatusPill(text: String, variant: StatusPillVariant, modifier: Modifier = Mo
 fun GlowStatusDot(
     variant: StatusPillVariant,
     modifier: Modifier = Modifier,
-    size: androidx.compose.ui.unit.Dp = app.zorik.player.ui.theme.StatusDotSize,
+    size: Dp = StatusDotSize,
 ) {
     val color = when (variant) {
         StatusPillVariant.Good -> UaTheme.palette.routeGreen
@@ -313,9 +319,9 @@ fun GlowStatusDot(
 @Composable
 fun TrackProgress(progress: Float, modifier: Modifier = Modifier, bold: Boolean = false) {
     val height = if (bold) {
-        app.zorik.player.ui.theme.ProgressHeightBold
+        ProgressHeightBold
     } else {
-        app.zorik.player.ui.theme.ProgressHeightThin
+        ProgressHeightThin
     }
     Box(
         // flat by design: a progress track reads as a groove the fill moves along, not raised
@@ -400,7 +406,7 @@ fun SecondaryButton(
                 text = text,
                 style = ButtonLabel,
                 color = if (enabled) UaTheme.palette.labelPrimary else UaTheme.palette.labelTertiary,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                textAlign = TextAlign.Center,
                 modifier = if (leadingIcon != null) Modifier.padding(start = 8.dp) else Modifier,
             )
         }
@@ -415,7 +421,7 @@ fun TabBarLabel(text: String, selected: Boolean) {
         style = TabLabel,
         color = if (selected) UaTheme.palette.labelPrimary else UaTheme.palette.labelSecondary,
         maxLines = 2,
-        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
+        overflow = TextOverflow.Ellipsis,
     )
 }

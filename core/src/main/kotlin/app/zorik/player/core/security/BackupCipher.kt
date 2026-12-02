@@ -1,6 +1,7 @@
 package app.zorik.player.core.security
 
 import java.nio.ByteBuffer
+import java.nio.CharBuffer
 import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.Mac
@@ -82,7 +83,7 @@ object BackupCipher {
     ): ByteArray {
         require(rounds > 0 && password.isNotEmpty())
         checkCancellation()
-        val passwordBytes = Charsets.UTF_8.encode(java.nio.CharBuffer.wrap(password))
+        val passwordBytes = Charsets.UTF_8.encode(CharBuffer.wrap(password))
         val encoded = ByteArray(passwordBytes.remaining()).also(passwordBytes::get)
         val mac = Mac.getInstance("HmacSHA256")
         try { mac.init(SecretKeySpec(encoded, "HmacSHA256")) } finally {

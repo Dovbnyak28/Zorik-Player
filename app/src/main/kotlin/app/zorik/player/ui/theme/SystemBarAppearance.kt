@@ -1,6 +1,8 @@
 package app.zorik.player.ui.theme
 
+import android.graphics.Color
 import android.os.Build
+import android.view.Window
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalContext
@@ -22,6 +24,6 @@ internal fun SystemBarAppearance(dark: Boolean) {
 }
 
 @Suppress("DEPRECATION") // Only called on API 24/25, before dark navigation icons existed.
-private fun setLegacyNavigationBackground(window: android.view.Window) {
-    window.navigationBarColor = android.graphics.Color.BLACK
+private fun setLegacyNavigationBackground(window: Window) {
+    window.navigationBarColor = Color.BLACK
 }

@@ -1,5 +1,7 @@
 package app.zorik.player.ui.channels
 
+import androidx.compose.ui.text.style.TextAlign
+import app.zorik.player.ui.theme.CardTitle
 import app.zorik.player.ui.theme.UaTheme
 
 import androidx.compose.foundation.layout.heightIn
@@ -46,9 +48,9 @@ internal fun ChannelCatalogToolbar(
         }
         Text(
             text = groupLabel(grouped.group),
-            style = app.zorik.player.ui.theme.CardTitle,
+            style = CardTitle,
             color = UaTheme.palette.labelPrimary,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.Center).padding(horizontal = 48.dp),

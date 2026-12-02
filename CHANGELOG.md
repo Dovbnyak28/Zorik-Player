@@ -40,6 +40,8 @@ local build produces.
   another screen could focus a text field nobody touched (in Settings the page jumped down to the
   icon-pack address), and opening a channel from search handed the focus straight back to the
   search field.
+- Android TV: the remote now reaches every entry of Help. Down used to skip the whole list, so
+  only the entries on the first screen could be read.
 - Picture-in-picture: pressing Home during fullscreen playback now enters PiP on Android 8-11 too
   (it only did so automatically from Android 12; older releases paused the video instead).
 - Dependencies: Google Play Billing 9.1, Media3 1.11.1 (software decoder rebuilt and re-verified against

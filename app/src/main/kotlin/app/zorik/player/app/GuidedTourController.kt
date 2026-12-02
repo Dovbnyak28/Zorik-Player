@@ -32,7 +32,8 @@ class GuidedTourController(
     private val tips: List<GuidedTip> = GuidedTip.entries,
     private val version: Int = GuidedTourVersion.CURRENT,
 ) {
-    private val _state = MutableStateFlow(GuidedTourState(pages = pages))
+    private val idle = GuidedTourState(pages = pages)
+    private val _state = MutableStateFlow(idle)
     val state: StateFlow<GuidedTourState> = _state.asStateFlow()
 
     private val _hasSeenTour = MutableStateFlow(
@@ -114,10 +115,8 @@ class GuidedTourController(
      */
     fun finishIntro() {
         if (_state.value.phase != GuidedTourPhase.INTRO) return
-        storage.guidedTourCompleted = true
-        storage.guidedTourVersion = version
-        _hasSeenTour.value = true
-        _state.value = GuidedTourState(pages = pages)
+        markIntroSeen()
+        _state.value = idle
     }
 
     /**
@@ -134,7 +133,7 @@ class GuidedTourController(
     fun dismissTip() {
         val tip = _state.value.tip ?: return
         markSeen(listOf(tip))
-        _state.value = GuidedTourState(pages = pages)
+        _state.value = idle
     }
 
     /**
@@ -145,7 +144,7 @@ class GuidedTourController(
     fun interrupt() {
         when (_state.value.phase) {
             GuidedTourPhase.INTRO -> finishIntro()
-            GuidedTourPhase.TIP -> _state.value = GuidedTourState(pages = pages)
+            GuidedTourPhase.TIP -> _state.value = idle
             GuidedTourPhase.IDLE -> Unit
         }
     }
@@ -155,15 +154,19 @@ class GuidedTourController(
      * an overlay appearing over the screen under test would swallow its taps.
      */
     fun dismissAll() {
-        storage.guidedTourCompleted = true
-        storage.guidedTourVersion = version
-        _hasSeenTour.value = true
+        markIntroSeen()
         markSeen(tips)
-        _state.value = GuidedTourState(pages = pages)
+        _state.value = idle
     }
 
     private fun showIntro() {
         _state.value = GuidedTourState(phase = GuidedTourPhase.INTRO, introPage = 0, pages = pages)
+    }
+
+    private fun markIntroSeen() {
+        storage.guidedTourCompleted = true
+        storage.guidedTourVersion = version
+        _hasSeenTour.value = true
     }
 
     private fun markSeen(seen: List<GuidedTip>) {

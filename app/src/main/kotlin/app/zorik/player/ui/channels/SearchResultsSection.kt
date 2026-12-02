@@ -1,4 +1,6 @@
 package app.zorik.player.ui.channels
+import app.zorik.player.core.settings.ListDensity
+import app.zorik.player.epg.EpgUiState
 import app.zorik.player.ui.theme.UaTheme
 
 import androidx.compose.foundation.background
@@ -76,7 +78,7 @@ internal fun ChannelSearchResultsList(
     onToggleFavorite: (M3uChannel) -> Unit,
     onChannelClick: (M3uChannel) -> Unit,
     onGuide: (M3uChannel) -> Unit = {},
-    epgState: app.zorik.player.epg.EpgUiState = app.zorik.player.epg.EpgUiState(),
+    epgState: EpgUiState = EpgUiState(),
 ) {
     val animateItems = animationsAllowed()
     // One LazyColumn item per result - see the itemsIndexed usage in SingleGroupChannelList for
@@ -107,7 +109,7 @@ internal fun ChannelSearchResultsList(
                     channel = result.channel,
                     programme = rememberChannelProgramme(result.channel, epgState),
                     nowMillis = epgState.nowMillis,
-                    density = app.zorik.player.core.settings.ListDensity.FULL,
+                    density = ListDensity.FULL,
                     isLocked = false,
                     supportingText = groupLabel(result.group),
                     onLongClick = {},

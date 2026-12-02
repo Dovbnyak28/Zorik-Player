@@ -27,10 +27,10 @@ internal fun BottomDestination.labelRes(): Int = when (this) {
 }
 
 internal fun BottomDestination.icon() = when (this) {
-    BottomDestination.HOME -> app.zorik.player.ui.theme.AppIcons.Home
-    BottomDestination.CHANNELS -> app.zorik.player.ui.theme.AppIcons.Channels
-    BottomDestination.FAVORITES -> app.zorik.player.ui.theme.AppIcons.Favorites
-    BottomDestination.SETTINGS -> app.zorik.player.ui.theme.AppIcons.Settings
+    BottomDestination.HOME -> AppIcons.Home
+    BottomDestination.CHANNELS -> AppIcons.Channels
+    BottomDestination.FAVORITES -> AppIcons.Favorites
+    BottomDestination.SETTINGS -> AppIcons.Settings
 }
 
 internal fun AnimatedContentTransitionScope<BottomDestination>.navigationTransition(

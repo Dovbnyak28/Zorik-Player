@@ -1,4 +1,7 @@
 package app.zorik.player.ui.player
+import android.view.LayoutInflater
+import app.zorik.player.ui.theme.TouchTargetMin
+import app.zorik.player.ui.theme.UaPlayerTheme
 import app.zorik.player.ui.tv.LocalTvMode
 
 import android.content.Context
@@ -90,7 +93,7 @@ fun PlayerScreen(
     modifier: Modifier = Modifier,
     channels: List<M3uChannel> = emptyList(),
 ) {
-    app.zorik.player.ui.theme.UaPlayerTheme {
+    UaPlayerTheme {
         ThemedPlayerScreen(viewModel, onExit, isFavorite, onToggleFavorite, resolveIcon,
             epgState, iconPrefetchState, modifier, channels)
     }
@@ -221,7 +224,7 @@ private fun ThemedPlayerScreen(
 private fun PipPlayerSurface(viewModel: PlayerViewModel, modifier: Modifier) {
     AndroidView(
         factory = { context ->
-            (android.view.LayoutInflater.from(context).inflate(R.layout.pip_player_view, null) as PlayerView).apply {
+            (LayoutInflater.from(context).inflate(R.layout.pip_player_view, null) as PlayerView).apply {
                 player = viewModel.player
                 useController = false
                 resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
@@ -402,7 +405,7 @@ internal fun PlayerCastButton(
     )
     Box(
         modifier = modifier
-            .size(app.zorik.player.ui.theme.TouchTargetMin)
+            .size(TouchTargetMin)
             .scale(scale)
             .liveRing(active = isCasting, color = UaTheme.palette.azure)
             .semantics(mergeDescendants = true) {
@@ -421,7 +424,7 @@ internal fun PlayerCastButton(
             .raisedSurface(CircleShape, background, shadow = false),
         contentAlignment = Alignment.Center,
     ) {
-        CastButton(modifier = Modifier.size(app.zorik.player.ui.theme.TouchTargetMin))
+        CastButton(modifier = Modifier.size(TouchTargetMin))
     }
 }
 

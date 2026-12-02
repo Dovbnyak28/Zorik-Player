@@ -41,8 +41,4 @@ object FeaturePolicy {
      */
     fun featuresFor(tier: LicenseTier): Set<Feature> =
         if (tier.isPaid) Feature.entries.toSet() else FREE_FEATURES
-
-    /** Whether [feature] is one an unpaid install already has - used by the UI to decide whether a
-     * lock badge belongs next to something, without it having to know the tier table. */
-    fun isFree(feature: Feature): Boolean = feature in FREE_FEATURES
 }

@@ -1,18 +1,20 @@
-@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+@file:androidx.annotation.OptIn(markerClass = [UnstableApi::class])
 
 package app.zorik.player.player
 
+import android.net.Uri
 import android.os.Build
 import android.os.Trace
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Timeline
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
 /** A rendered frame is different from READY/playWhenReady. Never acknowledge an abandoned item's frame. */
 internal class PlayerVideoFrameListener(private val state: MutableStateFlow<PlayerUiState>) : AnalyticsListener {
-    private var expectedUri: android.net.Uri? = null
+    private var expectedUri: Uri? = null
     private var tracing = false
     private var closed = false
     private val traceCookie = System.identityHashCode(this)

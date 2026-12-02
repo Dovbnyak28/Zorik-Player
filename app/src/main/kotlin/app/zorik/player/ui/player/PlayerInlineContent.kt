@@ -1,7 +1,8 @@
-@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+@file:androidx.annotation.OptIn(markerClass = [UnstableApi::class])
 
 package app.zorik.player.ui.player
 
+import androidx.media3.common.util.UnstableApi
 import app.zorik.player.player.PlayerUiState
 
 import androidx.compose.foundation.background

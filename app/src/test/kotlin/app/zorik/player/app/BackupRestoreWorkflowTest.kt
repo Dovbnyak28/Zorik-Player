@@ -6,7 +6,6 @@ import app.zorik.player.backup.BackupData
 import app.zorik.player.backup.BackupSettings
 import app.zorik.player.core.security.BackupCipher
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking

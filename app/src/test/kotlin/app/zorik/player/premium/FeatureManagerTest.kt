@@ -16,8 +16,9 @@ class FeatureManagerTest {
 
     @Test fun liteAccessDoesNotDependOnStoreAvailability() {
         val (manager, _) = managerFor(License.FREE)
+        val free = FeaturePolicy.featuresFor(LicenseTier.FREE)
         for (feature in Feature.entries) {
-            assertEquals(feature.name, FeaturePolicy.isFree(feature), manager.isUnlocked(feature))
+            assertEquals(feature.name, feature in free, manager.isUnlocked(feature))
         }
     }
 

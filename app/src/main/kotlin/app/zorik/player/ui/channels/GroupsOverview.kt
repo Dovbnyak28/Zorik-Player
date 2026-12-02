@@ -1,4 +1,6 @@
 package app.zorik.player.ui.channels
+import androidx.compose.ui.platform.LocalDensity
+import app.zorik.player.epg.EpgUiState
 import app.zorik.player.ui.theme.CategoryTones
 import app.zorik.player.ui.theme.UaTheme
 import app.zorik.player.ui.theme.panelSurface
@@ -40,7 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -70,7 +71,6 @@ import app.zorik.player.ui.components.uaTextFieldColors
 import app.zorik.player.ui.theme.AppIcons
 import app.zorik.player.ui.theme.Caption
 import app.zorik.player.ui.theme.GapM
-import app.zorik.player.ui.theme.GroupTileMinWidth
 import app.zorik.player.ui.theme.PRESS_SCALE_ROUND
 import app.zorik.player.ui.theme.RadiusField
 import app.zorik.player.ui.theme.RadiusItem
@@ -109,7 +109,7 @@ internal fun GroupsOverviewGrid(
     onHideGroup: (String) -> Unit,
     onClearGroupOverride: (String) -> Unit,
     onGuide: (M3uChannel) -> Unit = {},
-    epgState: app.zorik.player.epg.EpgUiState = app.zorik.player.epg.EpgUiState(),
+    epgState: EpgUiState = EpgUiState(),
 ) {
     // Search (below) deliberately keeps searching every group, hidden ones included - hiding a
     // group only affects the overview grid; its channels stay reachable via global search.
@@ -124,7 +124,7 @@ internal fun GroupsOverviewGrid(
     val totalChannels = remember(orderedGroups) { orderedGroups.sumOf { it.channels.size } }
     // LIST mode stays a literal single column (a list of group cards); GRID/LARGE_ICONS lets the
     // width fit as many ~GroupTileMinWidth tiles as the screen allows, unlike a fixed column count.
-    val categoryWidth = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= LARGE_CATALOG_FONT_SCALE) {
+    val categoryWidth = if (LocalDensity.current.fontScale >= LARGE_CATALOG_FONT_SCALE) {
         224.dp
     } else 128.dp
     val gridCells = if (layout == ChannelLayout.LIST) GridCells.Fixed(1) else GridCells.Adaptive(categoryWidth)

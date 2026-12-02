@@ -5,8 +5,10 @@ import android.security.keystore.KeyProperties
 import app.zorik.player.core.security.Hex
 import app.zorik.player.log.AppLog
 import java.security.KeyStore
+import java.security.MessageDigest
 import javax.crypto.KeyGenerator
 import javax.crypto.Mac
+import javax.crypto.SecretKey
 
 private const val TAG = "LicenseIntegrity"
 
@@ -45,7 +47,7 @@ object LicenseIntegrity {
      */
     fun verify(payload: String, mac: String): Boolean {
         val expected = macOf(payload) ?: return false
-        return java.security.MessageDigest.isEqual(expected.toByteArray(), mac.toByteArray())
+        return MessageDigest.isEqual(expected.toByteArray(), mac.toByteArray())
     }
 
     /** Whether this device can tag at all - used to tell "unverifiable" apart from "wrong". */
@@ -61,7 +63,7 @@ object LicenseIntegrity {
         null
     }
 
-    private fun key(): javax.crypto.SecretKey {
+    private fun key(): SecretKey {
         val store = KeyStore.getInstance(PROVIDER).apply { load(null) }
         (store.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
         // First run on this install. Generated here rather than at startup so a device that never

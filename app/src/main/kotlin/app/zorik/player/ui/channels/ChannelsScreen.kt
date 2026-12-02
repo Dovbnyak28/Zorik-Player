@@ -35,6 +35,7 @@ import app.zorik.player.playlist.GroupedChannels
 import app.zorik.player.playlist.M3uChannel
 import app.zorik.player.playlist.PlaylistError
 import app.zorik.player.playlist.PlaylistUiState
+import app.zorik.player.ui.epg.EpgGuideSheet
 import app.zorik.player.ui.playlist.asUserMessage
 import app.zorik.player.ui.components.EmptyState
 import app.zorik.player.ui.components.IconTierBanner
@@ -42,6 +43,7 @@ import app.zorik.player.ui.theme.AppIcons
 import app.zorik.player.ui.theme.ScreenHPadding
 import app.zorik.player.ui.theme.GapM
 import java.io.File
+import java.util.IdentityHashMap
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -124,44 +126,9 @@ fun ChannelsScreen(
             )
         }
 
-        // Only a URL-sourced playlist has anything to pull-to-refresh from; a file import would
-        // just spin and settle back with nothing having happened, which reads as broken.
-        if (playlistState.sourceUrl != null) {
-            PullToRefreshBox(
-                isRefreshing = playlistState.isLoading && playlistState.hasChannels,
-                onRefresh = onRefreshPlaylist,
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            ) {
-                ChannelsContent(
-                    playlistState = playlistState,
-                    openGroup = openGroup,
-                    overviewGridState = overviewGridState,
-                    epgState = epgState,
-                    iconRefreshKey = iconRefreshKey,
-                    resolveIcon = resolveIcon,
-                    density = density,
-                    layout = layout,
-                    onChannelLayoutSelected = onChannelLayoutSelected,
-                    isFavorite = isFavorite,
-                    onToggleFavorite = onToggleFavorite,
-                    isChannelLocked = isChannelLocked,
-                    onOpenGroup = { openGroupKey = groupDisplayKey(it.group) },
-                    onCloseGroup = { openGroupKey = null },
-                    onOpenChannel = openChannel,
-                    onLongPressChannel = { channelActionsFor = it },
-                    onGuide = { guideChannel = it },
-                    pinnedGroupKeys = pinnedGroupKeys,
-                    hiddenGroupKeys = hiddenGroupKeys,
-                    onPinGroup = onPinGroup,
-                    onHideGroup = onHideGroup,
-                    onClearGroupOverride = onClearGroupOverride,
-                    onOpenAddPlaylist = onOpenAddPlaylist,
-                    onRefreshPlaylist = onRefreshPlaylist,
-                )
-            }
-        } else {
+        val content: @Composable (Modifier) -> Unit = { contentModifier ->
             ChannelsContent(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
+                modifier = contentModifier,
                 playlistState = playlistState,
                 openGroup = openGroup,
                 overviewGridState = overviewGridState,
@@ -188,12 +155,26 @@ fun ChannelsScreen(
                 onRefreshPlaylist = onRefreshPlaylist,
             )
         }
+
+        // Only a URL-sourced playlist has anything to pull-to-refresh from; a file import would
+        // just spin and settle back with nothing having happened, which reads as broken.
+        if (playlistState.sourceUrl != null) {
+            PullToRefreshBox(
+                isRefreshing = playlistState.isLoading && playlistState.hasChannels,
+                onRefresh = onRefreshPlaylist,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            ) {
+                content(Modifier)
+            }
+        } else {
+            content(Modifier.weight(1f).fillMaxWidth())
+        }
         if (playlistState.hasChannels) BannerAdSlot(AdPlacement.CHANNELS_BANNER,
             Modifier.fillMaxWidth().padding(vertical = GapM))
     }
 
     guideChannel?.let { channel ->
-        app.zorik.player.ui.epg.EpgGuideSheet(
+        EpgGuideSheet(
             channel = channel,
             epgData = epgState.data,
             isLoading = epgState.isLoading,
@@ -233,7 +214,7 @@ private fun rememberChannelOpener(
     onChannelSelected: (channels: List<M3uChannel>, startIndex: Int) -> Unit,
 ): (M3uChannel) -> Unit {
     val indices = remember(flatChannels) {
-        java.util.IdentityHashMap<M3uChannel, Int>(flatChannels.size).apply {
+        IdentityHashMap<M3uChannel, Int>(flatChannels.size).apply {
             flatChannels.forEachIndexed { index, channel -> putIfAbsent(channel, index) }
         }
     }

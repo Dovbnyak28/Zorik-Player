@@ -25,10 +25,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.zorik.player.R
+import app.zorik.player.data.premium.PremiumAvailability
 import app.zorik.player.premium.Feature
 import app.zorik.player.premium.PremiumSectionState
 import androidx.annotation.StringRes
-import app.zorik.player.premium.PremiumAvailability
 import app.zorik.player.premium.StoreAbsence
 import app.zorik.player.premium.billing.BillingProduct
 import app.zorik.player.premium.billing.PurchaseResult

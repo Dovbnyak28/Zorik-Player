@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.zorik.player.core.i18n.AppLanguage
 import app.zorik.player.core.ui.findActivity
+import app.zorik.player.ui.epg.LocalEpgRefresh
+import app.zorik.player.ui.media.LocalVideoDocumentHost
 import app.zorik.player.ui.platform.ignoreLegacyFocusReturn
 import app.zorik.player.ui.platform.launchOrLogAbsence
 import app.zorik.player.ui.settings.LocalIconPackCheck
@@ -33,6 +35,9 @@ import app.zorik.player.ui.guidedtour.GuidedTipConditions
 import app.zorik.player.ui.guidedtour.GuidedTourCallbacks
 import app.zorik.player.ui.guidedtour.GuidedTourHost
 import app.zorik.player.ui.nav.AdaptiveRootLayout
+import app.zorik.player.ui.theme.SystemBarAppearance
+import app.zorik.player.ui.theme.UaTheme
+import app.zorik.player.ui.tv.LocalTvBrowseActive
 import app.zorik.player.ui.tv.LocalTvMode
 import app.zorik.player.ads.BannerAdAudience
 import app.zorik.player.ui.ads.LocalBannerAdAudience
@@ -75,8 +80,8 @@ internal fun MainAppContent(
     var playerContainerState by rememberSaveable {
         mutableStateOf(PlayerContainerStateMachine.State.CLOSED)
     }
-    app.zorik.player.ui.theme.SystemBarAppearance(
-        dark = app.zorik.player.ui.theme.UaTheme.palette.isDark ||
+    SystemBarAppearance(
+        dark = UaTheme.palette.isDark ||
             (playerRequest != null && playerContainerState == PlayerContainerStateMachine.State.EXPANDED),
     )
     var savedPlayerRequest by rememberSaveable(stateSaver = SavedPlayerRequestSaver) {
@@ -188,7 +193,7 @@ internal fun MainAppContent(
     // the app, and the app is what the tips point at. Placed here rather than inside ScaffoldZone so
     // a target registered anywhere - the player's video and Cast buttons, the channel search -
     // reaches the same registry.
-    app.zorik.player.ui.media.LocalVideoDocumentHost(onVideo = { video ->
+    LocalVideoDocumentHost(onVideo = { video ->
         viewModel.interruptGuidedTour()
         showHelp = false
         showTerms = false
@@ -263,7 +268,7 @@ internal fun MainAppContent(
             // Suppress all ad work during local/remote playback and first-run guidance.
             LocalBannerAdAudience provides BannerAdAudience(entitlements,
                 blocked = playerRequest != null || guidedTourState.isVisible),
-            app.zorik.player.ui.epg.LocalEpgRefresh provides viewModel.epgController::refresh,
+            LocalEpgRefresh provides viewModel.epgController::refresh,
             LocalFeatureGate provides premiumUi.gate,
             LocalPremiumNotice provides premiumUi.notice,
         ) {
@@ -280,7 +285,7 @@ internal fun MainAppContent(
                     },
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    CompositionLocalProvider(app.zorik.player.ui.tv.LocalTvBrowseActive provides
+                    CompositionLocalProvider(LocalTvBrowseActive provides
                         (!television || playerContainerState != PlayerContainerStateMachine.State.EXPANDED)) {
                         ScaffoldZone(
                             viewModel = viewModel,

@@ -1,4 +1,5 @@
 package app.zorik.player.ui.player
+import androidx.compose.material3.TextButton
 import app.zorik.player.ui.theme.UaTheme
 
 import androidx.compose.foundation.background
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -286,7 +286,7 @@ internal fun NextChannelsRail(
                 color = UaTheme.palette.labelPrimary,
                 modifier = Modifier.weight(1f),
             )
-            androidx.compose.material3.TextButton(onClick = onViewAll) {
+            TextButton(onClick = onViewAll) {
                 Text(
                     text = stringResource(R.string.player_view_all),
                     style = Caption,

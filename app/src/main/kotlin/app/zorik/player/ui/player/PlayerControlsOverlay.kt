@@ -49,6 +49,7 @@ import app.zorik.player.player.PlayerUiState
 import app.zorik.player.player.SleepTimerFormatter
 import app.zorik.player.epg.EpgProgramme
 import app.zorik.player.ui.components.SmallRoundIconButton
+import app.zorik.player.ui.components.animationsAllowed
 import app.zorik.player.ui.theme.AppIcons
 import app.zorik.player.ui.theme.BREATHE_MS
 import app.zorik.player.ui.theme.Caption
@@ -207,7 +208,7 @@ internal fun SleepTimerButton(remainingMillis: State<Long?>, onClick: () -> Unit
 /** §4 rule 3 - LIVE dot breathing between alpha/scale 1 and 0.3/0.8, reversed, on an infinite loop. */
 @Composable
 internal fun LiveIndicator() {
-    if (!app.zorik.player.ui.components.animationsAllowed()) {
+    if (!animationsAllowed()) {
         LiveIndicatorContent(1f, 1f)
         return
     }

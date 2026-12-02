@@ -49,7 +49,7 @@ def checkout_is_live(root):
     only thing that says "no", so a variable or an unfamiliar form is treated as live rather than
     silently skipping the commerce review - which is how a live checkout once passed as disabled.
     """
-    kotlin = (root / "app/src/main/kotlin/app/zorik/player/premium/PremiumAvailability.kt").read_text(encoding="utf-8")
+    kotlin = (root / "app/src/main/kotlin/app/zorik/player/data/premium/PremiumAvailability.kt").read_text(encoding="utf-8")
     gradle = (root / "app/build.gradle.kts").read_text(encoding="utf-8")
     if re.search(r"STORE_IS_LIVE\s*=\s*true", kotlin):
         return True

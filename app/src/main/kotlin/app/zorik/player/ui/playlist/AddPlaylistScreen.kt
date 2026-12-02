@@ -1,4 +1,6 @@
 package app.zorik.player.ui.playlist
+import androidx.compose.ui.text.style.TextAlign
+import app.zorik.player.playlist.PlaylistSourceSaveState
 import app.zorik.player.ui.theme.UaTheme
 import app.zorik.player.ui.theme.appBackground
 import androidx.compose.foundation.layout.Box
@@ -113,7 +115,7 @@ fun AddPlaylistScreen(
                 text = stringResource(R.string.add_playlist_title),
                 style = Title,
                 color = UaTheme.palette.labelPrimary,
-                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.align(Alignment.Center).padding(horizontal = 48.dp),
             )
         }
@@ -210,7 +212,7 @@ fun AddPlaylistScreen(
             xtreamUsername = xtreamUsername,
             xtreamPassword = xtreamPassword,
             isLoading = playlistState.isLoading ||
-                playlistState.sourceSaveState == app.zorik.player.playlist.PlaylistSourceSaveState.SAVING,
+                playlistState.sourceSaveState == PlaylistSourceSaveState.SAVING,
             onLoadUrl = { value ->
                 if (CleartextCredentialPolicy.isCleartextPlaylistUrl(value)) {
                     pendingCleartextLoad = PendingCleartextLoad.Url(value)

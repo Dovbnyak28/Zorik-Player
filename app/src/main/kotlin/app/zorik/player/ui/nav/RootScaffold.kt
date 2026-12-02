@@ -53,6 +53,7 @@ import app.zorik.player.premium.PremiumSectionState
 import app.zorik.player.ui.components.GlassTabBar
 import app.zorik.player.ui.components.GlassNavigationRail
 import app.zorik.player.ui.components.TabBarItem
+import app.zorik.player.ui.favorites.FavoriteUndoSnackbar
 import app.zorik.player.ui.favorites.FavoritesScreen
 import app.zorik.player.ui.home.HomeContentState
 import app.zorik.player.ui.home.HomeScreen
@@ -192,7 +193,7 @@ fun RootScaffold(
             modifier = Modifier.fillMaxSize().tvOverscanPadding(television),
             containerColor = Color.Transparent,
             snackbarHost = {
-                app.zorik.player.ui.favorites.FavoriteUndoSnackbar(
+                FavoriteUndoSnackbar(
                     Modifier.padding(bottom = miniPlayerContentPadding(miniPlayerVisible,
                         LocalDensity.current.fontScale)),
                 )

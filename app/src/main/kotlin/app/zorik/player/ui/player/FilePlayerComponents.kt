@@ -1,4 +1,4 @@
-@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+@file:androidx.annotation.OptIn(markerClass = [UnstableApi::class])
 
 package app.zorik.player.ui.player
 
@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.util.UnstableApi
 import app.zorik.player.R
 import app.zorik.player.media.LocalVideo
 import app.zorik.player.player.PlaybackBadgesState
@@ -153,7 +155,7 @@ private fun FileRelativeSeekControls(enabled: Boolean, onRelativeSeek: (Long) ->
 
 @Composable
 private fun FileSeekButton(label: String, enabled: Boolean, onClick: () -> Unit) {
-    androidx.compose.material3.TextButton(onClick = onClick, enabled = enabled,
+    TextButton(onClick = onClick, enabled = enabled,
         modifier = Modifier.heightIn(min = 48.dp)) { Text(label) }
 }
 

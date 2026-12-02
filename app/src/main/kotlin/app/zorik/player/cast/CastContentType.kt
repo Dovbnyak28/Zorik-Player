@@ -8,11 +8,11 @@ import app.zorik.player.core.media.StreamType
  * Content-type for a Cast load request. Our own proxy/remux URL (`/hls/...`, see
  * `data/cast/ProxyServer.kt`) is always HLS regardless of what it fetched from - it repackages the
  * origin into an HLS playlist either way (rewrite for an already-HLS origin, remux for raw TS, see
- * docs/PROXY_RULES.md) - so that check wins first. Otherwise [TsSourceKind] from
- * `data/cast/TsFirstSegmentDiagnostic` is authoritative when known: raw TS needs `video/mp2t`
+ * docs/PROXY_RULES.md) - so that check wins first. Otherwise a [TsSourceKind] the proxy observed
+ * (`data/cast/ProxyRouteSelector`) is authoritative when known: raw TS needs `video/mp2t`
  * (an HLS mime type on a bare TS URL is exactly the kind of receiver-side "Invalid Request" this
  * exists to avoid), HLS needs `application/x-mpegurl`. A null/[TsSourceKind.Unknown] sourceKind
- * (no diagnostic result yet, or PAT/PMT not found in the probe window) falls back to the existing
+ * (nothing observed yet, or neither HLS nor raw TS) falls back to the existing
  * URL-token guess shared with local playback ([StreamMimeClassifier]).
  */
 object CastContentType {
