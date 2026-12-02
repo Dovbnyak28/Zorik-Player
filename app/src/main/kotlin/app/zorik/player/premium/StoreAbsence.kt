@@ -17,7 +17,8 @@ import app.zorik.player.premium.billing.BillingConnectionState
  */
 enum class StoreAbsence {
 
-    /** No store has been switched on in this build - see [PremiumAvailability]. Temporary, and true
+    /** No store has been switched on in this build - see
+     * [app.zorik.player.data.premium.PremiumAvailability]. Temporary, and true
      * of every copy in existence until the day it is not. */
     BUILD_HAS_NO_STORE,
 

@@ -39,7 +39,7 @@ class ReleaseLegalTests(unittest.TestCase):
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            kotlin = root / "app/src/main/kotlin/app/zorik/player/premium/PremiumAvailability.kt"
+            kotlin = root / "app/src/main/kotlin/app/zorik/player/data/premium/PremiumAvailability.kt"
             kotlin.parent.mkdir(parents=True)
             kotlin.write_text("const val STORE_IS_LIVE = app.zorik.player.BuildConfig.PLAY_BILLING_LIVE",
                               encoding="utf-8")
@@ -55,7 +55,7 @@ class ReleaseLegalTests(unittest.TestCase):
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            kotlin = root / "app/src/main/kotlin/app/zorik/player/premium/PremiumAvailability.kt"
+            kotlin = root / "app/src/main/kotlin/app/zorik/player/data/premium/PremiumAvailability.kt"
             kotlin.parent.mkdir(parents=True)
             kotlin.write_text("const val STORE_IS_LIVE = BuildConfig.PLAY_BILLING_LIVE", encoding="utf-8")
             gradle = root / "app/build.gradle.kts"

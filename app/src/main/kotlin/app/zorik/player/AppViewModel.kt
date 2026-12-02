@@ -4,6 +4,7 @@ import android.os.SystemClock
 import app.zorik.player.app.BackupRestoreTarget
 import app.zorik.player.app.BackupRestoreWorkflow
 import app.zorik.player.data.backup.BackupDocumentReader
+import app.zorik.player.data.premium.PremiumAvailability
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
 import android.app.Application
@@ -25,7 +26,6 @@ import app.zorik.player.data.premium.PremiumRepository
 import app.zorik.player.premium.DeveloperMode
 import app.zorik.player.premium.Entitlements
 import app.zorik.player.data.premium.PlayBillingProvider
-import app.zorik.player.premium.PremiumAvailability
 import app.zorik.player.premium.Feature
 import app.zorik.player.premium.FeatureManager
 import app.zorik.player.premium.billing.BillingConnectionState

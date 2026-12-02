@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * the honest state of the world, not a placeholder that pretends. Nothing is for sale, so the
  * Premium screen shows what premium *is* and no prices, and every paid feature stays locked unless
  * a paid licence is already cached. The `play` build uses [PlayBillingProvider] instead - see
- * [app.zorik.player.premium.PremiumAvailability].
+ * [PremiumAvailability].
  *
  * It is deliberately not the developer menu. That one grants licenses, lives in `src/debug`, and is
  * not compiled into a release build at all.
