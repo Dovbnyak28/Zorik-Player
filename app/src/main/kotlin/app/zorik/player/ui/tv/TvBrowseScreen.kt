@@ -69,6 +69,9 @@ import app.zorik.player.ui.theme.UaTheme
 import java.io.File
 import java.util.Locale
 
+/** A filtered list and the inputs it was computed from, so a list still being replaced can be told apart. */
+private class TvChannelList(val channels: List<M3uChannel>, val inputs: Any?)
+
 /** TV browsing keeps the shared playlist, parental gate and PlayerHost; only presentation changes. */
 @Composable
 fun TvBrowseScreen(
@@ -93,24 +96,30 @@ fun TvBrowseScreen(
             sortedTvFavorites(favorites, playlist.channels, favoriteSortOrder, locale)
         } else emptyList()
     }
-    val visibleChannels by produceState<List<M3uChannel>>(emptyList(), playlist.channels, playlist.groups,
-        favoriteChannels, query,
-        hiddenGroupKeys, destination) {
-        value = withPlaylistCpuCancellable { checkCancellation ->
-            val favoritesOnly = destination == BottomDestination.FAVORITES
-            ChannelListFilter.filter(
-                if (favoritesOnly) favoriteChannels else playlist.channels,
-                playlist.groups,
-                if (favoritesOnly) emptySet() else hiddenGroupKeys,
-                query,
-                checkCancellation,
-            )
-        }
+    // What the list is computed from. The list itself arrives later, from the one playlist CPU thread
+    // the whole process shares, so for a while the cards on screen can belong to inputs that no
+    // longer apply - see rememberTvBrowseFocus.
+    val listInputs = remember(playlist.channels, playlist.groups, favoriteChannels, query, hiddenGroupKeys,
+        destination) { Any() }
+    val visible by produceState(TvChannelList(emptyList(), inputs = null), listInputs) {
+        value = TvChannelList(
+            withPlaylistCpuCancellable { checkCancellation ->
+                val favoritesOnly = destination == BottomDestination.FAVORITES
+                ChannelListFilter.filter(
+                    if (favoritesOnly) favoriteChannels else playlist.channels,
+                    playlist.groups,
+                    if (favoritesOnly) emptySet() else hiddenGroupKeys,
+                    query,
+                    checkCancellation,
+                )
+            },
+            listInputs,
+        )
     }
     // Capture the rendered snapshot so an in-flight search cannot change a visible card's index.
-    val displayedChannels = visibleChannels
+    val displayedChannels = visible.channels
     val grid = rememberLazyGridState()
-    val focus = rememberTvBrowseFocus(displayedChannels, query, grid)
+    val focus = rememberTvBrowseFocus(displayedChannels, query, grid, listIsCurrent = visible.inputs === listInputs)
     Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(stringResource(R.string.tv_dpad_hint), style = Caption, color = UaTheme.palette.labelSecondary,
@@ -134,7 +143,7 @@ fun TvBrowseScreen(
         )
         playlist.error?.let { Text(it.asUserMessage(), color = UaTheme.palette.labelPrimary) }
         if (playlist.isLoading) CircularProgressIndicator()
-        if (visibleChannels.isEmpty() && !playlist.isLoading) {
+        if (displayedChannels.isEmpty() && !playlist.isLoading) {
             TvBrowseEmptyState(destination, favorites.isEmpty(), playlist.hasChannels, query,
                 source.onOpenAddPlaylist, clearSearch)
         }

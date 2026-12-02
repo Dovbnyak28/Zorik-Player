@@ -44,19 +44,31 @@ internal class TvBrowseFocus(
 internal fun Modifier.tvBrowseFocus(focus: TvBrowseFocus, index: Int): Modifier =
     if (index == focus.targetIndex) then(focus.targetModifier) else this
 
-/** Only a player return (or restored screen) requests focus. Typing/filtering never steals it. */
+/**
+ * Only a player return (or restored screen) requests focus. Typing/filtering never steals it.
+ *
+ * [listIsCurrent] is false while [channels] is about to be replaced by a list computed for newer
+ * inputs. Focus waits for that list: restored to a card of the old one, it vanished with the card
+ * when the new list landed, the system moved it to the search field, and since the restore had
+ * already counted as done, nothing brought it back.
+ */
 @Composable
-internal fun rememberTvBrowseFocus(channels: List<M3uChannel>, query: String, grid: LazyGridState): TvBrowseFocus {
+internal fun rememberTvBrowseFocus(
+    channels: List<M3uChannel>,
+    query: String,
+    grid: LazyGridState,
+    listIsCurrent: Boolean,
+): TvBrowseFocus {
     var key by rememberSaveable { mutableStateOf<String?>(null) }
     var index by rememberSaveable { mutableIntStateOf(0) }
     var pending by remember { mutableStateOf(true) }
     val active = LocalTvBrowseActive.current
     val requester = remember { FocusRequester() }
     val target = remember(channels, key, index) { resolveTvFocusIndex(channels, key, index) }
-    val shouldFocus by rememberUpdatedState(active && pending && (key != null || query.isBlank()))
+    val shouldFocus by rememberUpdatedState(active && pending && listIsCurrent && (key != null || query.isBlank()))
     val request = { if (shouldFocus && requester.requestFocus()) pending = false }
     LaunchedEffect(active) { if (!active) pending = true }
-    LaunchedEffect(active, pending, channels, target, query) {
+    LaunchedEffect(active, pending, listIsCurrent, channels, target, query) {
         if (shouldFocus && channels.isNotEmpty()) {
             if (grid.layoutInfo.visibleItemsInfo.none { it.index == target }) grid.scrollToItem(target)
             snapshotFlow { grid.layoutInfo.visibleItemsInfo.any { it.index == target } }.first { it }
