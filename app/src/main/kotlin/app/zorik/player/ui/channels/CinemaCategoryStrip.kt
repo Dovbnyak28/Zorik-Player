@@ -17,6 +17,7 @@ import app.zorik.player.playlist.ChannelGroup
 import app.zorik.player.playlist.GroupOrderPolicy
 import app.zorik.player.playlist.GroupedChannels
 import app.zorik.player.playlist.groupDisplayKey
+import app.zorik.player.ui.theme.UaTheme
 import app.zorik.player.ui.tv.tvFocus
 
 /** Bounded lazy composition, even when a provider supplies thousands of groups. */
@@ -33,8 +34,8 @@ internal fun CinemaCategoryStrip(
         items(visible, key = { groupDisplayKey(it.group) }, contentType = { "category" }) { group ->
             FilterChip(selected = selected == group.group, onClick = { onSelect(group) },
                 colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = app.zorik.player.ui.theme.UaTheme.colors.material.primary,
-                    selectedLabelColor = app.zorik.player.ui.theme.UaTheme.colors.material.onPrimary),
+                    selectedContainerColor = UaTheme.colors.material.primary,
+                    selectedLabelColor = UaTheme.colors.material.onPrimary),
                 label = { Text(groupLabel(group.group), maxLines = 2, overflow = TextOverflow.Ellipsis) },
                 modifier = Modifier.heightIn(min = 48.dp).widthIn(max = 224.dp).tvFocus())
         }

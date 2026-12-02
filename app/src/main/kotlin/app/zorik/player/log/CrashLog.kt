@@ -1,5 +1,6 @@
 package app.zorik.player.log
 
+import android.util.Log
 import app.zorik.player.core.concurrent.runCatchingNonFatal
 import java.io.File
 import java.io.PrintWriter
@@ -80,7 +81,7 @@ object CrashLog {
         } catch (e: Exception) {
             // Not AppLog: that writes to LogBuffer, which is about to be lost anyway, and this is
             // the one place where being unable to log must not become a second failure.
-            android.util.Log.w(TAG, "could not record the crash: ${e.javaClass.simpleName}")
+            Log.w(TAG, "could not record the crash: ${e.javaClass.simpleName}")
         }
     }
 

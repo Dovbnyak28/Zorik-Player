@@ -23,6 +23,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.zorik.player.R
+import app.zorik.player.remote.PhoneRemoteState
 import app.zorik.player.remote.PhoneRemoteViewModel
 import app.zorik.player.remote.TvRemoteReceiverViewModel
 import app.zorik.player.remote.TvRemoteState
@@ -126,6 +127,6 @@ internal fun RemoteModeChooser(onSelect: (PhoneRemoteMode) -> Unit, onDismiss: (
 }
 
 private fun remoteHeaderState(television: Boolean, tv: TvRemoteState,
-    phone: app.zorik.player.remote.PhoneRemoteState): RemoteHeaderState =
+    phone: PhoneRemoteState): RemoteHeaderState =
     if (television) RemoteHeaderState(tv.paired, tv.starting, failed = tv.failed)
     else RemoteHeaderState(phone.connected, phone.connecting, phone.endpoint?.host, phone.failed)

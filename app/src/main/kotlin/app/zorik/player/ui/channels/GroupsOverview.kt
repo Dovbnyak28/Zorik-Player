@@ -1,4 +1,6 @@
 package app.zorik.player.ui.channels
+import androidx.compose.ui.platform.LocalDensity
+import app.zorik.player.epg.EpgUiState
 import app.zorik.player.ui.theme.CategoryTones
 import app.zorik.player.ui.theme.UaTheme
 import app.zorik.player.ui.theme.panelSurface
@@ -107,7 +109,7 @@ internal fun GroupsOverviewGrid(
     onHideGroup: (String) -> Unit,
     onClearGroupOverride: (String) -> Unit,
     onGuide: (M3uChannel) -> Unit = {},
-    epgState: app.zorik.player.epg.EpgUiState = app.zorik.player.epg.EpgUiState(),
+    epgState: EpgUiState = EpgUiState(),
 ) {
     // Search (below) deliberately keeps searching every group, hidden ones included - hiding a
     // group only affects the overview grid; its channels stay reachable via global search.
@@ -122,7 +124,7 @@ internal fun GroupsOverviewGrid(
     val totalChannels = remember(orderedGroups) { orderedGroups.sumOf { it.channels.size } }
     // LIST mode stays a literal single column (a list of group cards); GRID/LARGE_ICONS lets the
     // width fit as many ~GroupTileMinWidth tiles as the screen allows, unlike a fixed column count.
-    val categoryWidth = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= LARGE_CATALOG_FONT_SCALE) {
+    val categoryWidth = if (LocalDensity.current.fontScale >= LARGE_CATALOG_FONT_SCALE) {
         224.dp
     } else 128.dp
     val gridCells = if (layout == ChannelLayout.LIST) GridCells.Fixed(1) else GridCells.Adaptive(categoryWidth)

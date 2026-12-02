@@ -1,5 +1,7 @@
 package app.zorik.player.premium
 
+import app.zorik.player.BuildConfig
+
 /** Selects the checkout provider. Lite/Premium access is resolved from the licence independently
  * of this flag.
  *
@@ -10,5 +12,5 @@ package app.zorik.player.premium
  * be active in Play Console and verified by a licence tester on a test track before a production
  * rollout; see docs/RELEASING.md. */
 object PremiumAvailability {
-    const val STORE_IS_LIVE = app.zorik.player.BuildConfig.PLAY_BILLING_LIVE
+    const val STORE_IS_LIVE = BuildConfig.PLAY_BILLING_LIVE
 }

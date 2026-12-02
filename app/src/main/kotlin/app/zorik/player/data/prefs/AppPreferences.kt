@@ -20,6 +20,7 @@ import app.zorik.player.log.AppLog
 import app.zorik.player.premium.License
 import app.zorik.player.premium.LicenseStorage
 import app.zorik.player.premium.LicenseTier
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val TAG = "AppPreferences"
 
@@ -167,7 +168,7 @@ class AppPreferences(
 
     /** Android delivers preference changes on Main. Closing also rejects an already posted callback. */
     fun observePlaybackChanges(onChange: () -> Unit): AutoCloseable {
-        val active = java.util.concurrent.atomic.AtomicBoolean(true)
+        val active = AtomicBoolean(true)
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             when (key) {
                 null, KEY_WRAP_AROUND, KEY_AUTO_SKIP_DEAD -> if (active.get()) onChange()

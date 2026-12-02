@@ -21,7 +21,12 @@ import app.zorik.player.ui.theme.AppIcons
 import app.zorik.player.ui.theme.AppTheme
 import app.zorik.player.ui.theme.BodyRegular
 import app.zorik.player.ui.theme.Caption
+import app.zorik.player.ui.theme.LocalReducedEffects
+import app.zorik.player.ui.theme.LocalReducedEffectsChange
 import app.zorik.player.ui.theme.UaTheme
+import app.zorik.player.ui.theme.availableAppThemes
+import app.zorik.player.ui.theme.themeForScreen
+import app.zorik.player.ui.tv.LocalTvMode
 
 @Composable
 internal fun GeneralSettingsSection(
@@ -30,9 +35,9 @@ internal fun GeneralSettingsSection(
     currentAppTheme: AppTheme,
     onAppThemeSelected: (AppTheme) -> Unit,
 ) {
-    val television = app.zorik.player.ui.tv.LocalTvMode.current
-    val themes = app.zorik.player.ui.theme.availableAppThemes(television)
-    val selectedTheme = app.zorik.player.ui.theme.themeForScreen(currentAppTheme, television)
+    val television = LocalTvMode.current
+    val themes = availableAppThemes(television)
+    val selectedTheme = themeForScreen(currentAppTheme, television)
     Column {
         SettingsChoiceRow(
                 label = stringResource(R.string.settings_theme_label), icon = AppIcons.Image,
@@ -44,8 +49,8 @@ internal fun GeneralSettingsSection(
             title = stringResource(R.string.settings_reduced_effects),
             description = stringResource(R.string.settings_reduced_effects_hint),
             icon = AppIcons.Brightness,
-            checked = app.zorik.player.ui.theme.LocalReducedEffects.current,
-            onCheckedChange = app.zorik.player.ui.theme.LocalReducedEffectsChange.current,
+            checked = LocalReducedEffects.current,
+            onCheckedChange = LocalReducedEffectsChange.current,
         )
         SettingsChoiceRow(
             label = stringResource(R.string.settings_language_label),

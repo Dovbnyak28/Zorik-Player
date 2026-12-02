@@ -1,4 +1,5 @@
 package app.zorik.player.ui.player
+import androidx.compose.material3.TextButton
 import app.zorik.player.ui.theme.UaTheme
 
 import androidx.compose.foundation.background
@@ -285,7 +286,7 @@ internal fun NextChannelsRail(
                 color = UaTheme.palette.labelPrimary,
                 modifier = Modifier.weight(1f),
             )
-            androidx.compose.material3.TextButton(onClick = onViewAll) {
+            TextButton(onClick = onViewAll) {
                 Text(
                     text = stringResource(R.string.player_view_all),
                     style = Caption,

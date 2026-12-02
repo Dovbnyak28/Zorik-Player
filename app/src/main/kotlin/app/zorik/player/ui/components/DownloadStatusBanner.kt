@@ -1,4 +1,5 @@
 package app.zorik.player.ui.components
+import androidx.compose.material3.Text
 import app.zorik.player.ui.theme.UaTheme
 
 import androidx.compose.animation.AnimatedVisibility
@@ -136,7 +137,7 @@ fun DownloadStatusBanner(
 @Composable
 private fun DownloadBannerHeader(compact: Boolean, expanded: Boolean, onExpand: () -> Unit, onDismiss: () -> Unit) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        androidx.compose.material3.Text(
+        Text(
             text = stringResource(R.string.download_banner_title),
             color = UaTheme.palette.labelPrimary,
             style = TabLabel,
@@ -171,7 +172,7 @@ private fun DownloadBannerHeader(compact: Boolean, expanded: Boolean, onExpand: 
 @Composable
 private fun BannerProgressLine(label: String, fraction: Float?) {
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        androidx.compose.material3.Text(
+        Text(
             text = label,
             color = UaTheme.palette.labelSecondary,
             style = Caption,

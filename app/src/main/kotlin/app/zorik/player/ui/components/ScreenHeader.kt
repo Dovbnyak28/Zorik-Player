@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.zorik.player.R
 import app.zorik.player.ui.UiTestTags
+import app.zorik.player.ui.remote.RemoteHeaderAction
 import app.zorik.player.ui.theme.AppIcons
 import app.zorik.player.ui.theme.ScreenHPadding
 import app.zorik.player.ui.theme.Title
@@ -39,6 +40,6 @@ internal fun ScreenHeader(
         }
         Text(title, style = Title, color = UaTheme.palette.labelPrimary,
             maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        app.zorik.player.ui.remote.RemoteHeaderAction(labelRemote)
+        RemoteHeaderAction(labelRemote)
     }
 }

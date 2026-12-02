@@ -15,6 +15,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import app.zorik.player.ui.player.PipController
+import app.zorik.player.ui.theme.SystemBarAppearance
+import app.zorik.player.ui.theme.UaTheme
+import app.zorik.player.ui.theme.themeForScreen
 import kotlinx.coroutines.launch
 import app.zorik.player.remote.PhoneRemoteViewModel
 import app.zorik.player.remote.TvRemoteReceiverViewModel
@@ -116,7 +120,7 @@ class MainActivity : FragmentActivity() {
 
             AppAppearanceTheme(viewModel, uiState.appTheme, television) {
                 if (uiState.needsLanguagePicker || uiState.needsTermsAcceptance) {
-                    app.zorik.player.ui.theme.SystemBarAppearance(app.zorik.player.ui.theme.UaTheme.palette.isDark)
+                    SystemBarAppearance(UaTheme.palette.isDark)
                 }
                 TvPresentation(television, tvInputRegistry) {
                     RemoteControlHost(television, phoneRemote, tvRemote) {
@@ -136,7 +140,7 @@ class MainActivity : FragmentActivity() {
                     else -> MainAppContent(
                         viewModel = viewModel,
                         currentLanguage = uiState.language,
-                        currentAppTheme = app.zorik.player.ui.theme.themeForScreen(uiState.appTheme, television),
+                        currentAppTheme = themeForScreen(uiState.appTheme, television),
                         onFinish = { finish() },
                     )
                 }
@@ -150,7 +154,7 @@ class MainActivity : FragmentActivity() {
         super.onUserLeaveHint()
         // API 26-30 only (a no-op elsewhere): those releases have no setAutoEnterEnabled, so Home
         // during fullscreen playback enters picture-in-picture from here instead of pausing.
-        app.zorik.player.ui.player.PipController.enterOnUserLeave(this)
+        PipController.enterOnUserLeave(this)
     }
 
     override fun onStop() {

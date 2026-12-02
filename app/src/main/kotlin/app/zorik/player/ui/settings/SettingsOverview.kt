@@ -1,6 +1,7 @@
 package app.zorik.player.ui.settings
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
@@ -14,9 +15,11 @@ import app.zorik.player.R
 import app.zorik.player.ui.UiTestTags
 import app.zorik.player.ui.components.IconHeader
 import app.zorik.player.ui.components.uaTextFieldColors
+import app.zorik.player.ui.remote.RemoteSettingsEntry
 import app.zorik.player.ui.theme.AppIcons
 import app.zorik.player.ui.theme.RadiusField
 import app.zorik.player.ui.theme.UaTheme
+import app.zorik.player.ui.tv.LocalTvMode
 
 private data class SettingsNavigationItem(
     val title: String,
@@ -64,7 +67,7 @@ internal fun SettingsOverview(
             null
         },
         singleLine = true,
-        shape = androidx.compose.foundation.shape.RoundedCornerShape(RadiusField),
+        shape = RoundedCornerShape(RadiusField),
         colors = uaTextFieldColors(),
         modifier = Modifier.fillMaxWidth().testTag(UiTestTags.SETTINGS_SEARCH),
     )
@@ -161,7 +164,7 @@ internal fun SettingsOverview(
                 onClick = item.onClick,
             )
         }
-        if (remoteMatches) app.zorik.player.ui.remote.RemoteSettingsEntry()
+        if (remoteMatches) RemoteSettingsEntry()
     }
 }
 
@@ -171,5 +174,5 @@ private fun remoteEntryMatches(query: String): Boolean {
     val title = stringResource(R.string.remote_title)
     val summary = stringResource(R.string.settings_remote_summary)
     val textMatches = title.contains(query, ignoreCase = true) || summary.contains(query, ignoreCase = true)
-    return !app.zorik.player.ui.tv.LocalTvMode.current && (query.isEmpty() || textMatches)
+    return !LocalTvMode.current && (query.isEmpty() || textMatches)
 }

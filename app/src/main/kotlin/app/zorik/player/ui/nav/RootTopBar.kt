@@ -1,4 +1,5 @@
 package app.zorik.player.ui.nav
+import app.zorik.player.ui.components.ScreenHeader
 import app.zorik.player.ui.theme.UaTheme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
@@ -60,6 +61,6 @@ internal fun RootTopBar(
         if (showDownloadStatus) {
             DownloadStatusBanner(iconPrefetchState = iconPrefetchState, epgState = epgState, compact = true)
         }
-        if (showTitle) app.zorik.player.ui.components.ScreenHeader(title, labelRemote = labelRemote)
+        if (showTitle) ScreenHeader(title, labelRemote = labelRemote)
     }
 }

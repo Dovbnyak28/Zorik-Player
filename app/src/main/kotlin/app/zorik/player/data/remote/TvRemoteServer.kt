@@ -8,6 +8,7 @@ import java.net.InetSocketAddress
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.SynchronousQueue
 import java.util.concurrent.ThreadPoolExecutor
 import java.util.concurrent.TimeUnit
@@ -54,7 +55,7 @@ class TvRemoteServer(
             }
             try {
                 workers.execute { serve(socket) }
-            } catch (_: java.util.concurrent.RejectedExecutionException) {
+            } catch (_: RejectedExecutionException) {
                 sockets.remove(socket)
                 socket.close()
             }

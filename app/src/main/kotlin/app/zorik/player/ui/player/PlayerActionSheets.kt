@@ -1,4 +1,4 @@
-@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+@file:androidx.annotation.OptIn(markerClass = [UnstableApi::class])
 
 package app.zorik.player.ui.player
 
@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.media3.common.util.UnstableApi
 import app.zorik.player.ui.tv.tvFocus
 import app.zorik.player.ui.theme.AppIcons
 import app.zorik.player.ui.theme.BodyText

@@ -4,6 +4,7 @@ import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.core.net.toUri
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -59,7 +60,7 @@ fun diagnosticsEmailIntent(report: String): Intent =
     Intent(Intent.ACTION_SENDTO).apply {
         data = "mailto:".toUri()
         putExtra(Intent.EXTRA_EMAIL, arrayOf(DiagnosticsEmail.RECIPIENT))
-        putExtra(Intent.EXTRA_SUBJECT, DiagnosticsEmail.subject(BuildConfig.VERSION_NAME, android.os.Build.MODEL))
+        putExtra(Intent.EXTRA_SUBJECT, DiagnosticsEmail.subject(BuildConfig.VERSION_NAME, Build.MODEL))
         putExtra(Intent.EXTRA_TEXT, report)
     }
 
@@ -75,7 +76,7 @@ internal fun diagnosticsEmailIntentWithLog(report: String, attachment: Uri): Int
     Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_EMAIL, arrayOf(DiagnosticsEmail.RECIPIENT))
-        putExtra(Intent.EXTRA_SUBJECT, DiagnosticsEmail.subject(BuildConfig.VERSION_NAME, android.os.Build.MODEL))
+        putExtra(Intent.EXTRA_SUBJECT, DiagnosticsEmail.subject(BuildConfig.VERSION_NAME, Build.MODEL))
         putExtra(Intent.EXTRA_TEXT, report)
         putExtra(Intent.EXTRA_STREAM, attachment)
         // The receiving app gets to read this one file and nothing else, for as long as it holds
@@ -148,7 +149,7 @@ suspend fun sendDiagnostics(
     val fallback = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_EMAIL, arrayOf(DiagnosticsEmail.RECIPIENT))
-        putExtra(Intent.EXTRA_SUBJECT, DiagnosticsEmail.subject(BuildConfig.VERSION_NAME, android.os.Build.MODEL))
+        putExtra(Intent.EXTRA_SUBJECT, DiagnosticsEmail.subject(BuildConfig.VERSION_NAME, Build.MODEL))
         putExtra(Intent.EXTRA_TEXT, report)
     }
     runCatchingNonFatal { context.startActivity(Intent.createChooser(fallback, chooserTitle)) }

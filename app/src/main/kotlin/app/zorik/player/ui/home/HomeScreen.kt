@@ -1,4 +1,8 @@
 package app.zorik.player.ui.home
+import androidx.compose.material3.TextButton
+import app.zorik.player.playlist.ChannelListKeys
+import app.zorik.player.ui.media.OpenLocalVideoButton
+import app.zorik.player.ui.playlist.PlaylistPersistenceStatus
 import app.zorik.player.ui.theme.UaTheme
 
 import androidx.compose.foundation.clickable
@@ -152,7 +156,7 @@ fun HomeScreen(
     ) {
         item(key = "notice") {
             LocalPremiumNotice.current(Modifier)
-            app.zorik.player.ui.playlist.PlaylistPersistenceStatus(playlistState.sourceSaveState,
+            PlaylistPersistenceStatus(playlistState.sourceSaveState,
                 source.onRetrySourceSave)
         }
         if (playlistState.hasChannels) {
@@ -195,7 +199,7 @@ fun HomeScreen(
                 if (playlistState.isLoading) HomeDashboardSkeleton()
                 else HomeNoChannelsState(playlistState, onRefreshPlaylist, onOpenAddPlaylist)
             }
-            item(key = "local") { app.zorik.player.ui.media.OpenLocalVideoButton() }
+            item(key = "local") { OpenLocalVideoButton() }
         }
     }
 
@@ -373,7 +377,7 @@ private fun HomeFavoritesRow(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        androidx.compose.material3.TextButton(onClick = onOpenAll) {
+        TextButton(onClick = onOpenAll) {
             Text(stringResource(R.string.favorites_title), style = SectionLabel)
             Icon(AppIcons.ChevronDown, null, modifier = Modifier.padding(start = 8.dp).size(20.dp))
         }
@@ -382,7 +386,7 @@ private fun HomeFavoritesRow(
             horizontalArrangement = Arrangement.spacedBy(GapM),
         ) {
             itemsIndexed(channels, key = { index,
-                channel -> app.zorik.player.playlist.ChannelListKeys.keyFor(index, channel.streamUrl) },
+                channel -> ChannelListKeys.keyFor(index, channel.streamUrl) },
                 contentType = { _, _ -> "favorite" }) { index, channel ->
                 HomeFavoriteItem(
                     channel = channel,

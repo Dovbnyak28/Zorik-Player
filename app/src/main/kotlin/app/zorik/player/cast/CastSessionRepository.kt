@@ -1,5 +1,6 @@
 package app.zorik.player.cast
 
+import android.os.SystemClock
 import app.zorik.player.core.cast.CastRouteKind
 import app.zorik.player.core.cast.CastCompatibilityVerdict
 import app.zorik.player.core.cast.IncompatibilityMemoryPolicy
@@ -274,7 +275,7 @@ class CastSessionRepository private constructor(
         }
         // Centralized here so synthetic watchdog IDLE events observe and close the same PLAYING
         // window as callbacks received from the Cast SDK.
-        val stablePlayingMillis = trackPlayingWindow(status, android.os.SystemClock.elapsedRealtime())
+        val stablePlayingMillis = trackPlayingWindow(status, SystemClock.elapsedRealtime())
         val isFailureReason = idleReason == IdleReason.ERROR || idleReason == IdleReason.FINISHED
         val isRecoverableIdle = status == ReceiverStatus.IDLE && isFailureReason
         if (isRecoverableIdle && tryRecover(idleReason, selfInitiated, stablePlayingMillis)) return

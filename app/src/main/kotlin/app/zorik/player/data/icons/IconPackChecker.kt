@@ -19,6 +19,7 @@ import app.zorik.player.icons.IconResolver
 import app.zorik.player.icons.ImageFormatDetector
 import app.zorik.player.playlist.M3uChannel
 import java.io.IOException
+import java.io.InputStream
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -82,7 +83,7 @@ class IconPackChecker(
         }
     }
 
-    private fun decodeSample(title: String, input: java.io.InputStream): IconPackSample =
+    private fun decodeSample(title: String, input: InputStream): IconPackSample =
         when (val read = BoundedByteReader.readBytes(input, MAX_SAMPLE_BYTES)) {
             BoundedBytesResult.SizeLimitExceeded -> IconPackSample(title, IconPackSampleStatus.TOO_LARGE)
             is BoundedBytesResult.Success -> if (ImageFormatDetector.detect(read.bytes) == null) {

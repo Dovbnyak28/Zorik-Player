@@ -12,10 +12,12 @@ import app.zorik.player.proxy.MAX_HLS_PLAYLIST_BYTES
 import app.zorik.player.proxy.M3u8Rewriter
 import app.zorik.player.proxy.MpegTsSniffer
 import java.io.IOException
+import java.io.InputStream
 import java.io.OutputStream
 import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 
 private const val TAG = "HlsFlattenedStream"
 
@@ -398,7 +400,7 @@ internal class HlsFlattenedStream(
     /** False leaves the segment uncommitted: a CDN login/error page returned as HTTP 200 must not
      * make the proxy promise `video/mp2t` and remove the manifest fallback before TS bytes exist. */
     private fun copyToClient(
-        input: java.io.InputStream,
+        input: InputStream,
         output: OutputStream,
         onFirstBytes: () -> Unit,
     ): Boolean {
@@ -425,7 +427,7 @@ internal class HlsFlattenedStream(
      * stop() may read and cancel it from the session thread. */
     private fun <T> executeCall(
         url: String,
-        readResponse: (okhttp3.Response) -> T,
+        readResponse: (Response) -> T,
     ): T {
         val call = newCall(url)
         activeCall = call

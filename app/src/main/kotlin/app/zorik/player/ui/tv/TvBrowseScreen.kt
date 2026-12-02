@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -56,6 +57,7 @@ import app.zorik.player.ui.components.SecondaryButton
 import app.zorik.player.ui.components.uaTextFieldColors
 import app.zorik.player.ui.home.HomeSourceState
 import app.zorik.player.ui.home.PlaylistSourceSheet
+import app.zorik.player.ui.media.OpenLocalVideoButton
 import app.zorik.player.ui.playlist.asUserMessage
 import androidx.compose.ui.res.pluralStringResource
 import app.zorik.player.ui.theme.panelSurface
@@ -117,7 +119,7 @@ fun TvBrowseScreen(
                 style = Caption, color = UaTheme.palette.labelSecondary)
         }
         if (destination == BottomDestination.HOME) TvSourceActions(source)
-        if (destination == BottomDestination.HOME) app.zorik.player.ui.media.OpenLocalVideoButton()
+        if (destination == BottomDestination.HOME) OpenLocalVideoButton()
         OutlinedTextField(
             value = query, onValueChange = { query = it }, singleLine = true,
             label = { Text(stringResource(R.string.channels_search_hint)) }, colors = uaTextFieldColors(),
@@ -153,7 +155,7 @@ fun TvBrowseScreen(
                             onChannelSelected(displayedChannels, index)
                         }.padding(12.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     ChannelIcon(channel, resolveIcon, size = 48.dp, refreshKey = iconRefreshKey)
                     Text(channel.displayName, style = BodyText, color = UaTheme.palette.labelPrimary,
@@ -178,7 +180,7 @@ private fun TvBrowseEmptyState(destination: BottomDestination, favoritesEmpty: B
     Column(Modifier.fillMaxWidth().panelSurface(RoundedCornerShape(20.dp), featured = true).padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            verticalAlignment = Alignment.CenterVertically) {
             val icon = if (emptyFavorites) AppIcons.Favorites
                 else if (hasContent) AppIcons.Search else AppIcons.Channels
             Icon(icon, null, tint = UaTheme.palette.azure, modifier = Modifier.size(32.dp))

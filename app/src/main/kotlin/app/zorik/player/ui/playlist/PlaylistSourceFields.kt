@@ -1,4 +1,10 @@
 package app.zorik.player.ui.playlist
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import app.zorik.player.ui.theme.UaTheme
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -90,10 +96,10 @@ internal fun SourceActionButton(
 
 @Composable
 internal fun UrlSourceFields(url: String, onUrlChange: (String) -> Unit) {
-    val clipboard = androidx.compose.ui.platform.LocalClipboard.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val currentUrl by androidx.compose.runtime.rememberUpdatedState(url)
-    var editGeneration by remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    val currentUrl by rememberUpdatedState(url)
+    var editGeneration by remember { mutableLongStateOf(0L) }
     val onEdit = { value: String -> editGeneration++; onUrlChange(value) }
     TextButton(onClick = {
         val requestedFor = url
@@ -205,7 +211,7 @@ internal fun XtreamSourceFields(
         visualTransformation = if (passwordVisible) {
             VisualTransformation.None
         } else {
-            androidx.compose.ui.text.input.PasswordVisualTransformation()
+            PasswordVisualTransformation()
         },
         trailingIcon = {
             TextButton(onClick = { onPasswordVisibilityChanged(!passwordVisible) }) {
@@ -225,7 +231,7 @@ internal fun XtreamSourceFields(
 }
 
 /** Text only: never dereference a clipboard URI or load its provider/network content. */
-private suspend fun readClipboardLink(clipboard: androidx.compose.ui.platform.Clipboard): String? {
+private suspend fun readClipboardLink(clipboard: Clipboard): String? {
     val clip = clipboard.getClipEntry()?.clipData ?: return null
     return if (clip.itemCount > 0) clip.getItemAt(0).text?.toString() else null
 }

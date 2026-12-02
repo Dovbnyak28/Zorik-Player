@@ -35,6 +35,7 @@ import app.zorik.player.playlist.GroupedChannels
 import app.zorik.player.playlist.M3uChannel
 import app.zorik.player.playlist.PlaylistError
 import app.zorik.player.playlist.PlaylistUiState
+import app.zorik.player.ui.epg.EpgGuideSheet
 import app.zorik.player.ui.playlist.asUserMessage
 import app.zorik.player.ui.components.EmptyState
 import app.zorik.player.ui.components.IconTierBanner
@@ -42,6 +43,7 @@ import app.zorik.player.ui.theme.AppIcons
 import app.zorik.player.ui.theme.ScreenHPadding
 import app.zorik.player.ui.theme.GapM
 import java.io.File
+import java.util.IdentityHashMap
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -172,7 +174,7 @@ fun ChannelsScreen(
     }
 
     guideChannel?.let { channel ->
-        app.zorik.player.ui.epg.EpgGuideSheet(
+        EpgGuideSheet(
             channel = channel,
             epgData = epgState.data,
             isLoading = epgState.isLoading,
@@ -212,7 +214,7 @@ private fun rememberChannelOpener(
     onChannelSelected: (channels: List<M3uChannel>, startIndex: Int) -> Unit,
 ): (M3uChannel) -> Unit {
     val indices = remember(flatChannels) {
-        java.util.IdentityHashMap<M3uChannel, Int>(flatChannels.size).apply {
+        IdentityHashMap<M3uChannel, Int>(flatChannels.size).apply {
             flatChannels.forEachIndexed { index, channel -> putIfAbsent(channel, index) }
         }
     }

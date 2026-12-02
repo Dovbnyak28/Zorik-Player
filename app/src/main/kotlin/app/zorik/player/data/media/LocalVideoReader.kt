@@ -2,6 +2,7 @@ package app.zorik.player.data.media
 
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.CancellationSignal
 import android.provider.OpenableColumns
 import androidx.core.net.toUri
@@ -10,6 +11,7 @@ import app.zorik.player.core.concurrent.runCatchingNonFatal
 import app.zorik.player.data.cancelProviderSafely
 import app.zorik.player.media.LocalVideo
 import app.zorik.player.media.LocalVideoFormats
+import java.io.FileNotFoundException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlin.coroutines.resume
@@ -48,13 +50,13 @@ class AndroidLocalVideoReader(context: Context) : LocalVideoReader {
         val mime = requireNotNull(LocalVideoFormats.mimeType(name, declaredMime)) { "Not a video document" }
         resolver.openAssetFileDescriptor(uri, "r", signal)?.use { asset ->
             require(asset.declaredLength != 0L) { "Empty video document" }
-        } ?: throw java.io.FileNotFoundException("Video is unavailable")
+        } ?: throw FileNotFoundException("Video is unavailable")
         signal.throwIfCanceled()
         val persisted = persist && retainReadPermission(uri)
         return LocalVideo(value, name, mime, persisted)
     }
 
-    private fun retainReadPermission(uri: android.net.Uri): Boolean = try {
+    private fun retainReadPermission(uri: Uri): Boolean = try {
         resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
         true
     } catch (_: SecurityException) {

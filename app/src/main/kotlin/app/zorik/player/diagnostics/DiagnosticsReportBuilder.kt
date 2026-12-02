@@ -6,6 +6,9 @@ import app.zorik.player.core.settings.PlayerResizeMode
 import app.zorik.player.log.LogEntry
 import app.zorik.player.performance.DeviceTier
 import app.zorik.player.performance.HeapBudget
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** Everything the diagnostics report needs, gathered by the caller (see
  * [app.zorik.player.AppViewModel.buildDiagnosticsReport]) so the formatting itself stays a plain,
@@ -97,7 +100,7 @@ object DiagnosticsReportBuilder {
     private const val SECONDS_PER_MINUTE = 60
     private const val SECONDS_PER_HOUR = 3600
 
-    private val TIMESTAMP = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
+    private val TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
 
     fun build(snapshot: DiagnosticsSnapshot): String = buildString {
         appendLine("Zorik diagnostics report")
@@ -204,8 +207,8 @@ object DiagnosticsReportBuilder {
         if (this <= 0L) {
             "?"
         } else {
-            java.time.Instant.ofEpochMilli(this)
-                .atZone(java.time.ZoneId.systemDefault())
+            Instant.ofEpochMilli(this)
+                .atZone(ZoneId.systemDefault())
                 .format(TIMESTAMP)
         }
 

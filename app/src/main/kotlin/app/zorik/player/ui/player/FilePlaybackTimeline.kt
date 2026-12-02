@@ -1,4 +1,4 @@
-@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+@file:androidx.annotation.OptIn(markerClass = [UnstableApi::class])
 
 package app.zorik.player.ui.player
 
@@ -12,6 +12,8 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import app.zorik.player.player.SeekPolicy
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import java.util.Locale
@@ -21,7 +23,7 @@ internal data class FilePlaybackTimeline(val positionMs: Long = 0, val durationM
     val position: Long get() = if (duration > 0) positionMs.coerceIn(0, duration) else positionMs.coerceAtLeast(0)
     val fraction: Float get() = if (duration > 0) (position.toDouble() / duration).toFloat() else 0f
     fun relativePosition(offsetMs: Long): Long =
-        app.zorik.player.player.SeekPolicy.relativeTarget(positionMs, durationMs, offsetMs)
+        SeekPolicy.relativeTarget(positionMs, durationMs, offsetMs)
     fun positionAt(fraction: Float): Long = if (fraction.isFinite()) {
         (fraction.coerceIn(0f, 1f).toDouble() * duration).toLong().coerceIn(0, duration)
     } else position

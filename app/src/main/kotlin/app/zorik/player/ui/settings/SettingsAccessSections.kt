@@ -40,6 +40,7 @@ import app.zorik.player.ui.theme.Title
 import app.zorik.player.ui.theme.UaTheme
 import app.zorik.player.ui.tv.TvDialogInputRegistration
 import app.zorik.player.ui.tv.tvFocus
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -139,7 +140,7 @@ internal fun ParentalControlSection(
 
 @Composable
 private fun SetUpParentalControl(
-    pinScope: kotlinx.coroutines.CoroutineScope,
+    pinScope: CoroutineScope,
     onSetParentalControlPin: suspend (String) -> Boolean,
 ) {
     var showSetPin by rememberSaveable { mutableStateOf(false) }

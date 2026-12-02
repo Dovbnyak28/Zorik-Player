@@ -1,4 +1,4 @@
-@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+@file:androidx.annotation.OptIn(markerClass = [UnstableApi::class])
 
 package app.zorik.player.ui.player
 
@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.media3.common.util.UnstableApi
 import app.zorik.player.dlna.DlnaConnectionState
 import app.zorik.player.epg.EpgUiState
 import app.zorik.player.player.PlayerUiState

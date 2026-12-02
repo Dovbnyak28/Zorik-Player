@@ -1,4 +1,8 @@
 package app.zorik.player.ui.channels
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.platform.LocalDensity
 import app.zorik.player.ui.theme.UaTheme
 
 import androidx.compose.foundation.background
@@ -107,14 +111,14 @@ internal fun SingleGroupChannelList(
                 item(key = "empty", contentType = "empty") {
                     Text(stringResource(R.string.channels_no_search_results, trimmedQuery), style = BodyText,
                         modifier = Modifier.padding(vertical = GapM))
-                    androidx.compose.material3.TextButton(onClick = { query = "" }) {
+                    TextButton(onClick = { query = "" }) {
                         Text(stringResource(R.string.channels_clear_search))
                     }
                 }
             }
         } else if (layout == ChannelLayout.LIST) {
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(top = GapM),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = GapM)) {
+                contentPadding = PaddingValues(bottom = GapM)) {
                 item(key = "header", contentType = "header") { header() }
                 // One LazyColumn item per channel - NOT a single item wrapping a forEachIndexed
                 // Column - so LazyColumn actually virtualizes a large group instead of composing
@@ -184,17 +188,17 @@ internal fun SingleGroupChannelList(
                 // Two independent 48dp controls plus horizontal padding must fit in every tile.
                 maxOf(ChannelTileMinWidth, 128.dp)
             }
-            val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+            val fontScale = LocalDensity.current.fontScale
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(
                     if (fontScale >= LARGE_CATALOG_FONT_SCALE) ChannelTileMinWidthLarge else tileMinWidth),
                 state = gridState,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = GapM),
+                contentPadding = PaddingValues(bottom = GapM),
                 modifier = Modifier.fillMaxSize().padding(top = GapM),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                item(key = "header", span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) },
+                item(key = "header", span = { GridItemSpan(maxLineSpan) },
                     contentType = "header") { header() }
                 gridItemsIndexed(
                     filteredChannels,

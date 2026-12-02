@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.util.UnstableApi
 import app.zorik.player.R
 import app.zorik.player.data.playlist.withPlaylistCpuCancellable
 import app.zorik.player.playlist.ChannelPickerMatches
@@ -157,7 +158,7 @@ private fun ChannelPickerRow(name: String, selected: Boolean, onClick: () -> Uni
 }
 
 /** Channel-only navigation stays unavailable while a standalone video owns the player. */
-@androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+@androidx.annotation.OptIn(markerClass = [UnstableApi::class])
 @Composable
 internal fun PlayerChannelPicker(
     channels: List<M3uChannel>, content: PlayerScreenContent,

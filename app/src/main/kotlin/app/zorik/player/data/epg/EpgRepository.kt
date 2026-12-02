@@ -8,6 +8,7 @@ import app.zorik.player.epg.DecodedEpgSnapshot
 import app.zorik.player.epg.EpgData
 import app.zorik.player.epg.EpgDocumentPipeline
 import app.zorik.player.log.AppLog
+import java.io.InputStream
 import java.time.ZoneId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -180,7 +181,7 @@ class EpgRepository(
     }
 
     /** Delegates the Android-free CPU pipeline while retaining repository-owned diagnostics. */
-    private fun parseDocument(rawInput: java.io.InputStream, checkCancellation: () -> Unit): EpgData {
+    private fun parseDocument(rawInput: InputStream, checkCancellation: () -> Unit): EpgData {
         val data = EpgDocumentPipeline.parse(
             rawInput = rawInput,
             nowMillis = System.currentTimeMillis(),

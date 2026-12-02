@@ -1,4 +1,4 @@
-@file:androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+@file:androidx.annotation.OptIn(markerClass = [UnstableApi::class])
 
 package app.zorik.player.ui.player
 
@@ -22,7 +22,9 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.util.UnstableApi
 import app.zorik.player.player.PlayerGesturePolicy
+import app.zorik.player.player.PlayerUiState
 import app.zorik.player.ui.theme.GapL
 import app.zorik.player.ui.theme.ScreenHPadding
 import kotlin.math.abs
@@ -200,7 +202,7 @@ private fun FullscreenControls(
 
 @Composable
 private fun FullscreenPlaybackStatus(
-    uiState: app.zorik.player.player.PlayerUiState,
+    uiState: PlayerUiState,
     actions: PlayerScreenActions,
     modifier: Modifier = Modifier,
 ) {

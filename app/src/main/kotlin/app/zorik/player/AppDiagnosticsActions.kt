@@ -2,6 +2,7 @@ package app.zorik.player
 
 import android.app.Application
 import android.os.Build
+import android.os.SystemClock
 import app.zorik.player.diagnostics.DiagnosticsSnapshot
 import app.zorik.player.diagnostics.RemuxEffectivenessCounts
 import app.zorik.player.log.CrashLog
@@ -44,7 +45,7 @@ internal fun AppViewModel.diagnosticsSnapshot(): DiagnosticsSnapshot {
         remuxEffectiveness = remuxEffectivenessStore.snapshot(),
         lastCrash = CrashLog.read(),
         generatedAtMillis = System.currentTimeMillis(),
-        uptimeMillis = android.os.SystemClock.elapsedRealtime() - processStartedAtMillis,
+        uptimeMillis = SystemClock.elapsedRealtime() - processStartedAtMillis,
         language = uiState.value.language.code,
         channelCount = playlistState.value.groups.sumOf { it.channels.size },
         groupCount = playlistState.value.groups.size,
