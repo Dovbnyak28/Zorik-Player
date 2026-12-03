@@ -129,6 +129,17 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         autoplays = { _uiState.value.currentChannel?.localVideo == null },
         syncControls = ::syncPlaybackControls,
     )
+    private val controls: PlayerPlaybackControls = PlayerPlaybackControls(
+        exoPlayer, sessionStateMachine, _uiState,
+        PlaybackControlInputs(
+            wrapAround = { wrapAroundEnabled },
+            isRemoteCasting = { isRemoteCasting },
+            isInBackground = { foreground.isInBackground },
+            isAsleep = { sleepTimerExpired },
+            wakeUp = ::resumeAfterSleepIfRequested,
+            refreshSessionCommands = { sessionPlayer.refreshCommands() },
+        ),
+    )
     private val hasEndedLocalVideo: Boolean get() = _uiState.value.currentChannel?.localVideo != null &&
         exoPlayer.playbackState == Player.STATE_ENDED
     val dlna = PlayerDlnaController(
@@ -143,7 +154,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             wrapAroundEnabled = { wrapAroundEnabled },
             switchImmediately = ::switchToIndexImmediate,
         ),
-        canSeek = { currentPlaybackCapabilities().canSeek },
+        canSeek = { controls.capabilities().canSeek },
         player = exoPlayer,
         resizeMode = ResizeModeContext(
             preferences = preferences,
@@ -155,9 +166,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     // simply exposes the Activity-scoped player to headset/watch/system controls.
     private val sessionPlayer = SessionPlayer(
         engine = exoPlayer,
-        controls = ::playbackControlPolicy,
+        controls = { controls.policy() },
         actions = SessionPlayerActions(
-            playWhenReady = ::setPlaybackIntent,
+            playWhenReady = { play -> controls.setIntent(play) },
             prepare = { if (!isRemoteCasting && !foreground.isInBackground) exoPlayer.prepare() },
             stop = ::releasePlayback,
             next = navigation::requestNext,
@@ -351,68 +362,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         syncPlaybackControls()
     }
 
-    /** Read engine intent at invocation time, so rapid taps and buffering can both be paused. */
-    fun togglePlayback() {
-        setPlaybackIntent(sleepTimerExpired || !exoPlayer.playWhenReady)
-    }
+    fun togglePlayback() = controls.toggle()
 
-    private fun setPlaybackIntent(play: Boolean) {
-        val capabilities = currentPlaybackCapabilities()
-        if (!capabilities.canPlayPause) return
-        val needsPrepare = play && (sleepTimerExpired || exoPlayer.playbackState == Player.STATE_IDLE)
-        if (needsPrepare && !capabilities.canPrepare) return
-        if (play && sleepTimerExpired) {
-            resumeAfterSleepIfRequested()
-            exoPlayer.prepare()
-        } else if (play) {
-            if (exoPlayer.playbackState == Player.STATE_IDLE) exoPlayer.prepare()
-            else if (hasEndedLocalVideo) exoPlayer.seekToDefaultPosition()
-            exoPlayer.play()
-        } else exoPlayer.pause()
-        syncPlaybackControls()
-    }
-
-    private fun playbackControlPolicy(): SessionPlayerControls {
-        val hasChannel = sessionStateMachine.hasCurrentChannel
-        val local = hasChannel && !isRemoteCasting && !foreground.isInBackground
-        val navigable = hasChannel && (isRemoteCasting || !foreground.isInBackground)
-        return SessionPlayerControls(
-            canPlay = local && !_uiState.value.fatalError,
-            canStop = local,
-            canSeek = local && !_uiState.value.fatalError && SeekPolicy.canSeek(
-                exoPlayer.isCurrentMediaItemLive, exoPlayer.isCurrentMediaItemSeekable, isRemoteCasting,
-            ),
-            canGoNext = navigable && sessionStateMachine.nextIndex(wrapAroundEnabled) != null,
-            canGoPrevious = navigable && sessionStateMachine.previousIndex(wrapAroundEnabled) != null,
-        )
-    }
-
-    private fun currentPlaybackCapabilities(): PlaybackCapabilities =
-        playbackControlPolicy().resolve(exoPlayer::isCommandAvailable)
-
-    private fun syncPlaybackControls() {
-        val hasChannel = sessionStateMachine.hasCurrentChannel
-        val capabilities = currentPlaybackCapabilities()
-        _uiState.update {
-            it.copy(
-                wantsToPlay = hasChannel && exoPlayer.playWhenReady,
-                canControlPlayback = capabilities.canPlayPause,
-                canSeek = capabilities.canSeek,
-                canGoNext = capabilities.canGoNext,
-                canGoPrevious = capabilities.canGoPrevious,
-            )
-        }
-        PlaybackActivity.setActive(
-            PlaybackActivityPolicy.protectNetwork(
-                hasChannel = hasChannel,
-                wantsToPlay = exoPlayer.playWhenReady,
-                ended = exoPlayer.playbackState == Player.STATE_ENDED,
-                fatalError = _uiState.value.fatalError,
-                remote = isRemoteCasting,
-            ),
-        )
-        sessionPlayer.refreshCommands()
-    }
+    private fun syncPlaybackControls() = controls.sync()
 
     /** Actions exposed by the failure/recovery card; both are safe after a stale recomposition. */
     fun retryCurrentChannel() {
