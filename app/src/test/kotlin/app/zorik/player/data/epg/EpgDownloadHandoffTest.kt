@@ -81,6 +81,20 @@ class EpgDownloadHandoffTest {
     private class QueuedDispatcher : CoroutineDispatcher() {
         private val queue = LinkedBlockingQueue<Runnable>()
         override fun dispatch(context: CoroutineContext, block: Runnable) { queue.add(block) }
-        fun next(): Runnable = requireNotNull(queue.poll(5, TimeUnit.SECONDS)) { "missing coroutine dispatch" }
+
+        /**
+         * The download runs on real threads (OkHttp's dispatcher and Dispatchers.IO), so its dispatch
+         * back to this queue arrives in real time: a few milliseconds locally, but twice in about 80
+         * CI runs it took longer than the 5 s this used to allow, early in a suite that runs several
+         * modules' tests at once. The limit only stops a hung test - [poll] returns the moment the
+         * dispatch arrives - so it is generous rather than tight.
+         */
+        fun next(): Runnable = requireNotNull(queue.poll(DISPATCH_LIMIT_SECONDS, TimeUnit.SECONDS)) {
+            "no coroutine dispatch within $DISPATCH_LIMIT_SECONDS s"
+        }
+    }
+
+    private companion object {
+        const val DISPATCH_LIMIT_SECONDS = 30L
     }
 }
