@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.yield
 
 /**
  * Owns the single ExoPlayer instance for a player session. Scoped to the host Activity (see
@@ -81,22 +80,34 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private var autoSkipCancelledForSession: Boolean = false
 
     private val castPort = (application as? PlayerCastPortOwner)?.playerCastPort ?: DisconnectedPlayerCastPort
-    private var isCasting: Boolean = false
-    /** Last Chromecast connection edge observed by the player. Cast side effects are one-shot
-     * hints; this edge is the state-driven safety net when a SharedFlow event is emitted while
-     * the collector is busy or temporarily absent. */
-    private var observedCastConnection = false
-
-    // DLNA is a second, independent cast target (see dlna/DlnaSessionRepository) - a receiver only
-    // ever reachable one way or the other, never both, but nothing enforces that here: as far as
-    // this ViewModel is concerned there are simply two reasons the local player might have to stand
-    // down. isRemoteCasting is what the rest of the class checks, so a new target would only need
-    // to be OR'd in there.
     private val dlnaRepository = DlnaSessionRepository.getInstance(application)
-    private var isDlnaCasting: Boolean = false
     val dlnaState: StateFlow<DlnaConnectionState> = dlnaRepository.state
 
-    private val isRemoteCasting: Boolean get() = isCasting || isDlnaCasting
+    private val remote = PlayerRemoteTargets(
+        viewModelScope,
+        RemoteTargetHooks(
+            standDown = {
+                cancelLocalRecoveryForRemotePlayback()
+                exoPlayer.stop()
+            },
+            handBack = ::resumeLocalPlayback,
+            applyPendingSwitch = { index -> if (!sleepTimerExpired) switchToIndexImmediate(index) },
+            publishCast = { state ->
+                _uiState.update {
+                    it.copy(
+                        isCasting = state.isConnected,
+                        castStatusMessage = state.statusMessage,
+                        castReceiverName = state.receiverName,
+                    )
+                }
+            },
+            refresh = {
+                updateSeekability()
+                syncPlaybackControls()
+            },
+        ),
+    )
+    private val isRemoteCasting: Boolean get() = remote.isRemoteCasting
 
     private var sleepTimerExpired = false
     val sleepTimer = PlayerSleepTimer(viewModelScope, onExpire = ::expireSleepTimer)
@@ -115,7 +126,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         exoPlayer.playbackState == Player.STATE_ENDED
     val dlna = PlayerDlnaController(
         dlnaRepository,
-        beforeConnect = { handleDlnaStateChange(DlnaConnectionState(isConnecting = true)) },
+        beforeConnect = { remote.onDlnaState(DlnaConnectionState(isConnecting = true)) },
     ) { _uiState.value.currentChannel }
     val tracks = PlayerTrackController(exoPlayer)
     val navigation = PlayerNavigationController(
@@ -204,93 +215,17 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         exoPlayer.addAnalyticsListener(videoFrameListener)
         exoPlayer.playWhenReady = true
 
-        viewModelScope.launch {
-            castPort.state.collect { state ->
-                val wasCasting = observedCastConnection
-                isCasting = state.isConnected
-                if (state.isConnected && !wasCasting) {
-                    // A missed PauseLocalPlayer must not leave the phone consuming the origin in
-                    // parallel with the receiver. Stop is idempotent and the media item remains
-                    // available for a later hand-back.
-                    cancelLocalRecoveryForRemotePlayback()
-                    exoPlayer.stop()
-                } else if (!state.isConnected && wasCasting &&
-                    LocalPlaybackPolicy.shouldResumeAfterDisconnect(
-                        isChromecastActive = false,
-                        isDlnaActive = isDlnaCasting,
-                    )
-                ) {
-                    // ResumeLocalPlayer is also delivered as an event, but this state edge makes
-                    // hand-back reliable when that one-shot event was dropped by SharedFlow. Give
-                    // the side-effect collector one dispatcher turn first, so ApplyPendingChannel-
-                    // Switch is handled before the resumed player starts the old channel.
-                    viewModelScope.launch {
-                        yield()
-                        if (!isCasting && !isDlnaCasting && !observedCastConnection) {
-                            resumeLocalPlayback()
-                        }
-                    }
-                }
-                observedCastConnection = state.isConnected
-                _uiState.update {
-                    it.copy(
-                        isCasting = isCasting,
-                        castStatusMessage = state.statusMessage,
-                        castReceiverName = state.receiverName,
-                    )
-                }
-                updateSeekability()
-                syncPlaybackControls()
-            }
-        }
-        viewModelScope.launch {
-            castPort.sideEffects.collect { effect -> handleCastSideEffect(effect) }
-        }
-        viewModelScope.launch {
-            dlnaRepository.state.collect { state -> handleDlnaStateChange(state) }
-        }
+        viewModelScope.launch { castPort.state.collect(remote::onCastState) }
+        viewModelScope.launch { castPort.sideEffects.collect(remote::onCastSideEffect) }
+        viewModelScope.launch { dlnaRepository.state.collect(remote::onDlnaState) }
         stallRecovery.start()
-    }
-
-    /**
-     * DLNA has no receiver-status callbacks to reduce over the way Cast does (see
-     * [handleCastSideEffect] and `docs/DLNA.md`), so local playback is driven straight off the
-     * connected/disconnected edge instead.
-     *
-     * stop(), not pause(), for exactly the reason [PlayerCastSideEffect.PauseLocalPlayer] gives: a paused
-     * live stream keeps its upstream connection, and IPTV origins routinely allow one connection per
-     * account - while the phone holds that slot the proxy feeding the renderer can never get its
-     * own, so casting starves. The media item survives stop(), so prepare()+play() below restores
-     * local playback fully.
-     */
-    private fun handleDlnaStateChange(state: DlnaConnectionState) {
-        val isConnected = state.connectedDevice != null || state.isConnecting
-        if (isConnected == isDlnaCasting) return
-        isDlnaCasting = isConnected
-        if (isConnected) {
-            cancelLocalRecoveryForRemotePlayback()
-            exoPlayer.stop()
-        } else if (
-            // isCasting, not "nothing else is connected": a Chromecast session can still be running,
-            // and resuming here would put the same stream on the phone and the receiver at once -
-            // audible twice, and the phone takes the origin's one allowed connection, starving the
-            // receiver that was playing fine a second ago. See LocalPlaybackPolicy.
-            LocalPlaybackPolicy.shouldResumeAfterDisconnect(
-                isChromecastActive = isCasting,
-                isDlnaActive = false,
-            )
-        ) {
-            resumeLocalPlayback()
-        }
-        updateSeekability()
-        syncPlaybackControls()
     }
 
     /**
      * Takes the stream back onto the phone after a receiver let go of it - deferred if the app is
      * not on screen to take it.
      *
-     * Both cast paths end here (see [handleCastSideEffect] and [handleDlnaStateChange]), and both
+     * Both cast paths end here (see [PlayerRemoteTargets]), and both
      * used to `prepare()` + `play()` on the spot. That is right when the user is looking at the
      * player and wrong in the case that reaches it just as often: casting and then putting the
      * phone away is, in [BackgroundPlaybackPolicy]'s own words, "the normal way to use a cast" - so
@@ -320,44 +255,6 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         } else {
             exoPlayer.prepare()
             if (autoplay) exoPlayer.play()
-        }
-    }
-
-    private fun handleCastSideEffect(effect: PlayerCastSideEffect) {
-        when (effect) {
-            // stop(), not pause(): a paused live stream keeps its upstream connection (and often
-            // keeps buffering), and IPTV providers routinely enforce ONE connection per account -
-            // as long as the phone holds that slot, the receiver's own fetch (direct mode) or the
-            // proxy's remux reader can never get a working connection, so casting starves forever.
-            // The media item survives stop(), and ResumeLocalPlayer's prepare()+play() below fully
-            // recovers from it. Stall recovery cannot fight this: it is disabled while casting.
-            PlayerCastSideEffect.PauseLocalPlayer -> {
-                cancelLocalRecoveryForRemotePlayback()
-                exoPlayer.stop()
-            }
-            PlayerCastSideEffect.ResumeLocalPlayer -> if (
-                // A DLNA renderer can still be playing: the two targets are connected and dropped
-                // independently, so "the cast ended" is not "nothing is playing remotely". Resuming
-                // anyway puts the same stream on the phone and the renderer at once, and the phone
-                // takes the origin's one allowed connection - the renderer then starves. See
-                // LocalPlaybackPolicy.
-                //
-                // isChromecastActive is passed as false rather than read from isCasting: this
-                // effect *is* the end of the cast, and it arrives on a different flow from the one
-                // that clears that flag, with no ordering between them. Reading it here would
-                // sometimes see a session that is already over and leave the phone silent.
-                LocalPlaybackPolicy.shouldResumeAfterDisconnect(
-                    isChromecastActive = false,
-                    isDlnaActive = isDlnaCasting,
-                )
-            ) {
-                resumeLocalPlayback()
-            }
-            is PlayerCastSideEffect.ApplyPendingChannelSwitch ->
-                if (!sleepTimerExpired) switchToIndexImmediate(effect.index)
-            is PlayerCastSideEffect.RecordIncompatibility ->
-                AppLog.d(TAG) { "Cast incompatibility recorded: ${effect.reason}" }
-            PlayerCastSideEffect.CloseProxySession -> Unit // The Cast adapter owns and closes the proxy itself.
         }
     }
 
@@ -683,8 +580,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
      * through the repository collectors above. */
     @VisibleForTesting
     internal fun setRemoteCastingForLifecycleTest(chromecast: Boolean, dlna: Boolean) {
-        isCasting = chromecast
-        isDlnaCasting = dlna
+        remote.setForTest(chromecast, dlna)
         _uiState.update { it.copy(isCasting = chromecast) }
         syncPlaybackControls()
     }
@@ -714,8 +610,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         castArtworkUrlFor = DEFAULT_CAST_ARTWORK
         _uiState.update { previous ->
             PlayerUiState(
-                isCasting = isCasting,
-                castStatusMessage = previous.castStatusMessage.takeIf { isCasting },
+                isCasting = remote.isCasting,
+                castStatusMessage = previous.castStatusMessage.takeIf { remote.isCasting },
                 castReceiverName = previous.castReceiverName,
                 resizeMode = previous.resizeMode,
             )
