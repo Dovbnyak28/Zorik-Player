@@ -61,12 +61,12 @@ reaching for `MaterialTheme.typography.bodyMedium` etc.
 - `DUR_ENTER` (220ms) + `STAGGER_MS` (30ms) - list/grid entry for the first 10 items only, via
   `Modifier.staggeredEntry`. Later items appear immediately; returning to a recycled row does not
   replay its entrance. Maximum first-screen delay plus animation is 490ms (9 × 30 + 220).
-- `GlideMs` (2200ms) - the loading skeleton's shimmer sweep (`ui/components/Skeleton.kt`).
-- `DurRing` (1400ms) - the ring that leaves a Cast/DLNA button while a session is live
+- `GLIDE_MS` (2200ms) - the loading skeleton's shimmer sweep (`ui/components/Skeleton.kt`).
+- `DUR_RING` (1400ms) - the ring that leaves a Cast/DLNA button while a session is live
   (`ui/components/LiveRing.kt`).
-- `BreatheMs` (2000ms) - the player overlay's ambient pulse.
+- `BREATHE_MS` (2000ms) - the player overlay's ambient pulse.
 - **Reduced motion** - stagger, shimmer and live-ring effects read Android's animator-duration
-  scale through `MotionAccessibility.kt`. At scale `0` content appears immediately, shimmer becomes
+  scale through `ui/theme/SystemMotion.kt`. At scale `0` content appears immediately, shimmer becomes
   static and connection state keeps a non-animated ring.
 - **Rule 2 (press feedback)** - `controlFeedback` scales only drawing, preserving click/focus bounds:
   `PRESS_SCALE_PLAY`/`PRESS_SCALE_ROUND` (0.97), `PRESS_SCALE_ICON` (0.96). App reduced effects and
@@ -75,7 +75,7 @@ reaching for `MaterialTheme.typography.bodyMedium` etc.
 ## Components (`ui/components/DesignSystemControls.kt` unless noted)
 
 - **§5.1 `GradientPlayButton`** - the main circular play/pause control (`AzureGradient` fill, glow
-  shadow, `PressScalePlay`).
+  shadow, `PRESS_SCALE_PLAY`).
 - **§5.2 `RoundIconButton`** - secondary round icon button (prev/next), `Surface1`/`Surface2`
   swap on press.
 - **§5.3 `StatusPill`** - small rounded status label, colored by `StatusPillVariant`
@@ -171,9 +171,9 @@ dialog, so long localized choices do not require sideways scrolling. Short prese
 - Settings has six task-oriented pages: appearance/language, playlists/guide, playback, parental
   control, data/backup, and help/about. `SettingsSearch` maps localized controls to these pages;
   opening a result brings that control into view and highlights it without changing its value.
-- Both player layouts use `PlayerActionsSheet` for secondary actions and one TV entry that opens
-  `PlayerDevicePicker`. Chromecast retains its native SDK control; DLNA has explicit connecting,
-  cancellation, failure and retry UI. TV actions remain player-only.
+- The player uses `PlayerActionsSheet` for secondary actions. Chromecast keeps its native SDK button
+  (`PlayerCastButton`); "Other TVs" (`OtherTvButton`) opens `DlnaDeviceSheet`, which has explicit
+  connecting, cancellation, failure and retry UI. TV actions remain player-only.
 - The on-screen Back and Android Back collapse the player. The mini-player close action ends it.
 - Source deletion requires confirmation. Favorites exposes removal and reordering in edit mode,
   not in the ordinary play-focused rows. Cancelling a drag restores the pre-drag order.

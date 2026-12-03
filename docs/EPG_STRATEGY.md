@@ -2,18 +2,26 @@
 
 ## Sources
 
-Five `epg.it999.ru` variants (`epg/EpgSource.kt`), user-selectable in Settings, persisted. Three are
-gzip (`epg2.xml.gz`, `epg.xml.gz`, `pp.xml.gz`); two are the same simplified feeds already inflated,
-served as plain XML (`epg2.xml`, `epg.xml`). Cleartext (`http://`) is intentional - like most
-IPTV/EPG providers this host serves plain HTTP, and it's already permitted by the network security
-config.
+The app ships no guide of its own. The XMLTV address comes from one of two places, stored in
+`AppPreferences.customEpgUrl`:
+
+- **The user**, in Settings (`ui/settings/EpgSourceEditor.kt`). Any http(s) URL is accepted after
+  `epg/EpgUrlPolicy.kt` normalises it; no publisher-owned default is added.
+- **The playlist**: the `url-tvg`/`x-tvg-url` of its own `#EXTM3U` header (`playlist/M3uParser.kt`),
+  or the address synthesized for an Xtream login (`playlist/XtreamUrlBuilder.kt`).
+  `epg/EpgSourceAutoDetect.kt` applies it straight away while the user has not chosen a guide, and
+  only suggests it once they have. It runs on a real load, never on a startup cache restore.
+
+Earlier releases offered five built-in `epg.it999.ru` presets. They are gone; a preset ID still
+stored on an upgraded device is ignored. Plain `http://` guides are permitted by the network security
+config, because many IPTV/EPG providers serve nothing else.
 
 ## Download and parsing
 
 - The document is downloaded and stored **as-is** (`data/epg/EpgDownloader.kt`, 96MB cap via
   `BoundedByteReader`) - gzip sources are only inflated (`GZIPInputStream`) at the moment they're
   parsed, never eagerly. `core/io/GzipSniffer.kt` checks the magic bytes rather than trusting the
-  URL's extension, since two of the five sources are already plain XML.
+  URL's extension, since a provider's `.xml` may be gzip and a `.gz` may already be inflated.
 - Parsing (`epg/XmlTvParser.kt`) is SAX-based and hardened against XXE: secure processing is
   requested, external general/parameter entities are disabled, and the entity resolver returns
   nothing for any external reference. A `DOCTYPE` declaration is still **allowed** - real feeds
