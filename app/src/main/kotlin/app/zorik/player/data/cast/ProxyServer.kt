@@ -63,14 +63,7 @@ class ProxyServer(
     )
     private val responseServing = ProxyResponseServing(httpServer, now)
     private val localVideoServing = LocalVideoResponseServing(localVideoSource, responseServing)
-    // One ownership transaction for channel registration, flattened replay and ordinary Calls.
-    // Separate locks would allow a stale Call to join after the channel's cancellation snapshot.
-    private val producerLock = Any()
-    private val flattenedStreams = mutableMapOf<HlsFlattenedStream, RemuxRequestLease>()
-    private var acceptingFlattenedStreams = false
-    // Null denotes finite media requests which are allowed to finish during channel handoff.
-    private val upstreamCalls = mutableMapOf<Call, RemuxRequestLease?>()
-    private var acceptingUpstreamCalls = false
+    private val producers = ProxyProducers({ httpServer.isRunning }, resourceRegistry::isCurrentChannel)
 
     // Written from the main thread (start/ensureStarted, reached from CastSessionRepository on
     // Dispatchers.Main.immediate) and read from ProxyHttpServer's pool threads - isSessionToken,
@@ -160,10 +153,7 @@ class ProxyServer(
         this.flattenHlsToStream = flattenHlsToStream
         val port = httpServer.start()
         resourceRegistry.openSession()
-        synchronized(producerLock) {
-            acceptingFlattenedStreams = true
-            acceptingUpstreamCalls = true
-        }
+        producers.open()
         if (flattenHlsToStream) AppLog.d(TAG) { "DLNA proxy listening on $host:$port" }
         return port
     }
@@ -171,19 +161,8 @@ class ProxyServer(
     @Synchronized
     fun stop() {
         localVideoServing.stop()
-        val callsToCancel = synchronized(producerLock) {
-            acceptingUpstreamCalls = false
-            upstreamCalls.keys.toList().also { upstreamCalls.clear() }
-        }
-        val streamsToStop = synchronized(producerLock) {
-            acceptingFlattenedStreams = false
-            flattenedStreams.keys.toList().also { flattenedStreams.clear() }
-        }
-        // First, while their worker threads and client sockets still exist: a flattened stream can
-        // be blocked on the upstream socket, which neither shutdownNow() nor closing only the
-        // receiver side is guaranteed to wake.
-        callsToCancel.forEach(Call::cancel)
-        streamsToStop.forEach(HlsFlattenedStream::stop)
+        // Before the HTTP server, while worker threads and client sockets still exist.
+        producers.stopAll()
         httpServer.stop()
         resourceRegistry.clearAll()
         // Before the counters go quiet, not after: the window a session ends in is the one a reader
@@ -208,29 +187,10 @@ class ProxyServer(
 
     fun registerPlaylist(
         url: String, userAgent: String? = null, referrer: String? = null, localVideo: LocalVideo? = null,
-    ): String =
-        synchronized(producerLock) {
-            val id = resourceRegistry.registerPlaylist(url, userAgent, referrer, localVideo)
-            localVideoServing.select(localVideo)
-            val owner = resourceRegistry.captureRemuxLease(id)
-            cancelObsoleteUpstream(owner)
-            // A renderer's SOAP Stop may fail or leave its old HTTP request alive. Retire the
-            // previous producer here, atomically with admission of a new flattened response.
-            val obsolete = flattenedStreams.filterValues { it !== owner }.keys
-            obsolete.forEach { stream ->
-                stream.stop()
-                flattenedStreams.remove(stream)
-            }
-            id
-        }
-
-    /** Caller holds producerLock; already promised finite segments are not channel producers. */
-    private fun cancelObsoleteUpstream(owner: RemuxRequestLease?) {
-        val obsolete = upstreamCalls.filterValues { it != null && it !== owner }.keys
-        obsolete.forEach { call ->
-            call.cancel()
-            upstreamCalls.remove(call)
-        }
+    ): String = producers.registerChannel {
+        val id = resourceRegistry.registerPlaylist(url, userAgent, referrer, localVideo)
+        localVideoServing.select(localVideo)
+        id to resourceRegistry.captureRemuxLease(id)
     }
 
     /** True once [resourceId]'s first fetch decided to engage the raw-TS remux path rather than an
@@ -470,7 +430,7 @@ class ProxyServer(
         requiresCurrentChannel: Boolean = true,
     ): TrackedUpstreamResponse? {
         val call = httpClient.newCall(request)
-        if (!trackUpstreamCall(call, resourceId, lease, isConnectionOpen, requiresCurrentChannel)) {
+        if (!producers.trackCall(call, resourceId, lease, isConnectionOpen, requiresCurrentChannel)) {
             call.cancel()
             responseServing.writeError(output, HTTP_SERVICE_UNAVAILABLE, "Service Unavailable")
             return null
@@ -485,27 +445,10 @@ class ProxyServer(
         }
     }
 
-    private fun trackUpstreamCall(
-        call: Call, resourceId: String, lease: RemuxRequestLease?,
-        isConnectionOpen: () -> Boolean, requiresCurrentChannel: Boolean,
-    ): Boolean = synchronized(producerLock) {
-        val permitted = !requiresCurrentChannel || isCurrentChannel(resourceId, lease)
-        // Finite segments may drain across channel handoff, but not across server stop/start.
-        // The shared running flag can be true again when an old worker resumes before admission;
-        // its original socket is permanently closed by stop(), even if the token/URL is reused.
-        val connectionCanJoin = acceptingUpstreamCalls && httpServer.isRunning && isConnectionOpen()
-        if (connectionCanJoin && permitted) {
-            upstreamCalls[call] = lease.takeIf { requiresCurrentChannel }
-            true
-        } else false
-    }
-
     private fun isCurrentChannel(resourceId: String, lease: RemuxRequestLease?): Boolean =
-        lease != null && lease === resourceRegistry.captureRemuxLease(resourceId)
+        resourceRegistry.isCurrentChannel(resourceId, lease)
 
-    private fun releaseUpstreamCall(call: Call) {
-        synchronized(producerLock) { upstreamCalls.remove(call) }
-    }
+    private fun releaseUpstreamCall(call: Call) = producers.releaseCall(call)
 
     /** Ownership of [response] passes to the remux session's background reader thread - it is
      * deliberately NOT wrapped in .use{} here, and is closed by the session itself once the reader
@@ -626,7 +569,7 @@ class ProxyServer(
             referrer = resource.referrer,
             isRunning = { httpServer.isRunning && remuxLease === resourceRegistry.captureRemuxLease(resourceId) },
         )
-        if (!trackFlattenedStream(stream, resourceId, remuxLease)) {
+        if (!producers.trackFlattened(stream, resourceId, remuxLease)) {
             responseServing.writeError(output, HTTP_SERVICE_UNAVAILABLE, "Service Unavailable")
             return true // Ownership rejection must not fall back to an obsolete manifest.
         }
@@ -654,29 +597,9 @@ class ProxyServer(
         } finally {
             if (method == "GET" && responseCommitted) runCatching { chunked?.finish() }
             stream.stop()
-            synchronized(producerLock) {
-                flattenedStreams.remove(stream)
-                Unit // cleanup block deliberately has no Boolean result for the surrounding finally
-            }
+            producers.releaseFlattened(stream)
         }
     }
-
-    /** Registers under the same lock stop() uses to close admission. A handler racing session
-     * teardown therefore either joins the stop snapshot or is rejected before opening upstream. */
-    private fun trackFlattenedStream(
-        stream: HlsFlattenedStream,
-        resourceId: String,
-        lease: RemuxRequestLease?,
-    ): Boolean =
-        synchronized(producerLock) {
-            val currentOwner = isCurrentChannel(resourceId, lease)
-            if (acceptingFlattenedStreams && httpServer.isRunning && currentOwner) {
-                flattenedStreams[stream] = checkNotNull(lease)
-                true
-            } else {
-                false
-            }
-        }
 
     /**
      * Answers a HEAD, which asks what a resource is rather than for it.
