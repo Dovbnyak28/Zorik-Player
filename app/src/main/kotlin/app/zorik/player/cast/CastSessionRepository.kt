@@ -16,7 +16,6 @@ import app.zorik.player.diagnostics.CastRouteOutcome
 import app.zorik.player.diagnostics.CorrelationId
 import app.zorik.player.diagnostics.RemuxEffectivenessStore
 import app.zorik.player.log.AppLog
-import app.zorik.player.media.LocalVideo
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineDispatcher
@@ -42,35 +41,6 @@ private const val TAG = "CastSessionRepository"
 // no reason to be slow, and the consequence of firing is a cheap mode switch to the proxy - not the
 // destructive reload that made the same number wrong for the stall watchdog.
 private const val WATCHDOG_TIMEOUT_MILLIS = 4_000L
-
-/**
- * Everything [CastSessionRepository] needs about the channel being cast. A value type rather than a
- * parameter list because it is exactly the same set of fields in both directions - the caller
- * describing a channel, and this class remembering the active one - and that list had grown long
- * enough that the two were only kept in step by hand.
- */
-data class CastChannel(
-    val index: Int,
-    val streamUrl: String,
-    val title: String,
-    val userAgent: String? = null,
-    val referrer: String? = null,
-    /** The channel's artwork URL, shown on the receiver - see [CastMediaLoader]. Resolved by the
-     * caller from an explicitly user-added icon pack, never playlist/EPG/default artwork.
-     * See [app.zorik.player.icons.CastArtworkPolicy]. Not part of
-     * [LoadRetryContext] because nothing about *retrying* depends on it: a wrong thumbnail on a
-     * racing channel switch is cosmetic, where a wrong stream URL would not be. */
-    val logoUrl: String? = null,
-    val localVideo: LocalVideo? = null,
-)
-
-/** What [CastSessionRepository.applyLoadResult] needs to retry on the proxy if a direct load fails. */
-private data class LoadRetryContext(
-    val streamUrl: String,
-    val title: String,
-    val userAgent: String?,
-    val referrer: String?,
-)
 
 /**
  * App-wide singleton (not a ViewModel, since a Cast session must survive navigating away from and
@@ -102,19 +72,10 @@ class CastSessionRepository private constructor(
     private var suspensionJob: Job? = null
     private var suspendedChannel: CastChannel? = null
 
-    // See loadOnReceiver/handleLoadResult: every load() bumps this before the SDK call, so a
-    // result callback for a load a newer one has already superseded (a watchdog fallback or a fast
-    // channel switch) can be told apart from the result of the current, still-relevant request.
+    // See CastReceiverLoader: every load() bumps this before the SDK call, so a result callback
+    // for a load a newer one has already superseded (a watchdog fallback or a fast channel switch)
+    // can be told apart from the result of the current, still-relevant request.
     private val loadGeneration = CastLoadGeneration()
-
-    // True only until the very next receiver status update - see CastReceiverStatusReducer.reduce.
-    private var selfInitiatedTransition = false
-
-    // Not a real cache (see cast/CastRecoveryPolicy and the diagnostic's own LruCache for that) -
-    // just the most recently resolved sourceKind for the in-flight channel, so a load issued after
-    // the diagnostic already answered (proxy fallback, a future reload) gets the right Cast
-    // content-type instead of falling back to a URL guess. Reset per channel in startPlayback.
-    private var lastKnownSourceKind: TsSourceKind? = null
 
     private val recovery = CastRecoveryRuntime(
         scope = scope,
@@ -133,8 +94,6 @@ class CastSessionRepository private constructor(
     )
     private var sessionCorrelationId: String? = null
     private val channelSwitchSequence = AtomicLong(0)
-    /** Content id of the receiver load whose status callbacks are currently relevant. */
-    private var expectedReceiverContentId: String? = null
 
     private val _state = MutableStateFlow(CastPlaybackState())
     val state: StateFlow<CastPlaybackState> = _state.asStateFlow()
@@ -160,6 +119,16 @@ class CastSessionRepository private constructor(
             bytesServedToReceiver = proxy::bytesServedToReceiver,
         ),
         onFailure = ::handleWatchdogFailure,
+    )
+
+    private val loader = CastReceiverLoader(
+        generation = loadGeneration,
+        client = { currentSession?.remoteMediaClient },
+        activeChannel = { activeChannel },
+        state = _state,
+        watchdogs = playbackWatchdogs,
+        pauseLocalPlayer = { emitSideEffect(CastSideEffect.PauseLocalPlayer) },
+        onResult = ::applyLoadResult,
     )
 
     private val sessionLifecycle = CastSessionLifecycle(
@@ -214,7 +183,7 @@ class CastSessionRepository private constructor(
             }
             !CastStatusContentPolicy.shouldAccept(
                 statusContentId = status.mediaInfo?.contentId,
-                expectedContentId = expectedReceiverContentId,
+                expectedContentId = loader.expectedContentId,
             ) -> {
                 // The callback still belongs to the current CastSession, but its media item is
                 // from a channel load already superseded by a newer one. Processing it could
@@ -233,8 +202,7 @@ class CastSessionRepository private constructor(
         }
         playbackWatchdogs.onReceiverStatus(receiverStatus)
         val idleReason = mapIdleReason(status.idleReason)
-        val selfInitiated = selfInitiatedTransition
-        selfInitiatedTransition = false
+        val selfInitiated = loader.consumeSelfInitiated()
         handleReceiverStatus(receiverStatus, idleReason, selfInitiated)
     }
 
@@ -331,10 +299,7 @@ class CastSessionRepository private constructor(
 
     private fun performRecoveryReload(channel: CastChannel) {
         when (_state.value.deliveryMode) {
-            CastDeliveryMode.Direct -> loadOnReceiver(
-                channel.streamUrl,
-                LoadRetryContext(channel.streamUrl, channel.title, channel.userAgent, channel.referrer),
-            )
+            CastDeliveryMode.Direct -> loader.load(channel.streamUrl, channel.retryContext())
             CastDeliveryMode.Proxy ->
                 startProxyAndLoad(channel.streamUrl, channel.title, channel.userAgent, channel.referrer)
         }
@@ -371,7 +336,7 @@ class CastSessionRepository private constructor(
         val status = session.remoteMediaClient?.mediaStatus
         val keepMedia = currentSession === session && CastSuspensionPolicy.canKeepMedia(
             channelUnchanged = !_state.value.isSessionSuspended || suspendedChannel == activeChannel,
-            expectedContentId = expectedReceiverContentId,
+            expectedContentId = loader.expectedContentId,
             actualContentId = status?.mediaInfo?.contentId,
             status = status?.let { mapPlayerState(it.playerState) } ?: ReceiverStatus.IDLE,
             completedBufferedItem = bufferedVideoFinished(activeChannel, status),
@@ -465,10 +430,8 @@ class CastSessionRepository private constructor(
         remoteMediaClientCallback = null
         currentSession = null
         currentReceiverId = null
-        selfInitiatedTransition = false
+        loader.forget()
         routeHistory.clearAbandonedRoute()
-        lastKnownSourceKind = null
-        expectedReceiverContentId = null
         routeHistory.reset()
         recovery.reset()
         // See RemuxEffectivenessStore.resetAttemptTracking's doc - its dedupe set otherwise grows
@@ -497,8 +460,8 @@ class CastSessionRepository private constructor(
         } else {
             CastDeliveryStrategy.initialMode(knownIncompatible)
         }
-        lastKnownSourceKind = cached?.sourceKind
-        expectedReceiverContentId = null
+        loader.lastKnownSourceKind = cached?.sourceKind
+        loader.expectedContentId = null
         _state.update {
             it.copy(
                 deliveryMode = mode,
@@ -526,11 +489,7 @@ class CastSessionRepository private constructor(
         // Proxy -> proxy keeps its listening port and resource grace period; only Direct stops it.
         proxy.stop()
         remuxEffectivenessStore.record(CastRouteKind.DIRECT, CastRouteOutcome.ATTEMPTED)
-        loadOnReceiver(
-            streamUrl,
-            LoadRetryContext(streamUrl, title, userAgent, referrer),
-            scheduleStallWatchdog = false,
-        )
+        loader.load(streamUrl, LoadRetryContext(streamUrl, title, userAgent, referrer), scheduleStallWatchdog = false)
 
         if (_state.value.deliveryMode != CastDeliveryMode.Direct ||
             _state.value.loadPhase == CastLoadPhase.FAILED
@@ -555,11 +514,8 @@ class CastSessionRepository private constructor(
             val channel = activeChannel ?: return@launch
             val diagnostic = observed.source.diagnostic
             val verdict = diagnosticCoordinator.record(channel, diagnostic)
-            lastKnownSourceKind = diagnostic.sourceKind
-            handleDiagnosticVerdict(
-                LoadRetryContext(channel.streamUrl, channel.title, channel.userAgent, channel.referrer),
-                verdict, diagnostic.sourceKind,
-            )
+            loader.lastKnownSourceKind = diagnostic.sourceKind
+            handleDiagnosticVerdict(channel.retryContext(), verdict, diagnostic.sourceKind)
         }
     }
 
@@ -659,103 +615,7 @@ class CastSessionRepository private constructor(
             return
         }
         AppLog.d(TAG) { "Proxy fallback loading receiver (resource=${prepared.resourceId})" }
-        loadOnReceiver(prepared.localUrl, LoadRetryContext(streamUrl, title, userAgent, referrer))
-    }
-
-    private fun loadOnReceiver(
-        urlToLoad: String,
-        context: LoadRetryContext,
-        scheduleStallWatchdog: Boolean = true,
-    ) {
-        val client = currentSession?.remoteMediaClient ?: return
-        val generation = loadGeneration.next()
-        selfInitiatedTransition = true
-        // Only a matching status callback can prove the new media is playing. Carrying the old
-        // channel's PLAYING across load() lets both watchdogs settle even if this load never starts.
-        // Clear the old idle reason too; this is pending media, not a terminal receiver event.
-        _state.update {
-            it.copy(
-                loadPhase = CastLoadPhase.LOADING, receiverStatus = ReceiverStatus.IDLE, idleReason = IdleReason.NONE,
-            )
-        }
-        // Free the phone's own upstream connection BEFORE the receiver (or the proxy's remux
-        // reader) needs one - waiting for the load-Success reducer to pause local playback is too
-        // late for single-connection IPTV origins, where the still-open local stream blocks the
-        // receiver's fetch and the load can never succeed in the first place. A failed/abandoned
-        // load still resumes local playback through the existing reducer paths (Failure,
-        // receiver error, DISCONNECTED all emit ResumeLocalPlayer).
-        emitSideEffect(CastSideEffect.PauseLocalPlayer)
-        // Read off activeChannel rather than carried in the context: every path here loads the
-        // channel that is active right now (the recovery reload guards that with StaleChannelGuard
-        // before it gets this far), and the worst a race could produce is the wrong thumbnail.
-        val logoUrl = activeChannel?.logoUrl
-        val request = CastMediaLoader.forPlayback(urlToLoad, context.title, activeChannel, lastKnownSourceKind)
-        // Whether artwork went out, never the url itself (it is a third-party host, and this line
-        // ends up in a shared diagnostics report). Blank-vs-absent is not worth distinguishing here
-        // - CastMediaLoader treats both the same - but "we sent none at all" vs "the receiver
-        // ignored what we sent" is exactly the split a missing-artwork report needs.
-        AppLog.d(TAG) { "cast load: artwork=${!logoUrl.isNullOrBlank()}" }
-        val pendingLoad = try {
-            // A malformed provider URL or an SDK-side request validation failure must become the
-            // same recoverable load failure as a rejected PendingResult, never an exception on the
-            // main thread from a channel tap or a delayed recovery callback.
-            expectedReceiverContentId = request.mediaInfo?.contentId ?: urlToLoad
-            client.load(request)
-        } catch (error: IllegalArgumentException) {
-            handleSdkLoadException(error, generation, context)
-            null
-        } catch (error: IllegalStateException) {
-            handleSdkLoadException(error, generation, context)
-            null
-        }
-        if (pendingLoad == null) return
-        // Arm this before registering the callback. A PendingResult that is already complete may
-        // invoke setResultCallback synchronously; if that callback starts a newer proxy load first,
-        // scheduling this older generation afterwards would cancel the newer load's watchdog.
-        if (scheduleStallWatchdog) playbackWatchdogs.watchLoad(generation, context.streamUrl)
-        pendingLoad.setResultCallback { result ->
-            val loadResult = if (result.status.isSuccess) {
-                CastLoadResult.Success
-            } else {
-                CastLoadResult.Failure("status_${result.status.statusCode}")
-            }
-            handleLoadResult(generation, result.status.statusCode, loadResult, context)
-        }
-    }
-
-    private fun handleSdkLoadException(
-        error: Exception,
-        generation: Long,
-        context: LoadRetryContext,
-    ) {
-        AppLog.w(TAG) { "cast load request rejected: ${error.javaClass.simpleName}" }
-        handleLoadResult(
-            generation = generation,
-            statusCode = -1,
-            result = CastLoadResult.Failure("sdk_load_exception"),
-            context = context,
-        )
-    }
-
-    /** First ignores anything from a load a newer request has already superseded - see
-     * [loadGeneration] - then, for a same-generation failure, tells apart a status the Cast SDK
-     * only reports *because* this request got superseded (see [LoadStatusOutcome.Superseded]) from
-     * a genuine failure of this specific request, which still goes through the normal fail path. */
-    private fun handleLoadResult(generation: Long, statusCode: Int, result: CastLoadResult, context: LoadRetryContext) {
-        if (!loadGeneration.isCurrent(generation)) {
-            AppLog.d(TAG) { "cast load: gen=$generation status=stale action=ignored" }
-            return
-        }
-        logLoadOutcome(generation, statusCode, result, context)
-    }
-
-    private fun logLoadOutcome(generation: Long, statusCode: Int, result: CastLoadResult, context: LoadRetryContext) {
-        val outcome = (result as? CastLoadResult.Failure)?.let { LoadStatusClassifier.classify(statusCode) }
-        val superseded = outcome is LoadStatusOutcome.Superseded
-        val statusLabel = outcome?.let { "${it.statusName}($statusCode)" } ?: "SUCCESS"
-        val action = if (outcome == null) "loaded" else if (superseded) "ignored" else "handled"
-        AppLog.d(TAG) { "cast load: gen=$generation status=$statusLabel action=$action" }
-        if (!superseded) applyLoadResult(result, context)
+        loader.load(prepared.localUrl, LoadRetryContext(streamUrl, title, userAgent, referrer))
     }
 
     private fun applyLoadResult(result: CastLoadResult, context: LoadRetryContext) {
