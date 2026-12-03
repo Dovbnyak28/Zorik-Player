@@ -1,7 +1,6 @@
 package app.zorik.player.player
 
 import android.app.Application
-import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.AndroidViewModel
@@ -63,12 +62,13 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private val retryScheduler = PlayerRetryScheduler(viewModelScope,
         { networkGate.awaitValidatedNetworkOrTimeout(DeadChannelPolicy.NO_NETWORK_RETRY_MILLIS) },
         ::performScheduledPlaybackRetry)
+    // Lambdas, not references to stallHooks: it is built further down, once _uiState exists.
     private val stallRecovery = PlayerStallRecovery(
         scope = viewModelScope,
         session = sessionStateMachine,
-        observe = ::observeStall,
-        onEffect = ::applyStallEffect,
-        recover = ::executeStallRecovery,
+        observe = { stallHooks.observe() },
+        onEffect = { stallHooks.apply(it) },
+        recover = { stallHooks.recover(it) },
     )
 
     var wrapAroundEnabled: Boolean = preferences.wrapAroundEnabled
@@ -103,6 +103,14 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     private val _uiState = MutableStateFlow(PlayerUiState(resizeMode = preferences.playerResizeMode))
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
+    private val stallHooks = PlayerStallHooks(
+        engine = exoPlayer,
+        preferences = preferences,
+        uiState = _uiState,
+        retryScheduler = retryScheduler,
+        mayRecover = { !isRemoteCasting && sessionStateMachine.hasCurrentChannel && !_uiState.value.fatalError },
+        syncControls = ::syncPlaybackControls,
+    )
     private val hasEndedLocalVideo: Boolean get() = _uiState.value.currentChannel?.localVideo != null &&
         exoPlayer.playbackState == Player.STATE_ENDED
     val dlna = PlayerDlnaController(
@@ -547,66 +555,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(autoSkipRecovery = null) }
     }
 
-    private fun observeStall(): PlayerStallObservation = PlayerStallObservation(
-        tick = StallDetectionPolicy.Tick(
-            nowMillis = SystemClock.elapsedRealtime(),
-            positionMs = exoPlayer.currentPosition,
-            phase = when (exoPlayer.playbackState) {
-                Player.STATE_BUFFERING -> StallDetectionPolicy.PlaybackPhase.BUFFERING
-                Player.STATE_READY -> StallDetectionPolicy.PlaybackPhase.READY
-                else -> StallDetectionPolicy.PlaybackPhase.OTHER
-            },
-            playWhenReady = exoPlayer.playWhenReady,
-            isLive = exoPlayer.isCurrentMediaItemLive,
-        ),
-        thresholdMillis = StallDetectionPolicy.thresholdMillisFor(preferences.effectiveBufferSize),
-        mayRecover = !isRemoteCasting && sessionStateMachine.hasCurrentChannel && !_uiState.value.fatalError,
-    )
-
-    private fun applyStallEffect(effect: PlayerSessionStateMachine.StallEffect) {
-        when (effect) {
-            PlayerSessionStateMachine.StallEffect.None -> Unit
-            PlayerSessionStateMachine.StallEffect.ClearRecoveryIndicator -> {
-                if (_uiState.value.isRecoveringPlayback) {
-                    _uiState.update { it.copy(isRecoveringPlayback = false, stallRecoveryAttempt = 0) }
-                }
-            }
-            PlayerSessionStateMachine.StallEffect.GiveUp -> {
-                retryScheduler.cancel()
-                exoPlayer.stop()
-                _uiState.update {
-                    it.copy(
-                        fatalError = true,
-                        isBuffering = false,
-                        isRecoveringPlayback = false,
-                        autoSkipRecovery = null,
-                    )
-                }
-                syncPlaybackControls()
-            }
-            is PlayerSessionStateMachine.StallEffect.ScheduleRecovery -> {
-                _uiState.update { it.copy(isRecoveringPlayback = true, stallRecoveryAttempt = effect.attempt) }
-                AppLog.d(TAG) { "Silent-stall recovery attempt ${effect.attempt} in ${effect.delayMillis}ms" }
-            }
-        }
-    }
-
     @VisibleForTesting
     internal fun performStallRecovery(attempt: Int) = stallRecovery.perform(attempt)
-
-    private fun executeStallRecovery(kind: StallRecoveryKind) {
-        when (kind) {
-            StallRecoveryKind.LIGHT -> {
-                exoPlayer.seekToDefaultPosition()
-                exoPlayer.prepare()
-            }
-            StallRecoveryKind.HEAVY -> {
-                exoPlayer.stop()
-                exoPlayer.prepare()
-                exoPlayer.play()
-            }
-        }
-    }
 
     private fun updateSeekability() = syncPlaybackControls()
 
