@@ -83,7 +83,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     val dlnaState: StateFlow<DlnaConnectionState> = dlnaRepository.state
 
     private val remote = PlayerRemoteTargets(
-        viewModelScope,
+        viewModelScope, castPort, dlnaRepository,
         RemoteTargetHooks(
             standDown = {
                 cancelLocalRecoveryForRemotePlayback()
@@ -328,24 +328,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             // it fresh once local playback resumes - just not prepared right now.
             exoPlayer.stop()
         }
-        castPort.setActiveChannel(
-            PlayerCastChannel(
-                index = transition.index,
-                streamUrl = channel.streamUrl,
-                title = channel.displayName,
-                userAgent = channel.userAgent,
-                referrer = channel.referrer,
-                logoUrl = castArtworkUrlFor(channel),
-                localVideo = channel.localVideo,
-            ),
-        )
-        // No-op unless a DLNA renderer is actually connected. Unconditional on purpose: the local
-        // player has already stood down for a remote target above, so without this a channel switch
-        // during a DLNA cast would change nothing anywhere - the TV keeps the old channel and the
-        // phone plays nothing.
-        dlnaRepository.setActiveChannel(
-            channel.streamUrl, channel.displayName, channel.userAgent, channel.referrer, channel.localVideo,
-        )
+        remote.setActiveChannel(transition.index, channel, castArtworkUrlFor(channel))
         _uiState.update {
             it.copy(
                 currentChannel = channel,
@@ -409,8 +392,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         exoPlayer.pause()
         exoPlayer.stop()
         // Set intent before either stop: synchronous disconnect callbacks must not hand back locally.
-        castPort.stopPlayback()
-        dlnaRepository.stop()
+        remote.stopPlayback()
         syncPlaybackControls()
     }
 

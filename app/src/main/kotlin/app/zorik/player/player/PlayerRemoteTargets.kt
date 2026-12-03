@@ -1,7 +1,9 @@
 package app.zorik.player.player
 
 import app.zorik.player.dlna.DlnaConnectionState
+import app.zorik.player.dlna.DlnaSessionRepository
 import app.zorik.player.log.AppLog
+import app.zorik.player.playlist.M3uChannel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
@@ -28,8 +30,8 @@ internal class RemoteTargetHooks(
 )
 
 /**
- * The two remote targets the local player stands down for, Chromecast and DLNA, and the edges at
- * which it does so.
+ * The two remote targets the local player stands down for, Chromecast and DLNA: the edges at which
+ * it does so, and what both are told about the current channel.
  *
  * DLNA is a second, independent cast target (see dlna/DlnaSessionRepository) - a receiver only
  * ever reachable one way or the other, never both, but nothing enforces that here: as far as the
@@ -38,6 +40,8 @@ internal class RemoteTargetHooks(
  */
 internal class PlayerRemoteTargets(
     private val scope: CoroutineScope,
+    private val castPort: PlayerCastPort,
+    private val dlnaRepository: DlnaSessionRepository,
     private val hooks: RemoteTargetHooks,
 ) {
     var isCasting: Boolean = false
@@ -136,6 +140,34 @@ internal class PlayerRemoteTargets(
                 AppLog.d(TAG) { "Cast incompatibility recorded: ${effect.reason}" }
             PlayerCastSideEffect.CloseProxySession -> Unit // The Cast adapter owns and closes the proxy itself.
         }
+    }
+
+    /** Tells both receivers which channel is now current. */
+    fun setActiveChannel(index: Int, channel: M3uChannel, logoUrl: String?) {
+        castPort.setActiveChannel(
+            PlayerCastChannel(
+                index = index,
+                streamUrl = channel.streamUrl,
+                title = channel.displayName,
+                userAgent = channel.userAgent,
+                referrer = channel.referrer,
+                logoUrl = logoUrl,
+                localVideo = channel.localVideo,
+            ),
+        )
+        // No-op unless a DLNA renderer is actually connected. Unconditional on purpose: the local
+        // player has already stood down for a remote target, so without this a channel switch
+        // during a DLNA cast would change nothing anywhere - the TV keeps the old channel and the
+        // phone plays nothing.
+        dlnaRepository.setActiveChannel(
+            channel.streamUrl, channel.displayName, channel.userAgent, channel.referrer, channel.localVideo,
+        )
+    }
+
+    /** Ends playback on both receivers. */
+    fun stopPlayback() {
+        castPort.stopPlayback()
+        dlnaRepository.stop()
     }
 
     /** Test seam: production changes these only through the collectors above. */
