@@ -41,6 +41,9 @@ sealed interface PlaylistOutcome {
     data object StorageError : PlaylistOutcome
     data class HttpError(val code: Int) : PlaylistOutcome
     data class ReadError(val message: String?) : PlaylistOutcome
+
+    /** A picked file could not be opened or read - see [app.zorik.player.playlist.PlaylistError.FileUnreadable]. */
+    data object FileUnreadable : PlaylistOutcome
 }
 
 private const val TAG = "PlaylistRepository"
@@ -102,7 +105,14 @@ class PlaylistRepository(
         val sourceId = Fingerprint.of(uri.toString())
         val snapshotLease = snapshotMutations.captureWrite(sourceId)
         return try {
-            val outcome = toOutcome(fileLoader.load(uri), sourceId, sourceUrl = null)
+            // A file that cannot be read is not a network failure, whatever the loader's result
+            // type shares with one: say what it is.
+            val loaded = fileLoader.load(uri)
+            val outcome = if (loaded is PlaylistLoadResult.ReadError) {
+                PlaylistOutcome.FileUnreadable
+            } else {
+                toOutcome(loaded, sourceId, sourceUrl = null)
+            }
             persistIfLoaded(snapshotLease, outcome)
             outcome
         } finally {

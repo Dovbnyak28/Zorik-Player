@@ -46,6 +46,8 @@ local build produces.
   (it only did so automatically from Android 12; older releases paused the video instead).
 - Android TV: closing the player after the playlist changed under it (a refresh that removed the
   channel) now puts the focus back on the nearest channel, not on the search field.
+- A playlist file that can no longer be read (moved, deleted, or its read permission expired) now
+  says "Could not read the file" instead of "Network error", which sent people to check their Wi-Fi.
 - Dependencies: Google Play Billing 9.1, Media3 1.11.1 (software decoder rebuilt and re-verified against
   it), Kotlin 2.4.21. Cast framework 23, Core 1.19, Lifecycle 2.11 and OkHttp 5.5 wait for the
   AGP 9 / compileSdk 37 migration they require.

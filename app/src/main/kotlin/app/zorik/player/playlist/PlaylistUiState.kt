@@ -5,6 +5,11 @@ sealed interface PlaylistError {
     data object ChannelLimitExceeded : PlaylistError
     data class Http(val code: Int) : PlaylistError
     data object Network : PlaylistError
+
+    /** A file the user picked could not be opened or read: it was moved or deleted, or the
+     * permission to read it has expired. Not [Network]: no network was involved, and that
+     * wording sent people to check their Wi-Fi. */
+    data object FileUnreadable : PlaylistError
     data object Storage : PlaylistError
 
     /**

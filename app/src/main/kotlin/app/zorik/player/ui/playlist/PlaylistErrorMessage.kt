@@ -12,6 +12,7 @@ internal fun PlaylistError.asUserMessage(): String = when (this) {
     PlaylistError.ChannelLimitExceeded -> stringResource(R.string.playlist_error_channel_limit)
     is PlaylistError.Http -> stringResource(R.string.playlist_error_http, code)
     PlaylistError.Network -> stringResource(R.string.playlist_error_network)
+    PlaylistError.FileUnreadable -> stringResource(R.string.playlist_error_file_unreadable)
     PlaylistError.Storage -> stringResource(R.string.playlist_error_storage)
     PlaylistError.Empty -> stringResource(R.string.playlist_error_empty)
 }
