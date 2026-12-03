@@ -13,7 +13,6 @@ import app.zorik.player.data.prefs.AppPreferences
 import app.zorik.player.dlna.DlnaConnectionState
 import app.zorik.player.dlna.DlnaSessionRepository
 import app.zorik.player.favorites.FavoriteKey
-import app.zorik.player.log.AppLog
 import app.zorik.player.R
 import app.zorik.player.playlist.M3uChannel
 import java.util.concurrent.atomic.AtomicInteger
@@ -122,6 +121,14 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         mayRecover = { !isRemoteCasting && sessionStateMachine.hasCurrentChannel && !_uiState.value.fatalError },
         syncControls = ::syncPlaybackControls,
     )
+    private val foreground = PlayerForeground(
+        engine = exoPlayer,
+        isRemoteCasting = { isRemoteCasting },
+        isAsleep = { sleepTimerExpired },
+        hasChannel = { sessionStateMachine.hasCurrentChannel },
+        autoplays = { _uiState.value.currentChannel?.localVideo == null },
+        syncControls = ::syncPlaybackControls,
+    )
     private val hasEndedLocalVideo: Boolean get() = _uiState.value.currentChannel?.localVideo != null &&
         exoPlayer.playbackState == Player.STATE_ENDED
     val dlna = PlayerDlnaController(
@@ -151,7 +158,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         controls = ::playbackControlPolicy,
         actions = SessionPlayerActions(
             playWhenReady = ::setPlaybackIntent,
-            prepare = { if (!isRemoteCasting && !isInBackground) exoPlayer.prepare() },
+            prepare = { if (!isRemoteCasting && !foreground.isInBackground) exoPlayer.prepare() },
             stop = ::releasePlayback,
             next = navigation::requestNext,
             previous = navigation::requestPrevious,
@@ -188,8 +195,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             // Natural file completion is not a pause intent or an instruction to restart IPTV.
             // Read the engine too: an already queued old END must not pause its replacement.
             if (!isRemoteCasting && hasEndedLocalVideo) {
-                pausedForBackground = false
-                resumeLocalWhenForeground = false
+                foreground.forgetResume()
                 exoPlayer.pause()
             }
         },
@@ -221,42 +227,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         stallRecovery.start()
     }
 
-    /**
-     * Takes the stream back onto the phone after a receiver let go of it - deferred if the app is
-     * not on screen to take it.
-     *
-     * Both cast paths end here (see [PlayerRemoteTargets]), and both
-     * used to `prepare()` + `play()` on the spot. That is right when the user is looking at the
-     * player and wrong in the case that reaches it just as often: casting and then putting the
-     * phone away is, in [BackgroundPlaybackPolicy]'s own words, "the normal way to use a cast" - so
-     * the policy deliberately does not pause on backgrounding while a cast is running, and the
-     * phone is off screen with nothing paused when the TV is switched off. Playing then produced
-     * exactly what that policy exists to prevent, arriving by a door it never sees: a live stream
-     * out of a stopped activity, several megabits a minute, a wake lock and a Wi-Fi lock held, and
-     * audio out of the speaker of a phone in somebody's pocket - with no notification to stop it,
-     * because this app has no MediaSessionService.
-     *
-     * Deferred rather than dropped. Dropping it would leave the user returning to a player that is
-     * simply dead - the media item is set but was never prepared (see [switchToIndexImmediate],
-     * which skips prepare while casting) - so the resume is owed and [onReturnToForeground] pays it.
-     *
-     * While casting, [switchToIndexImmediate] skips `prepare()` for the current channel so the
-     * phone is not buffering the same stream in parallel with the receiver. The media item is still
-     * set, just never prepared, which is why `prepare()` has to come before `play()` here.
-     */
+    /** Takes the stream back onto the phone after a receiver let go of it, or owes it to the app's
+     * return when it is off screen - see [PlayerForeground.resumeLocal]. */
     @VisibleForTesting
-    internal fun resumeLocalPlayback() {
-        if (sleepTimerExpired || !sessionStateMachine.hasCurrentChannel) return
-        val autoplay = _uiState.value.currentChannel?.localVideo == null
-        if (!autoplay) exoPlayer.pause()
-        if (isInBackground) {
-            AppLog.d(TAG) { "Cast ended off screen - local playback owed until the app is back" }
-            resumeLocalWhenForeground = autoplay
-        } else {
-            exoPlayer.prepare()
-            if (autoplay) exoPlayer.play()
-        }
-    }
+    internal fun resumeLocalPlayback() = foreground.resumeLocal()
 
     /** [castArtworkUrlFor] resolves the logo a Cast receiver is shown for a channel; see
      * [app.zorik.player.AppViewModel.castArtworkUrlFor] for why it is a function and not a value.
@@ -292,7 +266,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             // Only a new request gets autoplay; the retained-request guard above preserves pause
             // on rotation/reattach. Never play the previous item before installing the new one.
             if (!isRemoteCasting) {
-                if (isInBackground) resumeLocalWhenForeground = true else exoPlayer.play()
+                foreground.playOrOwe()
             }
         }
     }
@@ -316,7 +290,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         // fresh start(), is a different playlist than the one the tap was made against.
         navigation.cancelPendingSwitch()
         cancelPendingStallRecovery()
-        retryLocalWhenForeground = false
+        foreground.forgetRetry()
         // The other per-channel recovery budget, reset here for the same reason its stall sibling
         // above is: RetryState counts attempts at playing *this* channel (see PlaybackRetryPolicy,
         // and start(), which resets it too), and carrying a spent one into the next channel gave
@@ -335,7 +309,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         if (channel.localVideo == null) preferences.lastWatchedChannelKey = FavoriteKey.of(channel)
         dataSourceFactory.setChannelHeaders(channel.userAgent, channel.referrer)
         exoPlayer.setMediaItem(MediaItemFactory.forChannel(channel))
-        val preparesLocally = LocalPlaybackPolicy.shouldPrepareLocally(isRemoteCasting) && !isInBackground
+        val preparesLocally = LocalPlaybackPolicy.shouldPrepareLocally(isRemoteCasting) && !foreground.isInBackground
         if (preparesLocally) {
             exoPlayer.prepare()
         } else {
@@ -400,8 +374,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun playbackControlPolicy(): SessionPlayerControls {
         val hasChannel = sessionStateMachine.hasCurrentChannel
-        val local = hasChannel && !isRemoteCasting && !isInBackground
-        val navigable = hasChannel && (isRemoteCasting || !isInBackground)
+        val local = hasChannel && !isRemoteCasting && !foreground.isInBackground
+        val navigable = hasChannel && (isRemoteCasting || !foreground.isInBackground)
         return SessionPlayerControls(
             canPlay = local && !_uiState.value.fatalError,
             canStop = local,
@@ -457,109 +431,27 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     private fun updateSeekability() = syncPlaybackControls()
 
-    /** True only between a pause this app made because the screen went away and the resume that
-     * undoes it - see [BackgroundPlaybackPolicy.shouldResumeOnStart]. */
-    private var pausedForBackground = false
-
-    /** Whether the app is off screen. Distinct from [pausedForBackground], which records only the
-     * narrower fact that *this policy* was what paused: while casting nothing is paused at all, and
-     * that is precisely when [resumeLocalPlayback] needs to know the phone is away. */
-    private var isInBackground = false
-
-    /** A local resume a cast handed back while the app was off screen, owed until it returns - see
-     * [resumeLocalPlayback]. */
-    private var resumeLocalWhenForeground = false
-
-    /** A delayed error retry that became ready while the app was off screen. Kept separate from a
-     * receiver handback because the events that create and cancel them are different, even though
-     * both are paid by one fresh prepare/play on return. */
-    private var retryLocalWhenForeground = false
-
-    private fun performScheduledPlaybackRetry() {
-        when (
-            LocalPlaybackRetryPolicy.decide(
-                isRemoteCasting = isRemoteCasting,
-                isInBackground = isInBackground,
-                wantsToPlay = exoPlayer.playWhenReady,
-                pausedForBackground = pausedForBackground,
-            )
-        ) {
-            LocalPlaybackRetryAction.PREPARE_NOW -> {
-                retryLocalWhenForeground = false
-                exoPlayer.prepare()
-            }
-            LocalPlaybackRetryAction.DEFER_UNTIL_FOREGROUND -> {
-                AppLog.d(TAG) { "Playback retry became ready off screen - deferring until foreground" }
-                retryLocalWhenForeground = true
-            }
-            LocalPlaybackRetryAction.DROP ->
-                AppLog.d(TAG) { "Skipping stale playback retry: local playback is no longer wanted" }
-        }
-    }
+    private fun performScheduledPlaybackRetry() = foreground.performScheduledRetry()
 
     private fun cancelLocalRecoveryForRemotePlayback() {
         retryScheduler.cancel()
-        retryLocalWhenForeground = false
+        foreground.forgetRetry()
         cancelPendingStallRecovery()
     }
 
     private fun cancelPendingStallRecovery(resetBudget: Boolean = true) = stallRecovery.cancel(resetBudget)
 
-    /** The app is no longer on screen. See [BackgroundPlaybackPolicy] for what this is preventing. */
-    fun onEnterBackground(isInPictureInPicture: Boolean) {
-        // Picture-in-picture is still a window the user is looking at, so it does not count as off
-        // screen for the purposes of starting playback - same distinction the pause decision below
-        // draws, for the same reason.
-        isInBackground = !isInPictureInPicture
-        syncPlaybackControls()
-        val shouldPause = BackgroundPlaybackPolicy.shouldPauseOnStop(
-            // Both receivers own playback. Passing only the UI's Chromecast flag here made a
-            // background/foreground round-trip call play() locally over an active DLNA session.
-            isCasting = isRemoteCasting,
-            // playWhenReady, not isPlaying - see the policy: a stream that is still buffering is not
-            // "playing", and would otherwise have gone on downloading from a stopped activity.
-            wantsToPlay = exoPlayer.playWhenReady,
-            isInPictureInPicture = isInPictureInPicture,
-        )
-        if (!shouldPause) return
-        pausedForBackground = true
-        exoPlayer.pause()
-    }
+    /** The app is no longer on screen - see [PlayerForeground.enterBackground]. */
+    fun onEnterBackground(isInPictureInPicture: Boolean) = foreground.enterBackground(isInPictureInPicture)
 
-    /** The app is visible again. Resumes only what [onEnterBackground] stopped, so a channel the
-     * user paused themselves stays paused. */
-    fun onReturnToForeground() {
-        isInBackground = false
-        syncPlaybackControls()
-        if (sleepTimerExpired) return
-        val shouldResume = BackgroundPlaybackPolicy.shouldResumeOnStart(
-            pausedByPolicy = pausedForBackground,
-            isCasting = isRemoteCasting,
-        )
-        // Cleared either way: the pause it records has been answered for, and carrying it forward
-        // would resume a later, unrelated backgrounding that the user had paused through.
-        pausedForBackground = false
-        // A cast that ended off screen left local playback owed instead of started - see
-        // resumeLocalPlayback. Cleared either way, for the same reason as above, and only paid if
-        // nothing has taken the stream back in the meantime.
-        val owedLocalResume = resumeLocalWhenForeground
-        resumeLocalWhenForeground = false
-        val owedLocalRetry = retryLocalWhenForeground
-        retryLocalWhenForeground = false
-        when {
-            (owedLocalResume || owedLocalRetry) && !isRemoteCasting -> resumeLocalPlayback()
-            shouldResume -> exoPlayer.play()
-            else -> Unit
-        }
-    }
+    /** The app is visible again - see [PlayerForeground.returnToForeground]. */
+    fun onReturnToForeground() = foreground.returnToForeground()
 
     val castControls = PlayerCastControls(castPort)
 
     private fun expireSleepTimer() {
         sleepTimerExpired = true
-        pausedForBackground = false
-        resumeLocalWhenForeground = false
-        retryLocalWhenForeground = false
+        foreground.forgetOwed()
         navigation.cancelPendingSwitch()
         cancelLocalRecoveryForRemotePlayback()
         exoPlayer.pause()
@@ -597,10 +489,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         attachedRequest = null
         stallRecovery.stop()
         sleepTimer.cancel()
-        pausedForBackground = false
         // Nothing is owed to a player with no stream left in it.
-        resumeLocalWhenForeground = false
-        retryLocalWhenForeground = false
+        foreground.forgetOwed()
         navigation.cancelPendingSwitch()
         retryScheduler.cancel()
         cancelPendingStallRecovery()
