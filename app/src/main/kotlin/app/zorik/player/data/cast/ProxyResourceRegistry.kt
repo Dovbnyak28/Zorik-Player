@@ -247,3 +247,8 @@ internal class ProxyResourceRegistry(private val httpClient: OkHttpClient) {
 internal fun ResourceEntry.resourceId(): String = Fingerprint.of(
     listOf(type, originalUrl, userAgent, referrer.orEmpty()).joinToString(":") { "${it.length}:$it" },
 )
+
+/** Whether [lease], captured earlier, still owns [resourceId] - false once the channel changed or
+ * the session restarted. */
+internal fun ProxyResourceRegistry.isCurrentChannel(resourceId: String, lease: RemuxRequestLease?): Boolean =
+    lease != null && lease === captureRemuxLease(resourceId)

@@ -1,7 +1,6 @@
 package app.zorik.player.player
 
 import android.app.Application
-import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.lifecycle.AndroidViewModel
@@ -14,7 +13,6 @@ import app.zorik.player.data.prefs.AppPreferences
 import app.zorik.player.dlna.DlnaConnectionState
 import app.zorik.player.dlna.DlnaSessionRepository
 import app.zorik.player.favorites.FavoriteKey
-import app.zorik.player.log.AppLog
 import app.zorik.player.R
 import app.zorik.player.playlist.M3uChannel
 import java.util.concurrent.atomic.AtomicInteger
@@ -23,7 +21,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.yield
 
 /**
  * Owns the single ExoPlayer instance for a player session. Scoped to the host Activity (see
@@ -63,12 +60,13 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private val retryScheduler = PlayerRetryScheduler(viewModelScope,
         { networkGate.awaitValidatedNetworkOrTimeout(DeadChannelPolicy.NO_NETWORK_RETRY_MILLIS) },
         ::performScheduledPlaybackRetry)
+    // Lambdas, not references to stallHooks: it is built further down, once _uiState exists.
     private val stallRecovery = PlayerStallRecovery(
         scope = viewModelScope,
         session = sessionStateMachine,
-        observe = ::observeStall,
-        onEffect = ::applyStallEffect,
-        recover = ::executeStallRecovery,
+        observe = { stallHooks.observe() },
+        onEffect = { stallHooks.apply(it) },
+        recover = { stallHooks.recover(it) },
     )
 
     var wrapAroundEnabled: Boolean = preferences.wrapAroundEnabled
@@ -81,33 +79,72 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private var autoSkipCancelledForSession: Boolean = false
 
     private val castPort = (application as? PlayerCastPortOwner)?.playerCastPort ?: DisconnectedPlayerCastPort
-    private var isCasting: Boolean = false
-    /** Last Chromecast connection edge observed by the player. Cast side effects are one-shot
-     * hints; this edge is the state-driven safety net when a SharedFlow event is emitted while
-     * the collector is busy or temporarily absent. */
-    private var observedCastConnection = false
-
-    // DLNA is a second, independent cast target (see dlna/DlnaSessionRepository) - a receiver only
-    // ever reachable one way or the other, never both, but nothing enforces that here: as far as
-    // this ViewModel is concerned there are simply two reasons the local player might have to stand
-    // down. isRemoteCasting is what the rest of the class checks, so a new target would only need
-    // to be OR'd in there.
     private val dlnaRepository = DlnaSessionRepository.getInstance(application)
-    private var isDlnaCasting: Boolean = false
     val dlnaState: StateFlow<DlnaConnectionState> = dlnaRepository.state
 
-    private val isRemoteCasting: Boolean get() = isCasting || isDlnaCasting
+    private val remote = PlayerRemoteTargets(
+        viewModelScope, castPort, dlnaRepository,
+        RemoteTargetHooks(
+            standDown = {
+                cancelLocalRecoveryForRemotePlayback()
+                exoPlayer.stop()
+            },
+            handBack = ::resumeLocalPlayback,
+            applyPendingSwitch = { index -> if (!sleepTimerExpired) switchToIndexImmediate(index) },
+            publishCast = { state ->
+                _uiState.update {
+                    it.copy(
+                        isCasting = state.isConnected,
+                        castStatusMessage = state.statusMessage,
+                        castReceiverName = state.receiverName,
+                    )
+                }
+            },
+            refresh = {
+                updateSeekability()
+                syncPlaybackControls()
+            },
+        ),
+    )
+    private val isRemoteCasting: Boolean get() = remote.isRemoteCasting
 
     private var sleepTimerExpired = false
     val sleepTimer = PlayerSleepTimer(viewModelScope, onExpire = ::expireSleepTimer)
 
     private val _uiState = MutableStateFlow(PlayerUiState(resizeMode = preferences.playerResizeMode))
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
+    private val stallHooks = PlayerStallHooks(
+        engine = exoPlayer,
+        preferences = preferences,
+        uiState = _uiState,
+        retryScheduler = retryScheduler,
+        mayRecover = { !isRemoteCasting && sessionStateMachine.hasCurrentChannel && !_uiState.value.fatalError },
+        syncControls = ::syncPlaybackControls,
+    )
+    private val foreground = PlayerForeground(
+        engine = exoPlayer,
+        isRemoteCasting = { isRemoteCasting },
+        isAsleep = { sleepTimerExpired },
+        hasChannel = { sessionStateMachine.hasCurrentChannel },
+        autoplays = { _uiState.value.currentChannel?.localVideo == null },
+        syncControls = ::syncPlaybackControls,
+    )
+    private val controls: PlayerPlaybackControls = PlayerPlaybackControls(
+        exoPlayer, sessionStateMachine, _uiState,
+        PlaybackControlInputs(
+            wrapAround = { wrapAroundEnabled },
+            isRemoteCasting = { isRemoteCasting },
+            isInBackground = { foreground.isInBackground },
+            isAsleep = { sleepTimerExpired },
+            wakeUp = ::resumeAfterSleepIfRequested,
+            refreshSessionCommands = { sessionPlayer.refreshCommands() },
+        ),
+    )
     private val hasEndedLocalVideo: Boolean get() = _uiState.value.currentChannel?.localVideo != null &&
         exoPlayer.playbackState == Player.STATE_ENDED
     val dlna = PlayerDlnaController(
         dlnaRepository,
-        beforeConnect = { handleDlnaStateChange(DlnaConnectionState(isConnecting = true)) },
+        beforeConnect = { remote.onDlnaState(DlnaConnectionState(isConnecting = true)) },
     ) { _uiState.value.currentChannel }
     val tracks = PlayerTrackController(exoPlayer)
     val navigation = PlayerNavigationController(
@@ -117,7 +154,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             wrapAroundEnabled = { wrapAroundEnabled },
             switchImmediately = ::switchToIndexImmediate,
         ),
-        canSeek = { currentPlaybackCapabilities().canSeek },
+        canSeek = { controls.capabilities().canSeek },
         player = exoPlayer,
         resizeMode = ResizeModeContext(
             preferences = preferences,
@@ -129,10 +166,10 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     // simply exposes the Activity-scoped player to headset/watch/system controls.
     private val sessionPlayer = SessionPlayer(
         engine = exoPlayer,
-        controls = ::playbackControlPolicy,
+        controls = { controls.policy() },
         actions = SessionPlayerActions(
-            playWhenReady = ::setPlaybackIntent,
-            prepare = { if (!isRemoteCasting && !isInBackground) exoPlayer.prepare() },
+            playWhenReady = { play -> controls.setIntent(play) },
+            prepare = { if (!isRemoteCasting && !foreground.isInBackground) exoPlayer.prepare() },
             stop = ::releasePlayback,
             next = navigation::requestNext,
             previous = navigation::requestPrevious,
@@ -169,8 +206,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             // Natural file completion is not a pause intent or an instruction to restart IPTV.
             // Read the engine too: an already queued old END must not pause its replacement.
             if (!isRemoteCasting && hasEndedLocalVideo) {
-                pausedForBackground = false
-                resumeLocalWhenForeground = false
+                foreground.forgetResume()
                 exoPlayer.pause()
             }
         },
@@ -196,162 +232,16 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         exoPlayer.addAnalyticsListener(videoFrameListener)
         exoPlayer.playWhenReady = true
 
-        viewModelScope.launch {
-            castPort.state.collect { state ->
-                val wasCasting = observedCastConnection
-                isCasting = state.isConnected
-                if (state.isConnected && !wasCasting) {
-                    // A missed PauseLocalPlayer must not leave the phone consuming the origin in
-                    // parallel with the receiver. Stop is idempotent and the media item remains
-                    // available for a later hand-back.
-                    cancelLocalRecoveryForRemotePlayback()
-                    exoPlayer.stop()
-                } else if (!state.isConnected && wasCasting &&
-                    LocalPlaybackPolicy.shouldResumeAfterDisconnect(
-                        isChromecastActive = false,
-                        isDlnaActive = isDlnaCasting,
-                    )
-                ) {
-                    // ResumeLocalPlayer is also delivered as an event, but this state edge makes
-                    // hand-back reliable when that one-shot event was dropped by SharedFlow. Give
-                    // the side-effect collector one dispatcher turn first, so ApplyPendingChannel-
-                    // Switch is handled before the resumed player starts the old channel.
-                    viewModelScope.launch {
-                        yield()
-                        if (!isCasting && !isDlnaCasting && !observedCastConnection) {
-                            resumeLocalPlayback()
-                        }
-                    }
-                }
-                observedCastConnection = state.isConnected
-                _uiState.update {
-                    it.copy(
-                        isCasting = isCasting,
-                        castStatusMessage = state.statusMessage,
-                        castReceiverName = state.receiverName,
-                    )
-                }
-                updateSeekability()
-                syncPlaybackControls()
-            }
-        }
-        viewModelScope.launch {
-            castPort.sideEffects.collect { effect -> handleCastSideEffect(effect) }
-        }
-        viewModelScope.launch {
-            dlnaRepository.state.collect { state -> handleDlnaStateChange(state) }
-        }
+        viewModelScope.launch { castPort.state.collect(remote::onCastState) }
+        viewModelScope.launch { castPort.sideEffects.collect(remote::onCastSideEffect) }
+        viewModelScope.launch { dlnaRepository.state.collect(remote::onDlnaState) }
         stallRecovery.start()
     }
 
-    /**
-     * DLNA has no receiver-status callbacks to reduce over the way Cast does (see
-     * [handleCastSideEffect] and `docs/DLNA.md`), so local playback is driven straight off the
-     * connected/disconnected edge instead.
-     *
-     * stop(), not pause(), for exactly the reason [PlayerCastSideEffect.PauseLocalPlayer] gives: a paused
-     * live stream keeps its upstream connection, and IPTV origins routinely allow one connection per
-     * account - while the phone holds that slot the proxy feeding the renderer can never get its
-     * own, so casting starves. The media item survives stop(), so prepare()+play() below restores
-     * local playback fully.
-     */
-    private fun handleDlnaStateChange(state: DlnaConnectionState) {
-        val isConnected = state.connectedDevice != null || state.isConnecting
-        if (isConnected == isDlnaCasting) return
-        isDlnaCasting = isConnected
-        if (isConnected) {
-            cancelLocalRecoveryForRemotePlayback()
-            exoPlayer.stop()
-        } else if (
-            // isCasting, not "nothing else is connected": a Chromecast session can still be running,
-            // and resuming here would put the same stream on the phone and the receiver at once -
-            // audible twice, and the phone takes the origin's one allowed connection, starving the
-            // receiver that was playing fine a second ago. See LocalPlaybackPolicy.
-            LocalPlaybackPolicy.shouldResumeAfterDisconnect(
-                isChromecastActive = isCasting,
-                isDlnaActive = false,
-            )
-        ) {
-            resumeLocalPlayback()
-        }
-        updateSeekability()
-        syncPlaybackControls()
-    }
-
-    /**
-     * Takes the stream back onto the phone after a receiver let go of it - deferred if the app is
-     * not on screen to take it.
-     *
-     * Both cast paths end here (see [handleCastSideEffect] and [handleDlnaStateChange]), and both
-     * used to `prepare()` + `play()` on the spot. That is right when the user is looking at the
-     * player and wrong in the case that reaches it just as often: casting and then putting the
-     * phone away is, in [BackgroundPlaybackPolicy]'s own words, "the normal way to use a cast" - so
-     * the policy deliberately does not pause on backgrounding while a cast is running, and the
-     * phone is off screen with nothing paused when the TV is switched off. Playing then produced
-     * exactly what that policy exists to prevent, arriving by a door it never sees: a live stream
-     * out of a stopped activity, several megabits a minute, a wake lock and a Wi-Fi lock held, and
-     * audio out of the speaker of a phone in somebody's pocket - with no notification to stop it,
-     * because this app has no MediaSessionService.
-     *
-     * Deferred rather than dropped. Dropping it would leave the user returning to a player that is
-     * simply dead - the media item is set but was never prepared (see [switchToIndexImmediate],
-     * which skips prepare while casting) - so the resume is owed and [onReturnToForeground] pays it.
-     *
-     * While casting, [switchToIndexImmediate] skips `prepare()` for the current channel so the
-     * phone is not buffering the same stream in parallel with the receiver. The media item is still
-     * set, just never prepared, which is why `prepare()` has to come before `play()` here.
-     */
+    /** Takes the stream back onto the phone after a receiver let go of it, or owes it to the app's
+     * return when it is off screen - see [PlayerForeground.resumeLocal]. */
     @VisibleForTesting
-    internal fun resumeLocalPlayback() {
-        if (sleepTimerExpired || !sessionStateMachine.hasCurrentChannel) return
-        val autoplay = _uiState.value.currentChannel?.localVideo == null
-        if (!autoplay) exoPlayer.pause()
-        if (isInBackground) {
-            AppLog.d(TAG) { "Cast ended off screen - local playback owed until the app is back" }
-            resumeLocalWhenForeground = autoplay
-        } else {
-            exoPlayer.prepare()
-            if (autoplay) exoPlayer.play()
-        }
-    }
-
-    private fun handleCastSideEffect(effect: PlayerCastSideEffect) {
-        when (effect) {
-            // stop(), not pause(): a paused live stream keeps its upstream connection (and often
-            // keeps buffering), and IPTV providers routinely enforce ONE connection per account -
-            // as long as the phone holds that slot, the receiver's own fetch (direct mode) or the
-            // proxy's remux reader can never get a working connection, so casting starves forever.
-            // The media item survives stop(), and ResumeLocalPlayer's prepare()+play() below fully
-            // recovers from it. Stall recovery cannot fight this: it is disabled while casting.
-            PlayerCastSideEffect.PauseLocalPlayer -> {
-                cancelLocalRecoveryForRemotePlayback()
-                exoPlayer.stop()
-            }
-            PlayerCastSideEffect.ResumeLocalPlayer -> if (
-                // A DLNA renderer can still be playing: the two targets are connected and dropped
-                // independently, so "the cast ended" is not "nothing is playing remotely". Resuming
-                // anyway puts the same stream on the phone and the renderer at once, and the phone
-                // takes the origin's one allowed connection - the renderer then starves. See
-                // LocalPlaybackPolicy.
-                //
-                // isChromecastActive is passed as false rather than read from isCasting: this
-                // effect *is* the end of the cast, and it arrives on a different flow from the one
-                // that clears that flag, with no ordering between them. Reading it here would
-                // sometimes see a session that is already over and leave the phone silent.
-                LocalPlaybackPolicy.shouldResumeAfterDisconnect(
-                    isChromecastActive = false,
-                    isDlnaActive = isDlnaCasting,
-                )
-            ) {
-                resumeLocalPlayback()
-            }
-            is PlayerCastSideEffect.ApplyPendingChannelSwitch ->
-                if (!sleepTimerExpired) switchToIndexImmediate(effect.index)
-            is PlayerCastSideEffect.RecordIncompatibility ->
-                AppLog.d(TAG) { "Cast incompatibility recorded: ${effect.reason}" }
-            PlayerCastSideEffect.CloseProxySession -> Unit // The Cast adapter owns and closes the proxy itself.
-        }
-    }
+    internal fun resumeLocalPlayback() = foreground.resumeLocal()
 
     /** [castArtworkUrlFor] resolves the logo a Cast receiver is shown for a channel; see
      * [app.zorik.player.AppViewModel.castArtworkUrlFor] for why it is a function and not a value.
@@ -387,7 +277,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             // Only a new request gets autoplay; the retained-request guard above preserves pause
             // on rotation/reattach. Never play the previous item before installing the new one.
             if (!isRemoteCasting) {
-                if (isInBackground) resumeLocalWhenForeground = true else exoPlayer.play()
+                foreground.playOrOwe()
             }
         }
     }
@@ -411,7 +301,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         // fresh start(), is a different playlist than the one the tap was made against.
         navigation.cancelPendingSwitch()
         cancelPendingStallRecovery()
-        retryLocalWhenForeground = false
+        foreground.forgetRetry()
         // The other per-channel recovery budget, reset here for the same reason its stall sibling
         // above is: RetryState counts attempts at playing *this* channel (see PlaybackRetryPolicy,
         // and start(), which resets it too), and carrying a spent one into the next channel gave
@@ -430,7 +320,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         if (channel.localVideo == null) preferences.lastWatchedChannelKey = FavoriteKey.of(channel)
         dataSourceFactory.setChannelHeaders(channel.userAgent, channel.referrer)
         exoPlayer.setMediaItem(MediaItemFactory.forChannel(channel))
-        val preparesLocally = LocalPlaybackPolicy.shouldPrepareLocally(isRemoteCasting) && !isInBackground
+        val preparesLocally = LocalPlaybackPolicy.shouldPrepareLocally(isRemoteCasting) && !foreground.isInBackground
         if (preparesLocally) {
             exoPlayer.prepare()
         } else {
@@ -438,24 +328,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
             // it fresh once local playback resumes - just not prepared right now.
             exoPlayer.stop()
         }
-        castPort.setActiveChannel(
-            PlayerCastChannel(
-                index = transition.index,
-                streamUrl = channel.streamUrl,
-                title = channel.displayName,
-                userAgent = channel.userAgent,
-                referrer = channel.referrer,
-                logoUrl = castArtworkUrlFor(channel),
-                localVideo = channel.localVideo,
-            ),
-        )
-        // No-op unless a DLNA renderer is actually connected. Unconditional on purpose: the local
-        // player has already stood down for a remote target above, so without this a channel switch
-        // during a DLNA cast would change nothing anywhere - the TV keeps the old channel and the
-        // phone plays nothing.
-        dlnaRepository.setActiveChannel(
-            channel.streamUrl, channel.displayName, channel.userAgent, channel.referrer, channel.localVideo,
-        )
+        remote.setActiveChannel(transition.index, channel, castArtworkUrlFor(channel))
         _uiState.update {
             it.copy(
                 currentChannel = channel,
@@ -472,68 +345,9 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         syncPlaybackControls()
     }
 
-    /** Read engine intent at invocation time, so rapid taps and buffering can both be paused. */
-    fun togglePlayback() {
-        setPlaybackIntent(sleepTimerExpired || !exoPlayer.playWhenReady)
-    }
+    fun togglePlayback() = controls.toggle()
 
-    private fun setPlaybackIntent(play: Boolean) {
-        val capabilities = currentPlaybackCapabilities()
-        if (!capabilities.canPlayPause) return
-        val needsPrepare = play && (sleepTimerExpired || exoPlayer.playbackState == Player.STATE_IDLE)
-        if (needsPrepare && !capabilities.canPrepare) return
-        if (play && sleepTimerExpired) {
-            resumeAfterSleepIfRequested()
-            exoPlayer.prepare()
-        } else if (play) {
-            if (exoPlayer.playbackState == Player.STATE_IDLE) exoPlayer.prepare()
-            else if (hasEndedLocalVideo) exoPlayer.seekToDefaultPosition()
-            exoPlayer.play()
-        } else exoPlayer.pause()
-        syncPlaybackControls()
-    }
-
-    private fun playbackControlPolicy(): SessionPlayerControls {
-        val hasChannel = sessionStateMachine.hasCurrentChannel
-        val local = hasChannel && !isRemoteCasting && !isInBackground
-        val navigable = hasChannel && (isRemoteCasting || !isInBackground)
-        return SessionPlayerControls(
-            canPlay = local && !_uiState.value.fatalError,
-            canStop = local,
-            canSeek = local && !_uiState.value.fatalError && SeekPolicy.canSeek(
-                exoPlayer.isCurrentMediaItemLive, exoPlayer.isCurrentMediaItemSeekable, isRemoteCasting,
-            ),
-            canGoNext = navigable && sessionStateMachine.nextIndex(wrapAroundEnabled) != null,
-            canGoPrevious = navigable && sessionStateMachine.previousIndex(wrapAroundEnabled) != null,
-        )
-    }
-
-    private fun currentPlaybackCapabilities(): PlaybackCapabilities =
-        playbackControlPolicy().resolve(exoPlayer::isCommandAvailable)
-
-    private fun syncPlaybackControls() {
-        val hasChannel = sessionStateMachine.hasCurrentChannel
-        val capabilities = currentPlaybackCapabilities()
-        _uiState.update {
-            it.copy(
-                wantsToPlay = hasChannel && exoPlayer.playWhenReady,
-                canControlPlayback = capabilities.canPlayPause,
-                canSeek = capabilities.canSeek,
-                canGoNext = capabilities.canGoNext,
-                canGoPrevious = capabilities.canGoPrevious,
-            )
-        }
-        PlaybackActivity.setActive(
-            PlaybackActivityPolicy.protectNetwork(
-                hasChannel = hasChannel,
-                wantsToPlay = exoPlayer.playWhenReady,
-                ended = exoPlayer.playbackState == Player.STATE_ENDED,
-                fatalError = _uiState.value.fatalError,
-                remote = isRemoteCasting,
-            ),
-        )
-        sessionPlayer.refreshCommands()
-    }
+    private fun syncPlaybackControls() = controls.sync()
 
     /** Actions exposed by the failure/recovery card; both are safe after a stale recomposition. */
     fun retryCurrentChannel() {
@@ -547,179 +361,38 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(autoSkipRecovery = null) }
     }
 
-    private fun observeStall(): PlayerStallObservation = PlayerStallObservation(
-        tick = StallDetectionPolicy.Tick(
-            nowMillis = SystemClock.elapsedRealtime(),
-            positionMs = exoPlayer.currentPosition,
-            phase = when (exoPlayer.playbackState) {
-                Player.STATE_BUFFERING -> StallDetectionPolicy.PlaybackPhase.BUFFERING
-                Player.STATE_READY -> StallDetectionPolicy.PlaybackPhase.READY
-                else -> StallDetectionPolicy.PlaybackPhase.OTHER
-            },
-            playWhenReady = exoPlayer.playWhenReady,
-            isLive = exoPlayer.isCurrentMediaItemLive,
-        ),
-        thresholdMillis = StallDetectionPolicy.thresholdMillisFor(preferences.effectiveBufferSize),
-        mayRecover = !isRemoteCasting && sessionStateMachine.hasCurrentChannel && !_uiState.value.fatalError,
-    )
-
-    private fun applyStallEffect(effect: PlayerSessionStateMachine.StallEffect) {
-        when (effect) {
-            PlayerSessionStateMachine.StallEffect.None -> Unit
-            PlayerSessionStateMachine.StallEffect.ClearRecoveryIndicator -> {
-                if (_uiState.value.isRecoveringPlayback) {
-                    _uiState.update { it.copy(isRecoveringPlayback = false, stallRecoveryAttempt = 0) }
-                }
-            }
-            PlayerSessionStateMachine.StallEffect.GiveUp -> {
-                retryScheduler.cancel()
-                exoPlayer.stop()
-                _uiState.update {
-                    it.copy(
-                        fatalError = true,
-                        isBuffering = false,
-                        isRecoveringPlayback = false,
-                        autoSkipRecovery = null,
-                    )
-                }
-                syncPlaybackControls()
-            }
-            is PlayerSessionStateMachine.StallEffect.ScheduleRecovery -> {
-                _uiState.update { it.copy(isRecoveringPlayback = true, stallRecoveryAttempt = effect.attempt) }
-                AppLog.d(TAG) { "Silent-stall recovery attempt ${effect.attempt} in ${effect.delayMillis}ms" }
-            }
-        }
-    }
-
     @VisibleForTesting
     internal fun performStallRecovery(attempt: Int) = stallRecovery.perform(attempt)
 
-    private fun executeStallRecovery(kind: StallRecoveryKind) {
-        when (kind) {
-            StallRecoveryKind.LIGHT -> {
-                exoPlayer.seekToDefaultPosition()
-                exoPlayer.prepare()
-            }
-            StallRecoveryKind.HEAVY -> {
-                exoPlayer.stop()
-                exoPlayer.prepare()
-                exoPlayer.play()
-            }
-        }
-    }
-
     private fun updateSeekability() = syncPlaybackControls()
 
-    /** True only between a pause this app made because the screen went away and the resume that
-     * undoes it - see [BackgroundPlaybackPolicy.shouldResumeOnStart]. */
-    private var pausedForBackground = false
-
-    /** Whether the app is off screen. Distinct from [pausedForBackground], which records only the
-     * narrower fact that *this policy* was what paused: while casting nothing is paused at all, and
-     * that is precisely when [resumeLocalPlayback] needs to know the phone is away. */
-    private var isInBackground = false
-
-    /** A local resume a cast handed back while the app was off screen, owed until it returns - see
-     * [resumeLocalPlayback]. */
-    private var resumeLocalWhenForeground = false
-
-    /** A delayed error retry that became ready while the app was off screen. Kept separate from a
-     * receiver handback because the events that create and cancel them are different, even though
-     * both are paid by one fresh prepare/play on return. */
-    private var retryLocalWhenForeground = false
-
-    private fun performScheduledPlaybackRetry() {
-        when (
-            LocalPlaybackRetryPolicy.decide(
-                isRemoteCasting = isRemoteCasting,
-                isInBackground = isInBackground,
-                wantsToPlay = exoPlayer.playWhenReady,
-                pausedForBackground = pausedForBackground,
-            )
-        ) {
-            LocalPlaybackRetryAction.PREPARE_NOW -> {
-                retryLocalWhenForeground = false
-                exoPlayer.prepare()
-            }
-            LocalPlaybackRetryAction.DEFER_UNTIL_FOREGROUND -> {
-                AppLog.d(TAG) { "Playback retry became ready off screen - deferring until foreground" }
-                retryLocalWhenForeground = true
-            }
-            LocalPlaybackRetryAction.DROP ->
-                AppLog.d(TAG) { "Skipping stale playback retry: local playback is no longer wanted" }
-        }
-    }
+    private fun performScheduledPlaybackRetry() = foreground.performScheduledRetry()
 
     private fun cancelLocalRecoveryForRemotePlayback() {
         retryScheduler.cancel()
-        retryLocalWhenForeground = false
+        foreground.forgetRetry()
         cancelPendingStallRecovery()
     }
 
     private fun cancelPendingStallRecovery(resetBudget: Boolean = true) = stallRecovery.cancel(resetBudget)
 
-    /** The app is no longer on screen. See [BackgroundPlaybackPolicy] for what this is preventing. */
-    fun onEnterBackground(isInPictureInPicture: Boolean) {
-        // Picture-in-picture is still a window the user is looking at, so it does not count as off
-        // screen for the purposes of starting playback - same distinction the pause decision below
-        // draws, for the same reason.
-        isInBackground = !isInPictureInPicture
-        syncPlaybackControls()
-        val shouldPause = BackgroundPlaybackPolicy.shouldPauseOnStop(
-            // Both receivers own playback. Passing only the UI's Chromecast flag here made a
-            // background/foreground round-trip call play() locally over an active DLNA session.
-            isCasting = isRemoteCasting,
-            // playWhenReady, not isPlaying - see the policy: a stream that is still buffering is not
-            // "playing", and would otherwise have gone on downloading from a stopped activity.
-            wantsToPlay = exoPlayer.playWhenReady,
-            isInPictureInPicture = isInPictureInPicture,
-        )
-        if (!shouldPause) return
-        pausedForBackground = true
-        exoPlayer.pause()
-    }
+    /** The app is no longer on screen - see [PlayerForeground.enterBackground]. */
+    fun onEnterBackground(isInPictureInPicture: Boolean) = foreground.enterBackground(isInPictureInPicture)
 
-    /** The app is visible again. Resumes only what [onEnterBackground] stopped, so a channel the
-     * user paused themselves stays paused. */
-    fun onReturnToForeground() {
-        isInBackground = false
-        syncPlaybackControls()
-        if (sleepTimerExpired) return
-        val shouldResume = BackgroundPlaybackPolicy.shouldResumeOnStart(
-            pausedByPolicy = pausedForBackground,
-            isCasting = isRemoteCasting,
-        )
-        // Cleared either way: the pause it records has been answered for, and carrying it forward
-        // would resume a later, unrelated backgrounding that the user had paused through.
-        pausedForBackground = false
-        // A cast that ended off screen left local playback owed instead of started - see
-        // resumeLocalPlayback. Cleared either way, for the same reason as above, and only paid if
-        // nothing has taken the stream back in the meantime.
-        val owedLocalResume = resumeLocalWhenForeground
-        resumeLocalWhenForeground = false
-        val owedLocalRetry = retryLocalWhenForeground
-        retryLocalWhenForeground = false
-        when {
-            (owedLocalResume || owedLocalRetry) && !isRemoteCasting -> resumeLocalPlayback()
-            shouldResume -> exoPlayer.play()
-            else -> Unit
-        }
-    }
+    /** The app is visible again - see [PlayerForeground.returnToForeground]. */
+    fun onReturnToForeground() = foreground.returnToForeground()
 
     val castControls = PlayerCastControls(castPort)
 
     private fun expireSleepTimer() {
         sleepTimerExpired = true
-        pausedForBackground = false
-        resumeLocalWhenForeground = false
-        retryLocalWhenForeground = false
+        foreground.forgetOwed()
         navigation.cancelPendingSwitch()
         cancelLocalRecoveryForRemotePlayback()
         exoPlayer.pause()
         exoPlayer.stop()
         // Set intent before either stop: synchronous disconnect callbacks must not hand back locally.
-        castPort.stopPlayback()
-        dlnaRepository.stop()
+        remote.stopPlayback()
         syncPlaybackControls()
     }
 
@@ -733,8 +406,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
      * through the repository collectors above. */
     @VisibleForTesting
     internal fun setRemoteCastingForLifecycleTest(chromecast: Boolean, dlna: Boolean) {
-        isCasting = chromecast
-        isDlnaCasting = dlna
+        remote.setForTest(chromecast, dlna)
         _uiState.update { it.copy(isCasting = chromecast) }
         syncPlaybackControls()
     }
@@ -751,10 +423,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         attachedRequest = null
         stallRecovery.stop()
         sleepTimer.cancel()
-        pausedForBackground = false
         // Nothing is owed to a player with no stream left in it.
-        resumeLocalWhenForeground = false
-        retryLocalWhenForeground = false
+        foreground.forgetOwed()
         navigation.cancelPendingSwitch()
         retryScheduler.cancel()
         cancelPendingStallRecovery()
@@ -764,8 +434,8 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         castArtworkUrlFor = DEFAULT_CAST_ARTWORK
         _uiState.update { previous ->
             PlayerUiState(
-                isCasting = isCasting,
-                castStatusMessage = previous.castStatusMessage.takeIf { isCasting },
+                isCasting = remote.isCasting,
+                castStatusMessage = previous.castStatusMessage.takeIf { remote.isCasting },
                 castReceiverName = previous.castReceiverName,
                 resizeMode = previous.resizeMode,
             )

@@ -23,7 +23,7 @@
 | `verifyRoborazziDebug` | 151 еталон (до змін — 115), зелено |
 | `lintDebug`, `lintRelease`, `detekt` | OK |
 | `check-architecture-boundaries.sh`, `check-doc-references.sh` | OK |
-| `check-max-file-lines.sh` | 3 файли > 500 рядків (див. нижче) |
+| `check-max-file-lines.sh` | OK; з 2026-12-03 запускається в CI (див. нижче) |
 | 16 KB page size (Play) | усі `.so`: zip-align і ELF `p_align` = 16384 |
 
 Останні звіти перевірок на пристроях:
@@ -41,8 +41,10 @@
 Маркери фаз A–F з цифрами — у кінці
 [`archive/CODEX_PROMPT_RELEASE_HARDENING_2026-11-20.md`](archive/CODEX_PROMPT_RELEASE_HARDENING_2026-11-20.md).
 
-- A: 10 з 13 великих файлів розбито; `CastSessionRepository`, `PlayerViewModel`, `ProxyServer` — потрібне
-  дизайн-рішення (lifecycle-оркестрація).
+- A: 13 з 13 великих файлів розбито. Останні три — 2026-12-03, за відповідальностями: `ProxyServer` →
+  `ProxyProducers`, `ProxyUpstreamServing`; `PlayerViewModel` → `PlayerStallHooks`, `PlayerRemoteTargets`,
+  `PlayerForeground`, `PlayerPlaybackControls`; `CastSessionRepository` → `CastReceiverLoader`, `CastDelivery`.
+  `check-max-file-lines.sh` тепер у CI.
 - B: ця сторінка; 106 звітів у `archive/`.
 - C: [оновлення 0.9.3 → 0.9.7 без втрати даних](archive/RELEASE_UPGRADE_VERIFICATION_2026-11-20.md) (API 36);
   підписаний реліз з HEAD і API 30 — за власником.

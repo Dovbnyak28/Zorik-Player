@@ -170,6 +170,9 @@ jobs:
       - name: Architecture dependency boundaries
         run: bash scripts/check-architecture-boundaries.sh
 
+      - name: Production file length ceiling
+        run: bash scripts/check-max-file-lines.sh
+
       - name: Documentation package references
         run: |
           bash scripts/tests/check-doc-references-test.sh
