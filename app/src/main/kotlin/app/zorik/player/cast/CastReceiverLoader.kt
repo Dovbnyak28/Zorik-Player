@@ -13,6 +13,7 @@ private const val TAG = "CastSessionRepository"
  * current request only. Remembers what that load expects back: its content id, so a status for an
  * older media item can be ignored, and that the next status change was caused by this app.
  */
+@Suppress("LongParameterList") // One seam per collaborator of a load, each swapped by the tests.
 internal class CastReceiverLoader(
     private val generation: CastLoadGeneration,
     private val client: () -> RemoteMediaClient?,

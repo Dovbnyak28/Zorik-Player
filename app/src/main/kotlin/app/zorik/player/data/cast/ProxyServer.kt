@@ -26,20 +26,20 @@ private const val HTTP_NOT_FOUND = 404
  * owns session identity and dispatches each request; it does not write response bytes itself.
  */
 class ProxyServer(
-    private val httpClient: OkHttpClient,
+    httpClient: OkHttpClient,
     /** Injected so the serve rollup's windows can be driven by a test rather than by the clock -
      * the usual clock seam. Declared before
      * [onRouteAttempted] so that stays the trailing parameter its call site passes as a lambda. */
     now: () -> Long = System::currentTimeMillis,
     /** Observational only: consumers must recheck ownership after dispatching to another thread. */
-    private val onSourceObserved: (ProxySourceObservation) -> Unit = {},
+    onSourceObserved: (ProxySourceObservation) -> Unit = {},
     localVideoSource: LocalVideoSource? = null,
     /** Fired once per top-level (channel) resource, the first time this server decides whether it
      * takes the raw-TS remux path or an ordinary rewritten-HLS passthrough - see
      * [ProxyUpstreamServing.serve]. Callers own de-duplication (see
      * `RemuxEffectivenessStore.recordProxyRouteAttemptOnce`) since a non-remuxed resource has no
      * "already decided" shortcut and is reclassified on every manifest poll. */
-    private val onRouteAttempted: (resourceId: String, route: CastRouteKind) -> Unit = { _, _ -> },
+    onRouteAttempted: (resourceId: String, route: CastRouteKind) -> Unit = { _, _ -> },
 ) {
 
     private val resourceRegistry = ProxyResourceRegistry(httpClient)
@@ -162,7 +162,8 @@ class ProxyServer(
     }
 
     /** True once [resourceId]'s first fetch decided to engage the raw-TS remux path rather than an
-     * ordinary rewritten-HLS passthrough - see [ProxyUpstreamServing.serve]/[onRouteAttempted]. */
+     * ordinary rewritten-HLS passthrough - see [ProxyUpstreamServing.serve] and the constructor's
+     * `onRouteAttempted`. */
     fun wasRemuxed(resourceId: String): Boolean = resourceRegistry.remuxSessionFor(resourceId) != null
 
     /**

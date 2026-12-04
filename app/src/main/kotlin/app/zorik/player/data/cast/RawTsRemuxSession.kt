@@ -275,7 +275,7 @@ internal class RawTsRemuxSession(
         val newResponse = runCatchingNonFatal { call.execute() }.getOrNull()
         val usable = running && newResponse != null && newResponse.isSuccessful
         if (usable) {
-            currentResponse = requireNotNull(newResponse)
+            currentResponse = newResponse
             AppLog.d(TAG) { "Raw TS remux for $resourceId: reconnected upstream" }
         } else {
             runCatchingNonFatal { newResponse?.close() }

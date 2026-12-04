@@ -30,7 +30,6 @@ internal class SessionPlayer(
         val policy = controls()
         val capabilities = policy.resolve(state.availableCommands::contains)
         val commands = Player.Commands.Builder()
-            .addAll(*READ_COMMANDS.filter(state.availableCommands::contains).toIntArray())
             .addIf(Player.COMMAND_PLAY_PAUSE, capabilities.canPlayPause)
             .addIf(Player.COMMAND_PREPARE, capabilities.canPrepare)
             .addIf(Player.COMMAND_STOP, capabilities.canStop)
@@ -38,6 +37,9 @@ internal class SessionPlayer(
             .addIf(Player.COMMAND_SEEK_TO_NEXT, capabilities.canGoNext)
             .addIf(Player.COMMAND_SEEK_TO_PREVIOUS_MEDIA_ITEM, capabilities.canGoPrevious)
             .addIf(Player.COMMAND_SEEK_TO_PREVIOUS, capabilities.canGoPrevious)
+        for (command in READ_COMMANDS) {
+            commands.addIf(command, state.availableCommands.contains(command))
+        }
         for (command in SEEK_COMMANDS) {
             commands.addIf(command, policy.canSeek && state.availableCommands.contains(command))
         }

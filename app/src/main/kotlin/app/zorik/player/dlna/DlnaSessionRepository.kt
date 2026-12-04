@@ -54,7 +54,7 @@ class DlnaSessionRepository internal constructor(
     private val localAddress: (Context) -> String? = LocalNetworkAddress::currentIpv4Address,
     private val soapHttpClient: OkHttpClient = DlnaHttpClients.soap(),
     /** The proxy's own long-timeout client - see [DlnaHttpClients.proxy]. */
-    private val proxyHttpClient: OkHttpClient = DlnaHttpClients.proxy(),
+    proxyHttpClient: OkHttpClient = DlnaHttpClients.proxy(),
 ) {
 
     private val appContext = context.applicationContext

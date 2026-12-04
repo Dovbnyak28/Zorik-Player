@@ -424,7 +424,7 @@ class IconController(
                         lastWatchedKey = context.lastWatchedKey,
                         firstGroupChannels = context.firstGroupChannels,
                     ),
-                    limit = checkNotNull(limit),
+                    limit = limit,
                     checkCancellation = checkCancellation,
                 )
             }.takeIf(List<M3uChannel>::isNotEmpty)

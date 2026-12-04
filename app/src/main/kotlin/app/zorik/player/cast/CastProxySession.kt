@@ -56,6 +56,7 @@ internal class CastProxySession(
         }
     }
 
+    @Suppress("LongParameterList") // The channel's own fields plus where it is going.
     fun prepare(
         host: String,
         streamUrl: String,

@@ -2,14 +2,14 @@ package app.zorik.player.epg
 
 /** Owns document-wide alias budgets as well as the current channel's ordered, distinct names. */
 internal class XmlTvChannelNames {
-    private var names = linkedSetOf<String>()
+    private val names = linkedSetOf<String>()
     private var totalNames = 0
     private var totalChars = 0
     var limited = false
         private set
 
     fun beginChannel() {
-        names = linkedSetOf()
+        names.clear()
     }
 
     fun add(name: String) {

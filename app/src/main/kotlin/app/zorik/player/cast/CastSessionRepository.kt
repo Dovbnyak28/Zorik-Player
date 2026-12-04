@@ -42,7 +42,7 @@ private const val TAG = "CastSessionRepository"
  */
 class CastSessionRepository private constructor(
     context: Context,
-    private val ioDispatcher: CoroutineDispatcher = AppDispatchers.io,
+    ioDispatcher: CoroutineDispatcher = AppDispatchers.io,
 ) {
 
     private val appContext = context.applicationContext
