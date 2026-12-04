@@ -12,6 +12,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+private const val RESTARTS = 50
+
 class ProxyHttpServerTest {
 
     @Test
@@ -36,6 +38,31 @@ class ProxyHttpServerTest {
             server.stop()
         }
         assertEquals(0, server.activeClientCountForTesting())
+    }
+
+    /**
+     * On Android 7, closing the listening socket only wakes an accept thread that is already
+     * blocked in accept(). One that has read the socket's descriptor number but not yet entered the
+     * call misses the wake-up, and the next start() can be handed that same number - the old thread
+     * then accepts the new generation's first connection and, seeing it is not its own generation,
+     * closes it unanswered. stop() waiting for the thread is what keeps that number from being
+     * reused while the old thread can still act on it.
+     */
+    @Test
+    fun `stop returns only after the stopped generation's accept thread has ended`() {
+        val server = ProxyHttpServer { _, _ -> }
+        try {
+            repeat(RESTARTS) { restart ->
+                server.start()
+                val acceptThread = checkNotNull(server.acceptThreadForTesting())
+
+                server.stop()
+
+                assertFalse("accept thread outlived stop() on restart $restart", acceptThread.isAlive)
+            }
+        } finally {
+            server.stop()
+        }
     }
 
     @Test

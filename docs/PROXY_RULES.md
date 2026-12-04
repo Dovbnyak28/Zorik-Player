@@ -24,6 +24,11 @@ favor of a fallback that could never have worked on this network anyway.
 - One accept thread, a bounded 4-thread admission pool for request parsing/authentication, then a
   bounded 16-thread response pool. The split prevents slow or unauthorised request headers from
   occupying media-serving workers; both queues reject overload instead of growing without bound.
+- `ProxyHttpServer.stop` returns only after the stopped generation's accept thread has ended
+  (bounded at 1s). On Android 7, closing the listening socket does not wake a thread that is about
+  to call accept(); if the next `start` got the same descriptor number, that stale thread would
+  accept the new session's first connection and close it unanswered. Seen in CI as a one-off
+  `ProxyServerInstrumentedTest` failure on API 24 (end of stream instead of a 404).
 - Only `GET` and `HEAD` are served; anything else gets `405`.
 - Request headers are capped at 16KB; anything larger gets rejected rather than parsed.
 - Every path is `/hls/<sessionToken>/<resourceId>`, where `resourceId = SHA-256("type:url")` -

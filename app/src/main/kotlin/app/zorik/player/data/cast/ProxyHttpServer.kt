@@ -45,6 +45,7 @@ private const val HTTP_NOT_FOUND = 404
 private const val HTTP_METHOD_NOT_ALLOWED = 405
 private const val HTTP_SERVICE_UNAVAILABLE = 503
 private const val SERVER_SOCKET_BACKLOG = 50
+private const val ACCEPT_THREAD_EXIT_MILLIS = 1_000L
 
 internal data class ParsedRequest(
     val method: String,
@@ -237,7 +238,27 @@ internal class ProxyHttpServer(
         admissionExecutor = null
         executor?.shutdownNow()
         executor = null
+        acceptThread?.let(::awaitAcceptThreadExit)
         acceptThread = null
+    }
+
+    /**
+     * On Android 7, closing the listening socket wakes an accept thread only once it is inside
+     * accept(); one that has read the descriptor number but not yet made the call misses it. A fast
+     * start() can then be handed that same number (the kernel reuses the lowest free one), and the
+     * stale thread accepts the new generation's first connection and closes it unanswered - a
+     * receiver's first fetch of a new cast session, dropped. Waiting here keeps the number from being
+     * reused while the old thread can still act on it: normally a few milliseconds, bounded so a
+     * wedged thread cannot hold the caller (the main thread, via CastSessionRepository).
+     */
+    private fun awaitAcceptThreadExit(thread: Thread) {
+        if (thread === Thread.currentThread()) return
+        try {
+            thread.join(ACCEPT_THREAD_EXIT_MILLIS)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+        if (thread.isAlive) AppLog.w(TAG) { "Accept thread still running ${ACCEPT_THREAD_EXIT_MILLIS}ms after stop" }
     }
 
     /**
@@ -362,6 +383,9 @@ internal class ProxyHttpServer(
     /** Test-only observability for proving that [stop] drains accepted and queued clients. */
     internal fun activeClientCountForTesting(): Int = clientSockets.size
 
+    /** Test-only: the current generation's accept thread, to prove [stop] outlives it. */
+    internal fun acceptThreadForTesting(): Thread? = acceptThread
+
     internal fun metricsSnapshot(): ProxyHttpMetricsSnapshot = activeMetrics.snapshot()
 
     private fun acquireIpSlot(clientIp: String): IpConnectionLease? {
@@ -410,7 +434,6 @@ internal class ProxyHttpServer(
             TimeUnit.MILLISECONDS,
             ArrayBlockingQueue(queueCapacity),
         )
-
 
     // Responses default to "close" rather than keep-alive: correctly reusing a connection needs
     // the response's exact framing known up front for every ordinary route. The one exception is
