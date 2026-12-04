@@ -79,7 +79,7 @@ fun RemoteControlHost(
 }
 
 @Composable
-private fun TvPairingDialog(tvState: TvRemoteState, onNewCode: () -> Unit, dismiss: () -> Unit) {
+internal fun TvPairingDialog(tvState: TvRemoteState, onNewCode: () -> Unit, dismiss: () -> Unit) {
         AlertDialog(
             onDismissRequest = dismiss,
             title = { Text(stringResource(R.string.tv_pair_phone)) },
@@ -88,9 +88,12 @@ private fun TvPairingDialog(tvState: TvRemoteState, onNewCode: () -> Unit, dismi
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(stringResource(R.string.remote_pair_tv_help))
                     when {
-                        tvState.starting -> Text(stringResource(R.string.remote_connecting))
                         tvState.failed -> Text(stringResource(R.string.remote_tv_network_error))
                         tvState.paired -> Text(stringResource(R.string.remote_connected))
+                        // No address yet covers the first frame after opening too: start() has run, but
+                        // its "starting" state may not have reached this composition - not "null".
+                        tvState.starting || tvState.endpoint == null ->
+                            Text(stringResource(R.string.remote_connecting))
                         else -> {
                             Text(stringResource(R.string.remote_tv_address, tvState.endpoint.toString()))
                             Text(stringResource(R.string.remote_tv_code, tvState.code.orEmpty()))

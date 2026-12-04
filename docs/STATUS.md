@@ -22,6 +22,7 @@
 | `:core:test` | 133 тести, 0 падінь |
 | `verifyRoborazziDebug` | 151 еталон (до змін — 115), зелено |
 | `lintDebug`, `lintRelease`, `detekt` | OK |
+| `:core:detektMain`, `:app:detektDebug` | OK; detekt з резолюцією типів, у CI з 2026-12-04 (див. нижче) |
 | `check-architecture-boundaries.sh`, `check-doc-references.sh` | OK |
 | `check-max-file-lines.sh` | OK; з 2026-12-03 запускається в CI (див. нижче) |
 | 16 KB page size (Play) | усі `.so`: zip-align і ELF `p_align` = 16384 |
@@ -45,6 +46,8 @@
   `ProxyProducers`, `ProxyUpstreamServing`; `PlayerViewModel` → `PlayerStallHooks`, `PlayerRemoteTargets`,
   `PlayerForeground`, `PlayerPlaybackControls`; `CastSessionRepository` → `CastReceiverLoader`, `CastDelivery`.
   `check-max-file-lines.sh` тепер у CI.
+- Detekt 2 без резолюції типів мовчки пропускає частину правил (`UnusedPrivateProperty`, `InjectDispatcher`,
+  `LongParameterList` тощо). З 2026-12-04 CI запускає ще `:core:detektMain :app:detektDebug`; знайдене виправлено.
 - B: ця сторінка; 106 звітів у `archive/`.
 - C: [оновлення 0.9.3 → 0.9.7 без втрати даних](archive/RELEASE_UPGRADE_VERIFICATION_2026-11-20.md) (API 36);
   підписаний реліз з HEAD і API 30 — за власником.

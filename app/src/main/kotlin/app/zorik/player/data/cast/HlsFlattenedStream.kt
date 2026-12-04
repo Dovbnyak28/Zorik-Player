@@ -408,7 +408,7 @@ internal class HlsFlattenedStream(
         val buffered = HlsStreamCopy.readInitialBytes(input, chunk, TS_PACKET_SIZE_BYTES)
         if (buffered == null || !MpegTsSniffer.looksLikeMpegTs(chunk, buffered)) return false
 
-        HlsStreamCopy.writeInitialBytes(output, chunk, checkNotNull(buffered), onFirstBytes)
+        HlsStreamCopy.writeInitialBytes(output, chunk, buffered, onFirstBytes)
         bytesWritten += buffered
         bytesWritten += HlsStreamCopy.copyRemaining(input, output, chunk)
         HlsStreamCopy.flushReceiver(output)

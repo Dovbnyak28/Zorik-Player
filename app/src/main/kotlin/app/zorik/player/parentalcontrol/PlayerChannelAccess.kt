@@ -91,6 +91,7 @@ object PlayerChannelAccess {
     ): Boolean = locksLoaded && (sessionUnlocked || lockedKeys.isEmpty() || keyOf(channel) !in lockedKeys)
 
     /** Restoration must authorize the current item AND narrow every navigable item. */
+    @Suppress("LongParameterList") // Every fact the per-item check needs, plus whether locks have loaded.
     fun forRestore(
         channels: List<M3uChannel>,
         channelKey: String,

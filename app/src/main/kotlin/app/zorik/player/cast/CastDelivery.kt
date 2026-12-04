@@ -26,6 +26,7 @@ private const val TAG = "CastSessionRepository"
 private const val WATCHDOG_TIMEOUT_MILLIS = 4_000L
 
 /** The parts of the Cast session [CastDelivery] works inside, owned by [CastSessionRepository]. */
+@Suppress("LongParameterList") // This class is the parameter object: it carries those parts together.
 internal class CastDeliveryCollaborators(
     val context: Context,
     val scope: CoroutineScope,

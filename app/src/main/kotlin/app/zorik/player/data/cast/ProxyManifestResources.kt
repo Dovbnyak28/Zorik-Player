@@ -12,9 +12,9 @@ import app.zorik.player.proxy.HlsPlaylistBudget
 internal class ProxyManifestResources {
     private data class Window(val current: Map<String, ResourceEntry>, val previous: Map<String, ResourceEntry>)
     private var root: ResourceEntry? = null
-    private var windows = mapOf<String, Window>()
-    private var active = mapOf<String, ResourceEntry>()
-    private var draining = mapOf<String, ResourceEntry>()
+    private var windows = emptyMap<String, Window>()
+    private var active = emptyMap<String, ResourceEntry>()
+    private var draining = emptyMap<String, ResourceEntry>()
     private var accepting = true
 
     @Synchronized fun beginRoot(entry: ResourceEntry) {

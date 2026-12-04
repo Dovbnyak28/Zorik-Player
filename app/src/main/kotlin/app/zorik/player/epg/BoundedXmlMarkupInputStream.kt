@@ -38,7 +38,7 @@ internal class BoundedXmlMarkupInputStream private constructor(
     private var quote = NO_QUOTE
     private var declarationBracketDepth = 0
     private var declarationQuote = NO_QUOTE
-    private var declarationProbe = mutableListOf<Int>()
+    private val declarationProbe = mutableListOf<Int>()
     private var commentTrailingDashes = 0
     private var cdataTrailingBrackets = 0
     private var processingInstructionQuestionSeen = false
@@ -146,7 +146,7 @@ internal class BoundedXmlMarkupInputStream private constructor(
             EXCLAMATION -> {
                 addMarkupBytes(encoding.bytesPerCodeUnit)
                 mode = Mode.DECLARATION_PREFIX
-                declarationProbe = mutableListOf()
+                declarationProbe.clear()
             }
             else -> if (isXmlNameStart(codePoint)) {
                 mode = Mode.START_TAG

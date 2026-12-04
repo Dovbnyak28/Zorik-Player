@@ -2,12 +2,12 @@ package app.zorik.player.remote
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.zorik.player.core.concurrent.AppDispatchers
 import app.zorik.player.core.remote.RemoteCommand
 import app.zorik.player.data.remote.PhoneRemoteClient
 import app.zorik.player.data.remote.RemoteEndpoint
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -45,7 +45,7 @@ class PhoneRemoteViewModel : ViewModel() {
         mutableState.value = PhoneRemoteState(endpoint, connecting = true)
         job = viewModelScope.launch {
             try {
-                withContext(Dispatchers.IO) { owner.connect(endpoint, code) }
+                withContext(AppDispatchers.io) { owner.connect(endpoint, code) }
                 coroutineScope {
                     val monitor = launch {
                         owner.awaitDisconnection()
@@ -53,7 +53,7 @@ class PhoneRemoteViewModel : ViewModel() {
                     }
                     try {
                         mutableState.value = PhoneRemoteState(endpoint, connected = true)
-                        for (command in queue) withContext(Dispatchers.IO) { owner.send(command) }
+                        for (command in queue) withContext(AppDispatchers.io) { owner.send(command) }
                     } finally { monitor.cancel() }
                 }
             } catch (cancellation: CancellationException) {

@@ -1,8 +1,9 @@
 # Minimal overrides on top of detekt's default ruleset (buildUponDefaultConfig = true in
-# The checked-in config/detekt/baseline.xml currently has no active findings. The comments below
-# document intentional rule exclusions, not hidden violations.
+# app/build.gradle.kts). The checked-in config/detekt/baseline.xml has no findings and must stay
+# empty (scripts/check-detekt-baseline.sh); the comments below document intentional rule
+# exclusions, not hidden violations.
 #
-# app/build.gradle.kts). Composable functions are idiomatically PascalCase, often take more than
+# Composable functions are idiomatically PascalCase, often take more than
 # six parameters (UI state + several callbacks is normal), and often run long by line count simply
 # because Compose UI trees are declarative - none of that is a style problem worth flagging, so
 # these three rules skip anything annotated @Composable rather than getting hand-tuned per finding
@@ -24,7 +25,11 @@ complexity:
   NestedBlockDepth:
     active: true
     allowedDepth: 4
+  # Detekt 2 counts parameters only with type resolution (detektMain / detektDebug), so this rule
+  # first ran when those tasks joined CI. A parameter with a default is a test seam - a clock, a
+  # dispatcher, a size limit - that production callers never pass, so it is not counted.
   LongParameterList:
+    ignoreDefaultParameters: true
     ignoreAnnotated: [Composable]
   # @Preview functions are always private (Android convention) and only ever called by tooling,
   # not other code in the file - counting them toward "does this file do too much" would be

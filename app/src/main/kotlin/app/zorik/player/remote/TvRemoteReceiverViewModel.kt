@@ -3,13 +3,13 @@ package app.zorik.player.remote
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import app.zorik.player.core.concurrent.AppDispatchers
 import app.zorik.player.core.remote.RemoteCommand
 import app.zorik.player.data.remote.RemoteEndpoint
 import app.zorik.player.data.remote.RemoteLanAddress
 import app.zorik.player.data.remote.TvRemoteServer
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,7 +54,7 @@ class TvRemoteReceiverViewModel internal constructor(application: Application,
             var candidate: TvRemoteServer? = null
             var committed = false
             try {
-                withContext(Dispatchers.IO) {
+                withContext(AppDispatchers.io) {
                     val host = checkNotNull(lanAddress())
                     val created = TvRemoteServer(host,
                         onCommand = { session, command ->

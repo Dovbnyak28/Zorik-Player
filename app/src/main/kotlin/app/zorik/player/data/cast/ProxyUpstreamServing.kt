@@ -61,6 +61,7 @@ internal data class ProxyRouteSwitches(
  * plain passthrough. Every upstream Call and flattened stream is admitted through [producers], so
  * a channel change or server stop can retire it.
  */
+@Suppress("LongParameterList") // Every serve step takes the same request context; the constructor, its collaborators.
 internal class ProxyUpstreamServing(
     private val httpClient: OkHttpClient,
     private val resourceRegistry: ProxyResourceRegistry,
@@ -307,8 +308,8 @@ internal class ProxyUpstreamServing(
     ): Boolean {
         // VIDAA's native DLNA renderer probes live resources with HEAD/Range and is stricter than
         // a normal HTTP client about the media profile. The MIME describes the actual 188-byte TS
-        // packets, not DLNA's 192-byte timestamped variant. These headers are DLNA-only so Cast
-        // flattened route so Chromecast keeps receiving ordinary HLS responses.
+        // packets, not DLNA's 192-byte timestamped variant. These headers belong to the flattened
+        // route only, which Cast never takes, so Chromecast keeps receiving ordinary HLS responses.
         val headers = mapOf(
             "Content-Type" to DLNA_STREAM_CONTENT_TYPE,
             "transferMode.dlna.org" to DLNA_TRANSFER_MODE,
