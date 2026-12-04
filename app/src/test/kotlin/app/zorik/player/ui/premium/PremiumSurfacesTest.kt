@@ -278,7 +278,7 @@ class PremiumSurfacesTest {
         showOutcome(PurchaseResult.Unavailable)
 
         composeRule.onNodeWithText(
-            "Не вдалося звʼязатися з Google Play. Перевірте зʼєднання та спробуйте ще раз.",
+            "Не вдалося зв’язатися з Google Play. Перевірте з’єднання та спробуйте ще раз.",
         ).assertIsDisplayed()
     }
 
@@ -322,4 +322,4 @@ private fun androidx.compose.ui.test.junit4.ComposeTestRule.onAllNodesWithConten
     assertEquals("badges carrying \"$description\"", expected, count)
 }
 
-private const val UNREACHABLE = "Не вдалося звʼязатися з Google Play. Перевірте зʼєднання та спробуйте ще раз."
+private const val UNREACHABLE = "Не вдалося зв’язатися з Google Play. Перевірте з’єднання та спробуйте ще раз."

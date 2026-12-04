@@ -51,6 +51,12 @@ body), `BodyRegular` (regular body/labels), `Caption`/`CaptionSemibold` (seconda
 pill text, tab bar labels, health-ring numerals). Pick the closest semantic match rather than
 reaching for `MaterialTheme.typography.bodyMedium` etc.
 
+Punctuation in string resources has one form per language: the apostrophe is `’` (English and
+Ukrainian alike, never `\'` or `ʼ`), a dash between words is a spaced `—`, and quotes are `“…”` in
+English and `«…»` in Ukrainian, Russian and Spanish. A straight `"` is never used: unescaped, the
+resource compiler drops it from the screen. Lint's `TypographyQuotes` and
+`scripts/check-string-typography.sh` enforce this in CI.
+
 ## Motion (`ui/theme/Motion.kt`)
 
 - **Navigation transition** (`DUR_NAV = 220ms`) - top-level destination changes use a short,
