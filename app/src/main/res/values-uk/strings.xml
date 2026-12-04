@@ -106,7 +106,7 @@
     <string name="channels_more_actions">Інші дії з каналом</string>
     <string name="channels_channel_lock">Заблокувати канал</string>
     <string name="channels_channel_unlock">Розблокувати канал</string>
-    <string name="channels_channel_locked">Заблоковано - торкніться, щоб ввести PIN</string>
+    <string name="channels_channel_locked">Заблоковано — торкніться, щоб ввести PIN</string>
     <string name="settings_hidden_groups">Приховані групи (%1$d)</string>
     <string name="settings_hidden_groups_restore">Відновити</string>
     <plurals name="channel_groups_count">
@@ -262,7 +262,7 @@
     <!-- Help screen -->
     <string name="help_title">Довідка</string>
     <string name="help_q1_title">Як додати канали?</string>
-    <string name="help_q1_body">Відкрийте вкладку «Канали» і вставте URL плейлиста (m3u/m3u8) або оберіть файл на пристрої. Застосунок запам\'ятовує останній плейлист і завантажує його автоматично наступного разу.</string>
+    <string name="help_q1_body">Відкрийте вкладку «Канали» і вставте URL плейлиста (m3u/m3u8) або оберіть файл на пристрої. Застосунок запам’ятовує останній плейлист і завантажує його автоматично наступного разу.</string>
     <string name="help_q2_title">Що таке телепрограма (EPG)?</string>
     <string name="help_q2_body">Вона показує, що зараз йде і що буде далі на кожному каналі. Оберіть джерело в Налаштуваннях; програма завантажується у фоні й автоматично зіставляється з каналами за tvg-id або назвою.</string>
     <string name="help_q3_title">Як працює кастинг?</string>
@@ -339,8 +339,8 @@
     <string name="audio_layout_mono">Моно</string>
     <string name="audio_layout_stereo">Стерео</string>
     <string name="audio_layout_other">Багатоканальний звук</string>
-    <string name="audio_layout_surround_5_1">Об\'ємний звук 5.1</string>
-    <string name="audio_layout_surround_7_1">Об\'ємний звук 7.1</string>
+    <string name="audio_layout_surround_5_1">Об’ємний звук 5.1</string>
+    <string name="audio_layout_surround_7_1">Об’ємний звук 7.1</string>
     <string name="player_sleep_timer">Таймер сну</string>
     <string name="player_sleep_timer_minutes">%1$d хв</string>
     <string name="player_sleep_timer_cancel">Вимкнути таймер</string>
@@ -422,7 +422,7 @@
     <string name="guided_tour_progress">%1$d / %2$d</string>
     <string name="guided_tour_finish">Почати користуватися</string>
     <string name="intro_playlist_title">Ваше ТБ — у кишені</string>
-    <string name="intro_playlist_body">Додайте плейлист M3U від провайдера — файлом або посиланням. Канали з\'являться за групами, з логотипами й телепрограмою.</string>
+    <string name="intro_playlist_body">Додайте плейлист M3U від провайдера — файлом або посиланням. Канали з’являться за групами, з логотипами й телепрограмою.</string>
     <string name="intro_watch_title">Торкнулися — і дивитеся</string>
     <string name="intro_watch_body">Канал запускається одразу. Перемикайте свайпом, а улюблені збирайте в «Обраному».</string>
     <string name="intro_cast_title">На великому екрані</string>
@@ -434,7 +434,7 @@
     <string name="guided_tip_search_find">Пошук шукає одразу по всіх групах плейлиста.</string>
     <string name="guided_tip_search_hold">Утримайте канал, щоб додати його в обране або відкрити телепрограму.</string>
     <string name="guided_tip_player_title">Керування плеєром</string>
-    <string name="guided_tip_player_tap">Торкніться відео — з\'являться кнопки, серед них повний екран.</string>
+    <string name="guided_tip_player_tap">Торкніться відео — з’являться кнопки, серед них повний екран.</string>
     <string name="guided_tip_player_swipe">У повному екрані проведіть убік, щоб перемкнути канал.</string>
     <string name="guided_tip_player_levels">Там же проведіть угору чи вниз: ліворуч — яскравість, праворуч — гучність.</string>
     <string name="guided_tip_cast_title">Дивіться на телевізорі</string>
@@ -448,7 +448,7 @@
     <string name="settings_tutorial_label">Вступ і підказки</string>
     <string name="settings_tutorial_button">Показати</string>
     <string name="settings_tutorial_hint_unseen">Три короткі слайди про головне, а далі — підказки там, де вони знадобляться.</string>
-    <string name="settings_tutorial_hint_seen">Вступ можна переглянути знову — і підказки з\'являться ще раз.</string>
+    <string name="settings_tutorial_hint_seen">Вступ можна переглянути знову — і підказки з’являться ще раз.</string>
 
     <string name="dlna_volume">Гучність телевізора</string>
     <string name="dlna_volume_value">%1$d%%</string>
@@ -479,7 +479,7 @@
     <string name="premium_store_offers_nothing">Premium зараз недоступний у Google Play. Спробуйте пізніше або відновіть наявну покупку.</string>
     <string name="premium_restore_nothing">На цьому акаунті Google немає що відновлювати.</string>
     <string name="premium_already_owned">Це вже куплено. Натисніть «Відновити покупки».</string>
-    <string name="premium_store_unreachable">Не вдалося звʼязатися з Google Play. Перевірте зʼєднання та спробуйте ще раз.</string>
+    <string name="premium_store_unreachable">Не вдалося зв’язатися з Google Play. Перевірте з’єднання та спробуйте ще раз.</string>
     <string name="premium_purchase_failed">Не вдалося підтвердити покупку. Відновіть покупки та перевірте Google Play перед повторною оплатою.</string>
     <string name="premium_purchase_pending">Оплата очікується. Premium відкриється, щойно Google Play її підтвердить, — платити вдруге не потрібно.</string>
     <string name="premium_upgrade_lapsed">Попередній доступ Premium завершився. Користуйтеся Lite, відновіть покупку або придбайте Premium один раз.</string>

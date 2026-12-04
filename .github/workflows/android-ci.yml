@@ -184,6 +184,9 @@ jobs:
       - name: Locale-independent formatting
         run: bash scripts/check-locale-format.sh
 
+      - name: String typography
+        run: bash scripts/check-string-typography.sh
+
       - name: Theme color boundaries
         run: |
           bash scripts/check-no-hardcoded-colors.sh

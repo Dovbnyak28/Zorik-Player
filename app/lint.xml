@@ -70,6 +70,15 @@
          really does govern a noun already use plurals - see home_stat_* and channels_total_count. -->
     <issue id="PluralsCandidate" severity="ignore" />
 
+    <!-- Turned on, not off: lint ships this check disabled. An unescaped straight quote in a string
+         resource is not shown at all - the resource compiler treats it as a delimiter - so
+         "No channels match "%1$s"" reached the screen as "No channels match news". Directional
+         quotes and apostrophes are plain characters and always render. "error", not "warning": a
+         severity set here outranks warningsAsErrors, so a warning would be reported and still pass.
+         Dashes and the Ukrainian apostrophe form are kept consistent by
+         scripts/check-string-typography.sh. -->
+    <issue id="TypographyQuotes" severity="error" />
+
     <!-- Standard for a View inflated into a Compose AndroidView factory: there is no parent to
          measure against at inflation time, and PlayerView's own modifier drives its size. -->
     <issue id="InflateParams" severity="ignore">
