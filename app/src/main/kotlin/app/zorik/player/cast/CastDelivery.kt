@@ -88,7 +88,8 @@ internal class CastDelivery(
 
     fun reload(channel: CastChannel) {
         when (state.value.deliveryMode) {
-            CastDeliveryMode.Direct -> loader.load(channel.streamUrl, channel.retryContext())
+            CastDeliveryMode.Direct ->
+                loadDirectGuarded(channel.streamUrl, channel.title, channel.userAgent, channel.referrer)
             CastDeliveryMode.Proxy ->
                 startProxyAndLoad(channel.streamUrl, channel.title, channel.userAgent, channel.referrer)
         }
@@ -123,6 +124,7 @@ internal class CastDelivery(
                 isRecovering = false,
                 recoveringWithoutPlayback = false,
                 proxyUnavailableIpv4Only = false,
+                originRejected = false,
                 likelyCompatibilityHint = cached?.verdict as? CastCompatibilityVerdict.LikelyCompatible,
             )
         }
@@ -142,6 +144,19 @@ internal class CastDelivery(
         // Proxy -> proxy keeps its listening port and resource grace period; only Direct stops it.
         proxy.stop()
         remuxEffectivenessStore.record(CastRouteKind.DIRECT, CastRouteOutcome.ATTEMPTED)
+        loadDirectGuarded(streamUrl, title, userAgent, referrer)
+    }
+
+    /**
+     * Loads the origin URL under the direct watchdog - for the first load and for every recovery
+     * reload on the direct route.
+     *
+     * Never under the stall watchdog: it counts bytes the proxy served, which stay at zero here, so
+     * it fired after 4s and queued yet another direct reload, up to the whole recovery budget. The
+     * first direct load in the same spot falls back to the proxy, and so must a reload.
+     */
+    private fun loadDirectGuarded(streamUrl: String, title: String, userAgent: String?, referrer: String?) {
+        watchdogJob?.cancel()
         loader.load(streamUrl, LoadRetryContext(streamUrl, title, userAgent, referrer), scheduleStallWatchdog = false)
 
         if (state.value.deliveryMode != CastDeliveryMode.Direct ||
@@ -169,6 +184,21 @@ internal class CastDelivery(
             val verdict = diagnosticCoordinator.record(channel, diagnostic)
             loader.lastKnownSourceKind = diagnostic.sourceKind
             handleDiagnosticVerdict(channel.retryContext(), verdict, diagnostic.sourceKind)
+        }
+    }
+
+    /** Remembered rather than acted on: the receiver reports its own error within seconds, and
+     * [CastRecoveryPolicy] then gives up instead of queueing a reload. One path to the give-up keeps
+     * the handback, the proxy shutdown and the user-facing message exactly as for any other. */
+    fun onOriginRejected(rejection: CastOriginRejection) {
+        scope.launch {
+            if (!hasSession() || state.value.deliveryMode != CastDeliveryMode.Proxy ||
+                !proxy.isRejectionCurrent(rejection)
+            ) return@launch
+            val code = rejection.source.httpCode
+            if (!OriginRejectionPolicy.isDefinitive(code) || state.value.originRejected) return@launch
+            AppLog.w(TAG) { "cast origin rejected the channel: http=$code; the next receiver error gives up" }
+            state.update { it.copy(originRejected = true) }
         }
     }
 
@@ -238,6 +268,16 @@ internal class CastDelivery(
         // channel, which is what tells a route that cannot work apart from a bad moment on the
         // network. See CastRouteHistory.
         routeHistory.abandonDirect(streamUrl)
+        switchToProxy(streamUrl, title, userAgent, referrer)
+    }
+
+    /** The proxy load replaces whatever the direct attempt had pending. A receiver error on the
+     * direct URL schedules a same-mode reload a couple of seconds out; the direct watchdog can take
+     * the proxy route inside that window, and the reload would then fire against the proxy and load
+     * it a second time - restarting the receiver mid-load and spending one recovery attempt. The
+     * budget itself stays: [CastRecoveryRuntime.cancel] keeps the episode's attempt count. */
+    private fun switchToProxy(streamUrl: String, title: String, userAgent: String?, referrer: String?) {
+        recovery.cancel()
         state.update { it.copy(deliveryMode = CastDeliveryMode.Proxy) }
         startProxyAndLoad(streamUrl, title, userAgent, referrer)
     }
@@ -283,8 +323,7 @@ internal class CastDelivery(
         )
         if (shouldRetryOnProxy) {
             watchdogJob?.cancel()
-            state.update { it.copy(deliveryMode = CastDeliveryMode.Proxy) }
-            startProxyAndLoad(context.streamUrl, context.title, context.userAgent, context.referrer)
+            switchToProxy(context.streamUrl, context.title, context.userAgent, context.referrer)
             return
         }
         applyResult(CastLoadResultReducer.reduce(state.value, result))

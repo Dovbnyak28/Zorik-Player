@@ -30,11 +30,13 @@ internal class CastRecoveryEpisode {
         idleReason: IdleReason,
         isConfirmedIncompatible: Boolean,
         selfInitiated: Boolean,
+        isOriginRejected: Boolean = false,
     ): CastRecoveryDecision = CastRecoveryPolicy.onReceiverIdle(
         idleReason = idleReason,
         isConfirmedIncompatible = isConfirmedIncompatible,
         attemptsSoFar = attempts,
         selfInitiated = selfInitiated,
+        isOriginRejected = isOriginRejected,
     )
 
     fun scheduled(decision: CastRecoveryDecision.Reload) {

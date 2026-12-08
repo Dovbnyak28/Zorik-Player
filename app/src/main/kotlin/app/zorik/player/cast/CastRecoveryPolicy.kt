@@ -38,17 +38,21 @@ object CastRecoveryPolicy {
      * indefinitely. A fresh channel selection or a minute of healthy playback resets this budget.
      * [selfInitiated] mirrors the same flag [CastReceiverStatusReducer.reduce] uses - an IDLE this
      * app itself caused (by issuing a new load) is not a failure to recover from at all.
+     * [isOriginRejected] mirrors [CastPlaybackState.originRejected]: the origin said the stream is
+     * not there (see [OriginRejectionPolicy]), so reloading the same URL cannot help either.
      */
     fun onReceiverIdle(
         idleReason: IdleReason,
         isConfirmedIncompatible: Boolean,
         attemptsSoFar: Int,
         selfInitiated: Boolean,
+        isOriginRejected: Boolean = false,
     ): CastRecoveryDecision {
         val isRecoverableReason = idleReason == IdleReason.ERROR || idleReason == IdleReason.FINISHED
+        val cannotHelp = isConfirmedIncompatible || isOriginRejected
         return when {
             selfInitiated || !isRecoverableReason -> CastRecoveryDecision.Ignore
-            isConfirmedIncompatible || attemptsSoFar >= MAX_TOTAL_ATTEMPTS -> CastRecoveryDecision.GiveUp
+            cannotHelp || attemptsSoFar >= MAX_TOTAL_ATTEMPTS -> CastRecoveryDecision.GiveUp
             else -> {
                 val nextAttempt = attemptsSoFar + 1
                 val backoff = BACKOFF_MILLIS.getOrElse(attemptsSoFar) { STEADY_STATE_BACKOFF_MILLIS }

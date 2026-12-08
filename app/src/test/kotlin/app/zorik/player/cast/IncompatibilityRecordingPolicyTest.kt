@@ -41,4 +41,14 @@ class IncompatibilityRecordingPolicyTest {
         )
         assertFalse(result)
     }
+
+    @Test
+    fun `an origin that said the stream is gone is never held against the receiver`() {
+        val result = IncompatibilityRecordingPolicy.shouldRecord(
+            isConfirmedIncompatible = false,
+            everReachedPlaying = false,
+            isOriginRejected = true,
+        )
+        assertFalse(result)
+    }
 }

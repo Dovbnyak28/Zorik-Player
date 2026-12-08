@@ -48,7 +48,7 @@ class CastSessionRepository private constructor(
     private val appContext = context.applicationContext
     private val httpClient = AppHttp.client(connectTimeoutSeconds = 10, readTimeoutSeconds = 15)
     private val remuxEffectivenessStore = RemuxEffectivenessStore.getInstance(appContext)
-    private val proxy = CastProxySession(appContext, httpClient, ::onProxySourceObserved)
+    private val proxy = CastProxySession(appContext, httpClient, ::onProxySourceObserved, ::onProxyOriginRejected)
     private val incompatibilityStore = IncompatibilityMemoryStore(appContext)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -134,6 +134,8 @@ class CastSessionRepository private constructor(
 
     /** Called by [proxy] from a proxy thread; [CastDelivery] hops to the main thread itself. */
     private fun onProxySourceObserved(observed: CastProxyDiagnostic) = delivery.onProxySourceObserved(observed)
+
+    private fun onProxyOriginRejected(rejection: CastOriginRejection) = delivery.onOriginRejected(rejection)
 
     private val sessionLifecycle = CastSessionLifecycle(
         context = appContext,
@@ -267,7 +269,8 @@ class CastSessionRepository private constructor(
         val channel = activeChannel ?: return false
         val decision = recoveryDecisionFor(idleReason, selfInitiated, stablePlayingMillis)
         if (decision == CastRecoveryDecision.GiveUp) {
-            routeHistory.onGiveUp(channel.streamUrl, _state.value.codecIncompatibility != null)
+            val current = _state.value
+            routeHistory.onGiveUp(channel.streamUrl, current.codecIncompatibility != null, current.originRejected)
         }
         return if (decision is CastRecoveryDecision.Reload) {
             scheduleReload(channel, decision)
@@ -282,8 +285,9 @@ class CastSessionRepository private constructor(
         selfInitiated: Boolean,
         stablePlayingMillis: Long,
     ): CastRecoveryDecision {
-        val isConfirmedIncompatible = _state.value.codecIncompatibility != null
-        val decision = recovery.decisionFor(idleReason, isConfirmedIncompatible, selfInitiated)
+        val current = _state.value
+        val isConfirmedIncompatible = current.codecIncompatibility != null
+        val decision = recovery.decisionFor(idleReason, isConfirmedIncompatible, selfInitiated, current.originRejected)
         AppLog.d(TAG) {
             val mode = _state.value.deliveryMode
             "cast status: state=IDLE idleReason=$idleReason mode=$mode playedMs=$stablePlayingMillis action=$decision"

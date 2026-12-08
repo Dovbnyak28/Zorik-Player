@@ -23,7 +23,7 @@ class ProxySourceObservationTest {
         val observed = f.observations.single()
         assertEquals(TsSourceKind.RawTs, observed.diagnostic.sourceKind)
         assertEquals(CastCompatibilityVerdict.IncompatibleVideo(VideoCodec.Mpeg2Video), observed.diagnostic.verdict)
-        assertTrue(f.server.isSourceObservationCurrent(observed))
+        assertTrue(f.server.isReportCurrent(observed))
     }
 
     @Test fun `A B A rejects the first A observation even though the resource ID matches`() = Fixture().use { f ->
@@ -31,13 +31,13 @@ class ProxySourceObservationTest {
         val old = f.observations.single()
         f.server.registerPlaylist("https://origin.example/two", null, null)
         assertEquals(f.resourceId, f.server.registerPlaylist(Fixture.URL, null, null))
-        assertFalse(f.server.isSourceObservationCurrent(old))
+        assertFalse(f.server.isReportCurrent(old))
     }
 
     @Test fun `same root preserves observation ownership`() = Fixture().use { f ->
         f.fetch()
         f.server.registerPlaylist(Fixture.URL, null, null)
-        assertTrue(f.server.isSourceObservationCurrent(f.observations.single()))
+        assertTrue(f.server.isReportCurrent(f.observations.single()))
     }
 
     @Test fun `stop restart with the same token rejects queued observations`() = Fixture().use { f ->
@@ -46,13 +46,13 @@ class ProxySourceObservationTest {
         f.server.stop()
         f.start()
         f.server.registerPlaylist(Fixture.URL, null, null)
-        assertFalse(f.server.isSourceObservationCurrent(old))
+        assertFalse(f.server.isReportCurrent(old))
     }
 
     @Test fun `changed headers reject observations of the old response`() = Fixture().use { f ->
         f.fetch()
         f.server.registerPlaylist(Fixture.URL, "OtherPlayer", null)
-        assertFalse(f.server.isSourceObservationCurrent(f.observations.single()))
+        assertFalse(f.server.isReportCurrent(f.observations.single()))
     }
 
     @Test fun `HTTP error bodies never produce a codec observation`() = Fixture(code = 403).use { f ->

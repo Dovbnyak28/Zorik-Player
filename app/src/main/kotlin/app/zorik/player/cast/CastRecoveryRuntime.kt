@@ -25,7 +25,8 @@ internal class CastRecoveryRuntime(
         reason: IdleReason,
         incompatible: Boolean,
         selfInitiated: Boolean,
-    ): CastRecoveryDecision = episode.decisionFor(reason, incompatible, selfInitiated)
+        originRejected: Boolean = false,
+    ): CastRecoveryDecision = episode.decisionFor(reason, incompatible, selfInitiated, originRejected)
 
     fun schedule(channel: CastChannel, decision: CastRecoveryDecision.Reload) {
         cancel()

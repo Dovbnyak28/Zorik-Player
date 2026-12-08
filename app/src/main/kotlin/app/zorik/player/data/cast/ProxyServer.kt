@@ -33,6 +33,8 @@ class ProxyServer(
     now: () -> Long = System::currentTimeMillis,
     /** Observational only: consumers must recheck ownership after dispatching to another thread. */
     onSourceObserved: (ProxySourceObservation) -> Unit = {},
+    /** The origin answered a channel's own URL with an HTTP error; same recheck rule as above. */
+    onOriginRejected: (ProxyOriginRejection) -> Unit = {},
     localVideoSource: LocalVideoSource? = null,
     /** Fired once per top-level (channel) resource, the first time this server decides whether it
      * takes the raw-TS remux path or an ordinary rewritten-HLS passthrough - see
@@ -60,6 +62,7 @@ class ProxyServer(
         localUrl = ::buildLocalUrl,
         remuxSegmentUrl = ::buildRemuxSegmentUrl,
         onSourceObserved = onSourceObserved,
+        onOriginRejected = onOriginRejected,
         onRouteAttempted = onRouteAttempted,
     )
 
@@ -258,8 +261,8 @@ class ProxyServer(
         }
     }
 
-    fun isSourceObservationCurrent(observation: ProxySourceObservation): Boolean =
-        resourceRegistry.isCurrentChannel(observation.resourceId, observation.lease)
+    fun isReportCurrent(report: ProxyChannelReport): Boolean =
+        resourceRegistry.isCurrentChannel(report.resourceId, report.lease)
 
     /** For tests: rewrites and serves [response] as a playlist found under [parent]. */
     internal fun servePlaylist(response: Response, method: String, output: OutputStream, parent: ResourceEntry) =
