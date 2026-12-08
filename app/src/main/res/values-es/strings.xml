@@ -91,7 +91,7 @@
     <string name="channels_search_hint">Buscar canales</string>
     <string name="channels_clear_search">Borrar búsqueda de canales</string>
     <string name="channels_groups_title">Grupos de canales</string>
-    <string name="channels_no_search_results">Ningún canal coincide con "%1$s"</string>
+    <string name="channels_no_search_results">Ningún canal coincide con «%1$s»</string>
     <string name="channels_search_all_hint">Buscar en todos los canales</string>
     <string name="channels_search_too_broad">Demasiadas coincidencias — afina tu búsqueda. Mostrando las primeras %1$d.</string>
     <string name="channels_group_pin">Fijar grupo</string>
@@ -103,7 +103,7 @@
     <string name="channels_more_actions">Más acciones del canal</string>
     <string name="channels_channel_lock">Bloquear canal</string>
     <string name="channels_channel_unlock">Desbloquear canal</string>
-    <string name="channels_channel_locked">Bloqueado - toca para introducir el PIN</string>
+    <string name="channels_channel_locked">Bloqueado — toca para introducir el PIN</string>
     <string name="settings_hidden_groups">Grupos ocultos (%1$d)</string>
     <string name="settings_hidden_groups_restore">Restaurar</string>
     <plurals name="channel_groups_count">

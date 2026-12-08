@@ -26,7 +26,7 @@
 
     <!-- Home screen -->
     <string name="home_empty_message">No playlist added yet</string>
-    <string name="home_empty_subtitle">Channels aren\'t included. Add an M3U/M3U8 link, playlist file, or Xtream login from your TV provider.</string>
+    <string name="home_empty_subtitle">Channels aren’t included. Add an M3U/M3U8 link, playlist file, or Xtream login from your TV provider.</string>
     <string name="home_active_playlist_label">Active playlist</string>
     <string name="playlist_unnamed">Playlist from a file</string>
     <string name="home_restored_from_cache">Restored from cache</string>
@@ -64,10 +64,10 @@
     <string name="add_playlist_helper">M3U, M3U8, and TXT playlists are supported. The URL must start with http:// or https://.</string>
     <string name="add_playlist_status_label">Status</string>
     <string name="add_playlist_status_loading">Loading…</string>
-    <string name="add_playlist_status_no_channels">Loaded, but no channels were found - check the link</string>
+    <string name="add_playlist_status_no_channels">Loaded, but no channels were found — check the link</string>
     <string name="add_playlist_save_button">Download and save</string>
     <string name="add_playlist_file_button">Load from file</string>
-    <string name="add_playlist_source_title">Channels aren\'t included</string>
+    <string name="add_playlist_source_title">Channels aren’t included</string>
     <string name="add_playlist_tip">Get an M3U/M3U8 link, playlist file, or Xtream login from your TV provider. Zorik is a player, not a TV service.</string>
     <string name="add_playlist_type_url">Link</string>
     <string name="add_playlist_type_file">File</string>
@@ -86,13 +86,13 @@
 
     <!-- Channels screen -->
     <string name="channels_empty_message">No channels yet</string>
-    <string name="channels_empty_subtitle">Add a playlist from your TV provider. Zorik doesn\'t include channels.</string>
+    <string name="channels_empty_subtitle">Add a playlist from your TV provider. Zorik doesn’t include channels.</string>
     <string name="channels_error_subtitle">Check the source and connection, then try again</string>
     <string name="common_retry">Try again</string>
     <string name="channels_search_hint">Search channels</string>
     <string name="channels_clear_search">Clear channel search</string>
     <string name="channels_groups_title">Channel groups</string>
-    <string name="channels_no_search_results">No channels match "%1$s"</string>
+    <string name="channels_no_search_results">No channels match “%1$s”</string>
     <string name="channels_search_all_hint">Search all channels</string>
     <string name="channels_search_too_broad">Too many matches — refine your search. Showing the first %1$d.</string>
     <string name="channels_group_pin">Pin group</string>
@@ -104,7 +104,7 @@
     <string name="channels_more_actions">More channel actions</string>
     <string name="channels_channel_lock">Lock channel</string>
     <string name="channels_channel_unlock">Unlock channel</string>
-    <string name="channels_channel_locked">Locked - tap to enter PIN</string>
+    <string name="channels_channel_locked">Locked — tap to enter PIN</string>
     <string name="settings_hidden_groups">Hidden groups (%1$d)</string>
     <string name="settings_hidden_groups_restore">Restore</string>
     <plurals name="channel_groups_count">
@@ -204,14 +204,14 @@
     <string name="parental_control_change_pin">Change PIN</string>
     <string name="parental_control_reset">Reset parental control</string>
     <string name="parental_control_reset_confirm_title">Reset parental control?</string>
-    <string name="parental_control_reset_confirm_message">This removes the PIN and unlocks every locked channel. This can\'t be undone.</string>
+    <string name="parental_control_reset_confirm_message">This removes the PIN and unlocks every locked channel. This can’t be undone.</string>
     <string name="parental_control_unlock_action">Unlock</string>
     <string name="parental_control_enter_pin">Enter PIN</string>
     <string name="parental_control_pin_incorrect">Incorrect PIN</string>
     <string name="parental_control_set_pin_title">Set a 4-digit PIN</string>
     <string name="parental_control_new_pin">New PIN</string>
     <string name="parental_control_confirm_pin">Confirm PIN</string>
-    <string name="parental_control_pin_mismatch">PINs don\'t match</string>
+    <string name="parental_control_pin_mismatch">PINs don’t match</string>
     <string name="settings_section_playback">Playback</string>
     <string name="settings_section_cache">Cache</string>
     <string name="settings_section_data">Data</string>
@@ -260,27 +260,27 @@
     <string name="help_q1_title">How do I add channels?</string>
     <string name="help_q1_body">Open the Channels tab and paste a playlist URL (m3u/m3u8), or pick a file from your device. The app remembers your last playlist and reloads it automatically next time.</string>
     <string name="help_q2_title">What is the TV guide (EPG)?</string>
-    <string name="help_q2_body">It shows what\'s currently playing and what\'s next for each channel. Pick a source in Settings; the guide downloads in the background and matches channels automatically by tvg-id or name.</string>
+    <string name="help_q2_body">It shows what’s currently playing and what’s next for each channel. Pick a source in Settings; the guide downloads in the background and matches channels automatically by tvg-id or name.</string>
     <string name="help_q3_title">How does casting work?</string>
-    <string name="help_q3_body">Tap the Cast button and choose a Chromecast or Google TV device. The app tries to play the stream directly on the receiver first; if the receiver can\'t handle it, the app automatically falls back to a local relay running on your phone.</string>
+    <string name="help_q3_body">Tap the Cast button and choose a Chromecast or Google TV device. The app tries to play the stream directly on the receiver first; if the receiver can’t handle it, the app automatically falls back to a local relay running on your phone.</string>
     <string name="help_q4_title">What are channel groups?</string>
     <string name="help_q4_body">The Channels tab groups your playlist into categories with a channel count for each. Tap a group to see and search its channels; the layout button switches between list and grid views.</string>
     <string name="help_q5_title">How do favorites work?</string>
-    <string name="help_q5_body">Press and hold a channel and choose «Add to favorites», or use the star in the player and in list view. The sort button on the Favorites tab orders them by playlist position, alphabetically, or by when you added them.</string>
+    <string name="help_q5_body">Press and hold a channel and choose “Add to favorites”, or use the star in the player and in list view. The sort button on the Favorites tab orders them by playlist position, alphabetically, or by when you added them.</string>
     <string name="help_q6_title">What do the channel logo settings do?</string>
     <string name="help_q6_body">Choose whether channel logos are downloaded and shown, shown only from cache, or replaced with placeholders. With Premium, add your own logo pack link in Settings; file names must match channel tvg-id values. No built-in packs or playlist/EPG logo fallbacks are used.</string>
     <string name="help_q7_title">What is the sleep timer?</string>
-    <string name="help_q7_body">Tap the timer icon in the player to pause playback automatically after 15, 30, 45, or 60 minutes. It keeps counting down even if you switch channels, like a physical TV\'s sleep timer.</string>
+    <string name="help_q7_body">Tap the timer icon in the player to pause playback automatically after 15, 30, 45, or 60 minutes. It keeps counting down even if you switch channels, like a physical TV’s sleep timer.</string>
     <string name="help_q8_title">Where is my data stored?</string>
-    <string name="help_q8_body">Everything - your playlist, TV guide, favorites, and downloaded icons - stays in the app\'s private storage on your device. See the Terms of Use and Privacy Policy for details.</string>
+    <string name="help_q8_body">Everything — your playlist, TV guide, favorites, and downloaded icons — stays in the app’s private storage on your device. See the Terms of Use and Privacy Policy for details.</string>
     <string name="help_dlna_title">How do I cast to a TV without Chromecast?</string>
-    <string name="help_dlna_body">Use the “Other TVs” button (a TV icon on narrow screens) next to the Cast button in the player. It looks for TVs that speak DLNA - most Samsung, LG, Sony and Philips sets, plus many media players. Pick your TV from the list and the channel starts there. If the list stays empty: check the TV is on and joined to the same Wi-Fi as the phone (a TV on a cable and a phone on Wi-Fi are fine as long as it is the same router), and note that some sets made after about 2019 ship with DLNA switched off and cannot be reached this way at all.</string>
-    <string name="help_playlist_errors_title">My playlist will not load - what do the messages mean?</string>
-    <string name="help_playlist_errors_body">«Network error, please try again» - the phone never reached the server: no internet, a mistyped address, or the provider is down. «Server error (code …)» - the server answered and refused: 401 or 403 almost always means the subscription or the link has expired, 404 means the address no longer exists. «Playlist is larger than the 8 MB limit» - the list is too big to load; ask your provider for a shorter one, or add the same service by Xtream login instead. «Could not read the file» - a file you picked was moved or deleted, or the app may no longer read it: pick it again. Check that the link begins with http:// or https:// and points at an M3U, M3U8 or TXT file - a page you can open in a browser is not necessarily a playlist.</string>
+    <string name="help_dlna_body">Use the “Other TVs” button (a TV icon on narrow screens) next to the Cast button in the player. It looks for TVs that speak DLNA — most Samsung, LG, Sony and Philips sets, plus many media players. Pick your TV from the list and the channel starts there. If the list stays empty: check the TV is on and joined to the same Wi-Fi as the phone (a TV on a cable and a phone on Wi-Fi are fine as long as it is the same router), and note that some sets made after about 2019 ship with DLNA switched off and cannot be reached this way at all.</string>
+    <string name="help_playlist_errors_title">My playlist will not load — what do the messages mean?</string>
+    <string name="help_playlist_errors_body">“Network error, please try again” — the phone never reached the server: no internet, a mistyped address, or the provider is down. “Server error (code …)” — the server answered and refused: 401 or 403 almost always means the subscription or the link has expired, 404 means the address no longer exists. “Playlist is larger than the 8 MB limit” — the list is too big to load; ask your provider for a shorter one, or add the same service by Xtream login instead. “Could not read the file” — a file you picked was moved or deleted, or the app may no longer read it: pick it again. Check that the link begins with http:// or https:// and points at an M3U, M3U8 or TXT file — a page you can open in a browser is not necessarily a playlist.</string>
     <string name="help_channel_unavailable_title">A channel says it is not available</string>
-    <string name="help_channel_unavailable_body">«This channel isn\'t available right now» means the playlist loaded but that particular stream did not answer. In a large playlist this is normal for a share of the channels: links go dead, providers move them, and many subscriptions allow only one device or one country at a time. Try a few other channels in the same group - if they all fail, the problem is the playlist or the subscription rather than the app. Reloading the playlist in Settings fetches fresh links.</string>
+    <string name="help_channel_unavailable_body">“This channel isn’t available right now” means the playlist loaded but that particular stream did not answer. In a large playlist this is normal for a share of the channels: links go dead, providers move them, and many subscriptions allow only one device or one country at a time. Try a few other channels in the same group — if they all fail, the problem is the playlist or the subscription rather than the app. Reloading the playlist in Settings fetches fresh links.</string>
     <string name="help_cast_errors_title">A channel plays on the phone but not on the TV</string>
-    <string name="help_cast_errors_body">The phone and the receiver do not decode the same formats. «… video isn\'t supported» or «… audio isn\'t supported» names the format your device refused - AC-3 audio and MPEG-2 or HEVC video are the usual ones. The app cannot convert them: it relays the stream, it does not re-encode it. Look for the same channel in another quality, which often carries different audio. «Couldn\'t cast this channel» with no format named means the receiver rejected the stream for some other reason. «Backup streaming isn\'t available on this network» means the Wi-Fi gave your phone no IPv4 address, so the relay cannot run. In every one of these cases the channel keeps playing on the phone.</string>
+    <string name="help_cast_errors_body">The phone and the receiver do not decode the same formats. “… video isn’t supported” or “… audio isn’t supported” names the format your device refused — AC-3 audio and MPEG-2 or HEVC video are the usual ones. The app cannot convert them: it relays the stream, it does not re-encode it. Look for the same channel in another quality, which often carries different audio. “Couldn’t cast this channel” with no format named means the receiver rejected the stream for some other reason. “Backup streaming isn’t available on this network” means the Wi-Fi gave your phone no IPv4 address, so the relay cannot run. In every one of these cases the channel keeps playing on the phone.</string>
     <string name="help_send_diagnostics_button">Send diagnostics</string>
     <string name="diagnostics_preview_title">Diagnostics report</string>
     <string name="diagnostics_preview_body_hint">This report contains technical device data and a recent activity log. Playlist URLs, login credentials, and access tokens are redacted, but the report may still include provider host names, local network addresses, channel names, and device details. Read it below; Android will open a mail/share chooser, pre-addressed where supported, and nothing is sent until you choose an app and press send there.</string>
@@ -291,9 +291,9 @@
     <!-- Terms of Use screen -->
     <string name="terms_title">Terms of Use</string>
     <string name="privacy_policy_title">Privacy Policy</string>
-    <string name="terms_intro">By installing or using Zorik Player (\"the app\"), you agree to these Terms of Use. If you do not agree, do not use the app.</string>
+    <string name="terms_intro">By installing or using Zorik Player (“the app”), you agree to these Terms of Use. If you do not agree, do not use the app.</string>
     <string name="terms_s1_title">1. What this app is</string>
-    <string name="terms_s1_body">Zorik Player is a general-purpose player for M3U/M3U8 playlists that you provide, and a Google Cast sender. It does not host, provide, sell, curate, or verify any channel, movie, or media content of its own - every stream comes from a link or file you supply yourself.</string>
+    <string name="terms_s1_body">Zorik Player is a general-purpose player for M3U/M3U8 playlists that you provide, and a Google Cast sender. It does not host, provide, sell, curate, or verify any channel, movie, or media content of its own — every stream comes from a link or file you supply yourself.</string>
     <string name="terms_s2_title">2. You are responsible for your content</string>
     <string name="terms_s2_body">Only add content and sources you are authorised to use. Viewing, copying and casting may require different permissions under copyright law and your provider’s contract. The app does not grant rights to TV channels, logos or programme-guide data and must not be used to bypass access restrictions. Your responsibilities do not remove the developer’s obligations for the app’s software, security or mandatory consumer rights.</string>
     <string name="terms_s3_title">3. Compatibility and paid access</string>
@@ -301,7 +301,7 @@
     <string name="terms_s4_title">4. Limitation of liability</string>
     <string name="terms_s4_body">Third-party sources and devices operate independently of the developer. No clause excludes or limits liability, warranties, refunds or consumer rights that cannot lawfully be excluded in your jurisdiction. The app’s technical limitations and these terms do not override those mandatory rights.</string>
     <string name="terms_s5_title">5. Third-party services</string>
-    <string name="terms_s5_body">Casting relies on the Google Cast SDK and your chosen Cast device; playlist, TV-guide, and icon requests go directly to the sources you configure. Those third parties operate under their own terms, outside the developer\'s control. Google Cast, Chromecast and Google TV are trademarks of Google LLC; Samsung, LG, Sony, Philips, DLNA and other names are trademarks of their respective owners. They are mentioned only to describe compatibility; this app is not affiliated with or endorsed by them.</string>
+    <string name="terms_s5_body">Casting relies on the Google Cast SDK and your chosen Cast device; playlist, TV-guide, and icon requests go directly to the sources you configure. Those third parties operate under their own terms, outside the developer’s control. Google Cast, Chromecast and Google TV are trademarks of Google LLC; Samsung, LG, Sony, Philips, DLNA and other names are trademarks of their respective owners. They are mentioned only to describe compatibility; this app is not affiliated with or endorsed by them.</string>
     <string name="terms_s6_title">6. Intellectual property</string>
     <string name="terms_s6_body">The developer’s original contributions and branding remain subject to the developer’s rights. Third-party code, fonts and other materials belong to their respective rights holders and keep their own licences; those licences prevail for the parts they cover. Nothing here restricts modification, recombination or reverse engineering permitted or required by an applicable open-source licence. Media and channel marks belong to their owners. The app grants no right to redistribute that content.</string>
     <string name="terms_s7_title">7. Changes and termination</string>
@@ -329,7 +329,7 @@
     <string name="player_audio_track">Audio</string>
     <string name="player_subtitle_track">Subtitles</string>
     <string name="player_subtitle_off">Off</string>
-    <string name="player_fatal_error">This channel isn\'t available right now</string>
+    <string name="player_fatal_error">This channel isn’t available right now</string>
     <string name="player_retry">Retry this channel</string>
     <string name="player_auto_skip_progress">Channel unavailable — trying the next one (%1$d/%2$d)</string>
     <string name="audio_layout_mono">Mono</string>
@@ -363,12 +363,12 @@
     <string name="player_tv_guide">TV guide</string>
     <string name="player_previous_channel">Last channel</string>
     <string name="epg_guide_no_data">No TV guide for this channel</string>
-    <string name="cast_incompatible_video_message">This channel uses %1$s video - Chromecast doesn\'t support this format. Local playback continues.</string>
-    <string name="cast_receiver_load_failed_message">Couldn\'t cast this channel to your Chromecast. Local playback continues.</string>
-    <string name="cast_likely_incompatible_video_message">Couldn\'t play this on Chromecast. Likely cause: %1$s video isn\'t supported by your device. Local playback continues.</string>
-    <string name="cast_likely_incompatible_audio_message">Couldn\'t play this on Chromecast. Likely cause: %1$s audio isn\'t supported by your device. Local playback continues.</string>
+    <string name="cast_incompatible_video_message">This channel uses %1$s video — Chromecast doesn’t support this format. Local playback continues.</string>
+    <string name="cast_receiver_load_failed_message">Couldn’t cast this channel to your Chromecast. Local playback continues.</string>
+    <string name="cast_likely_incompatible_video_message">Couldn’t play this on Chromecast. Likely cause: %1$s video isn’t supported by your device. Local playback continues.</string>
+    <string name="cast_likely_incompatible_audio_message">Couldn’t play this on Chromecast. Likely cause: %1$s audio isn’t supported by your device. Local playback continues.</string>
     <string name="cast_recovering_message">Recovering the stream…</string>
-    <string name="cast_proxy_ipv4_unavailable_message">Backup streaming isn\'t available on this network (an IPv4 address is required).</string>
+    <string name="cast_proxy_ipv4_unavailable_message">Backup streaming isn’t available on this network (an IPv4 address is required).</string>
     <string name="player_resize_fit">Fit</string>
     <string name="player_resize_fill">Fill</string>
     <string name="player_resize_zoom">Zoom</string>
@@ -414,7 +414,7 @@
     <string name="guided_tour_progress">%1$d / %2$d</string>
     <string name="guided_tour_finish">Start using the app</string>
     <string name="intro_playlist_title">Your TV, in your pocket</string>
-    <string name="intro_playlist_body">Add your provider\'s M3U playlist as a file or a link. Channels appear in groups, with logos and a TV guide.</string>
+    <string name="intro_playlist_body">Add your provider’s M3U playlist as a file or a link. Channels appear in groups, with logos and a TV guide.</string>
     <string name="intro_watch_title">Tap and watch</string>
     <string name="intro_watch_body">A channel starts right away. Swipe to switch, and keep the ones you love in Favorites.</string>
     <string name="intro_cast_title">On the big screen</string>
@@ -475,7 +475,7 @@
     <string name="premium_already_owned">You already own this. Tap “Restore purchases”.</string>
     <string name="premium_store_unreachable">Could not reach Google Play. Check your connection and try again.</string>
     <string name="premium_purchase_failed">Could not confirm the purchase. Restore purchases and check Google Play before trying to pay again.</string>
-    <string name="premium_purchase_pending">Payment pending. Premium unlocks as soon as Google Play confirms it - there is no need to pay again.</string>
+    <string name="premium_purchase_pending">Payment pending. Premium unlocks as soon as Google Play confirms it — there is no need to pay again.</string>
     <string name="premium_upgrade_lapsed">Previous Premium access has ended. Use Lite, restore a purchase or buy Premium once.</string>
     <string name="feature_dlna">Casting to a DLNA TV</string>
     <string name="feature_multi_playlist">More than one playlist</string>

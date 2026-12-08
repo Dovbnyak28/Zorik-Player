@@ -106,7 +106,7 @@
     <string name="channels_more_actions">Другие действия с каналом</string>
     <string name="channels_channel_lock">Заблокировать канал</string>
     <string name="channels_channel_unlock">Разблокировать канал</string>
-    <string name="channels_channel_locked">Заблокировано - нажмите, чтобы ввести PIN</string>
+    <string name="channels_channel_locked">Заблокировано — нажмите, чтобы ввести PIN</string>
     <string name="settings_hidden_groups">Скрытые группы (%1$d)</string>
     <string name="settings_hidden_groups_restore">Восстановить</string>
     <plurals name="channel_groups_count">
