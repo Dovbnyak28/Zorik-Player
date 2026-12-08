@@ -50,4 +50,34 @@ class CastRecoveryEpisodeTest {
             episode.decisionFor(IdleReason.ERROR, isConfirmedIncompatible = false, selfInitiated = false),
         )
     }
+
+    @Test
+    fun `a refunded attempt is offered again with the same backoff`() {
+        val episode = CastRecoveryEpisode()
+        val first = episode.decisionFor(IdleReason.ERROR, isConfirmedIncompatible = false, selfInitiated = false)
+        episode.scheduled(first as CastRecoveryDecision.Reload)
+
+        episode.refund(first)
+
+        assertEquals(
+            first,
+            episode.decisionFor(IdleReason.ERROR, isConfirmedIncompatible = false, selfInitiated = false),
+        )
+    }
+
+    @Test
+    fun `a refund never undoes a stable-playback reset`() {
+        val episode = CastRecoveryEpisode()
+        val first = episode.decisionFor(IdleReason.ERROR, isConfirmedIncompatible = false, selfInitiated = false)
+        episode.scheduled(first as CastRecoveryDecision.Reload)
+        episode.onStatus(ReceiverStatus.PLAYING, nowMillis = 0L)
+        episode.onStatus(ReceiverStatus.BUFFERING, nowMillis = CastRecoveryPolicy.STABLE_PLAYING_RESET_MILLIS)
+
+        episode.refund(first)
+
+        assertEquals(
+            CastRecoveryDecision.Reload(attempt = 1, backoffMillis = 2_000L),
+            episode.decisionFor(IdleReason.ERROR, isConfirmedIncompatible = false, selfInitiated = false),
+        )
+    }
 }

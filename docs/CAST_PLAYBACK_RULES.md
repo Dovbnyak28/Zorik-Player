@@ -215,9 +215,13 @@ setting `CastPlaybackState.isRecovering` so the UI shows "Recovering the streamâ
 `GiveUp` both fall through to the reducer's existing behavior unchanged. The attempt counter resets
 early - before evaluating a new failure - once the stream has held a stable, continuous `PLAYING`
 for `CastRecoveryPolicy.STABLE_PLAYING_RESET_MILLIS` (60s), so a channel that's been fine for hours
-doesn't inherit a nearly-exhausted budget from a brief flaky patch hours earlier. Every recovery
-decision logs one line: `cast status: state=IDLE idleReason=<...> mode=<...> playedMs=<...>
-action=<...>`.
+doesn't inherit a nearly-exhausted budget from a brief flaky patch hours earlier. Only reloads that
+run are spent (`CastRecoveryRuntime`): a receiver that resumes `PLAYING` during the backoff recovered
+on its own, so its pending reload is cancelled and its attempt refunded. Before that, a stream that
+stuttered but kept coming back reached `GiveUp` without a single reload having run. The budget
+still bounds a dead URL, which never plays; suspension and other cancellations keep the attempt.
+Every recovery decision logs one line: `cast status: state=IDLE idleReason=<...> mode=<...>
+playedMs=<...> action=<...>`.
 
 ## Incompatibility memory
 

@@ -35,7 +35,9 @@ object CastRecoveryPolicy {
      * reloading can never help (see [app.zorik.player.proxy.RawTsRemuxActivation]'s own doc), so
      * there is nothing to retry. Other failures get [MAX_TOTAL_ATTEMPTS] attempts per episode:
      * a permanently expired URL must not retain the proxy's foreground service and wake locks
-     * indefinitely. A fresh channel selection or a minute of healthy playback resets this budget.
+     * indefinitely. Only reloads that run count: one cancelled because the receiver resumed PLAYING
+     * on its own is refunded (see [CastRecoveryRuntime]), and a dead URL never plays. A fresh
+     * channel selection or a minute of healthy playback resets this budget.
      * [selfInitiated] mirrors the same flag [CastReceiverStatusReducer.reduce] uses - an IDLE this
      * app itself caused (by issuing a new load) is not a failure to recover from at all.
      * [isOriginRejected] mirrors [CastPlaybackState.originRejected]: the origin said the stream is
