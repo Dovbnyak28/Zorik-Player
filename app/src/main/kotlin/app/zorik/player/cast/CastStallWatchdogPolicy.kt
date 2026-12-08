@@ -32,7 +32,13 @@ sealed interface CastStallDecision {
  * status. A tick with *zero* bytes delivered is a real stall and still fires immediately, so a
  * genuinely dead load is caught exactly as fast as before.
  *
- * Deliberately mode-agnostic: on the direct path the proxy serves nothing, so
+ * Zero bytes is not silence while the proxy is still waiting on the origin for the receiver's
+ * request. Field logs of slow IPTV origins show 4.8-5.3s to the first playlist byte (once over 8s):
+ * firing at the first 4s tick reloaded a load that was about to answer, and every reload restarted
+ * the same wait. So an open upstream request buys up to [ORIGIN_WAIT_MAX_MILLIS] in total; a
+ * receiver that has asked for nothing at all still fires on the first tick.
+ *
+ * Deliberately mode-agnostic: on the direct path the proxy serves nothing and waits on nothing, so
  * [bytesDeliveredThisTick] is always 0 and this fires on the first tick - identical to the flat
  * timeout it replaces. No mode flag needed, and no way for the two paths to drift apart.
  */
@@ -46,10 +52,21 @@ object CastStallWatchdogPolicy {
      * that never starts) would otherwise be kept alive forever by its own fetching. */
     const val MAX_WAIT_MILLIS = 30_000L
 
-    fun decide(elapsedMillis: Long, bytesDeliveredThisTick: Long, isPlaying: Boolean): CastStallDecision = when {
+    /** How long the whole load may wait on an origin that has not sent a byte yet. Covers the
+     * slowest first byte seen in the field (just over 8s) rounded up to whole ticks, so an origin
+     * that never answers still costs only three ticks. */
+    const val ORIGIN_WAIT_MAX_MILLIS = 12_000L
+
+    fun decide(
+        elapsedMillis: Long,
+        bytesDeliveredThisTick: Long,
+        isPlaying: Boolean,
+        isWaitingOnOrigin: Boolean = false,
+    ): CastStallDecision = when {
         isPlaying -> CastStallDecision.Settled
         elapsedMillis >= MAX_WAIT_MILLIS -> CastStallDecision.Fire
         bytesDeliveredThisTick > 0 -> CastStallDecision.KeepWaiting
+        isWaitingOnOrigin && elapsedMillis < ORIGIN_WAIT_MAX_MILLIS -> CastStallDecision.KeepWaiting
         else -> CastStallDecision.Fire
     }
 }

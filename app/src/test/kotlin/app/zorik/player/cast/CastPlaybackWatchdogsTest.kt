@@ -82,6 +82,34 @@ class CastPlaybackWatchdogsTest {
                 CastWatchdogFailure.LoadStall(
                     elapsedMillis = STALL_TICK_MILLIS * 2,
                     bytesDeliveredThisTick = 0,
+                    waitingOnOrigin = false,
+                    receiverStatus = ReceiverStatus.BUFFERING,
+                    deliveryMode = CastDeliveryMode.Proxy,
+                ),
+            ),
+            fixture.failures,
+        )
+    }
+
+    @Test
+    fun `a proxy waiting on its origin is not a stall until the origin is done`() = runTest {
+        val fixture = fixture(backgroundScope)
+        fixture.state.status = ReceiverStatus.BUFFERING
+        fixture.state.waitingOnOrigin = true
+        fixture.controller.watchLoad(fixture.state.generation, fixture.state.streamUrl)
+        runCurrent()
+
+        advancePastStallTick()
+        assertTrue(fixture.failures.isEmpty())
+
+        fixture.state.waitingOnOrigin = false
+        advancePastStallTick()
+        assertEquals(
+            listOf(
+                CastWatchdogFailure.LoadStall(
+                    elapsedMillis = STALL_TICK_MILLIS * 2,
+                    bytesDeliveredThisTick = 0,
+                    waitingOnOrigin = false,
                     receiverStatus = ReceiverStatus.BUFFERING,
                     deliveryMode = CastDeliveryMode.Proxy,
                 ),
@@ -129,7 +157,7 @@ class CastPlaybackWatchdogsTest {
                 receiverStatus = { state.status },
                 deliveryMode = { CastDeliveryMode.Proxy },
                 everReachedPlaying = { state.everPlayed },
-                bytesServedToReceiver = { state.bytesServed },
+                deliveryProgress = { CastDeliveryProgress(state.bytesServed, state.waitingOnOrigin) },
             ),
             onFailure = failures::add,
             timing = CastWatchdogTiming(
@@ -162,6 +190,7 @@ class CastPlaybackWatchdogsTest {
         var status: ReceiverStatus = ReceiverStatus.IDLE,
         var everPlayed: Boolean = false,
         var bytesServed: Long = 0,
+        var waitingOnOrigin: Boolean = false,
     )
 
     private companion object {

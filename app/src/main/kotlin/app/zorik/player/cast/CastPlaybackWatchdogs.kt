@@ -21,10 +21,15 @@ internal sealed interface CastWatchdogFailure {
     data class LoadStall(
         val elapsedMillis: Long,
         val bytesDeliveredThisTick: Long,
+        val waitingOnOrigin: Boolean,
         val receiverStatus: ReceiverStatus,
         val deliveryMode: CastDeliveryMode,
     ) : CastWatchdogFailure
 }
+
+/** What the proxy has done for the receiver so far: bytes handed over, and whether a receiver
+ * request is still open against the origin (see [CastStallWatchdogPolicy]). */
+internal data class CastDeliveryProgress(val bytesServed: Long, val isWaitingOnOrigin: Boolean)
 
 internal class CastWatchdogInputs(
     val currentGeneration: () -> Long,
@@ -32,7 +37,7 @@ internal class CastWatchdogInputs(
     val receiverStatus: () -> ReceiverStatus,
     val deliveryMode: () -> CastDeliveryMode,
     val everReachedPlaying: () -> Boolean,
-    val bytesServedToReceiver: () -> Long,
+    val deliveryProgress: () -> CastDeliveryProgress,
 )
 
 /**
@@ -79,21 +84,22 @@ internal class CastPlaybackWatchdogs(
         stallWatchdogJob?.cancel()
         stallWatchdogJob = scope.launch {
             var elapsed = 0L
-            var previousBytes = inputs.bytesServedToReceiver()
+            var previousBytes = inputs.deliveryProgress().bytesServed
             while (true) {
                 delay(timing.stallTickMillis)
                 elapsed += timing.stallTickMillis
                 if (generation != inputs.currentGeneration()) return@launch
                 if (!StaleChannelGuard.isCurrent(streamUrl, inputs.activeStreamUrl())) return@launch
-                val bytes = inputs.bytesServedToReceiver()
-                val delivered = bytes - previousBytes
-                previousBytes = bytes
+                val progress = inputs.deliveryProgress()
+                val delivered = progress.bytesServed - previousBytes
+                previousBytes = progress.bytesServed
                 val status = inputs.receiverStatus()
                 when (
                     CastStallWatchdogPolicy.decide(
                         elapsedMillis = elapsed,
                         bytesDeliveredThisTick = delivered,
                         isPlaying = status == ReceiverStatus.PLAYING,
+                        isWaitingOnOrigin = progress.isWaitingOnOrigin,
                     )
                 ) {
                     CastStallDecision.Settled -> return@launch
@@ -104,6 +110,7 @@ internal class CastPlaybackWatchdogs(
                             CastWatchdogFailure.LoadStall(
                                 elapsedMillis = elapsed,
                                 bytesDeliveredThisTick = delivered,
+                                waitingOnOrigin = progress.isWaitingOnOrigin,
                                 receiverStatus = status,
                                 deliveryMode = inputs.deliveryMode(),
                             ),

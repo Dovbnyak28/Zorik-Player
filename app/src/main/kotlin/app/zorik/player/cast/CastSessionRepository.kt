@@ -103,7 +103,7 @@ class CastSessionRepository private constructor(
             receiverStatus = { _state.value.receiverStatus },
             deliveryMode = { _state.value.deliveryMode },
             everReachedPlaying = { routeHistory.everReachedPlaying },
-            bytesServedToReceiver = proxy::bytesServedToReceiver,
+            deliveryProgress = { proxy.deliveryProgress() },
         ),
         onFailure = ::handleWatchdogFailure,
     )
@@ -221,6 +221,7 @@ class CastSessionRepository private constructor(
             is CastWatchdogFailure.LoadStall -> AppLog.w(TAG) {
                 "cast status: stall watchdog fired after ${failure.elapsedMillis}ms, " +
                     "${failure.bytesDeliveredThisTick}B served this tick, " +
+                    "waitingOnOrigin=${failure.waitingOnOrigin} " +
                     "receiverStatus=${failure.receiverStatus} mode=${failure.deliveryMode}"
             }
         }

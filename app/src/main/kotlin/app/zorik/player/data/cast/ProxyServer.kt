@@ -179,6 +179,10 @@ class ProxyServer(
      */
     fun bytesServedToReceiver(): Long = responseServing.bytesServedToReceiver()
 
+    /** Whether the proxy is still waiting on, or streaming from, an origin for some receiver
+     * request. Zero bytes to the receiver with this true is a slow origin, not a silent receiver. */
+    val hasUpstreamCallInFlight: Boolean get() = producers.hasUpstreamCallInFlight()
+
     /** @throws IllegalStateException if called while the server isn't running - a caller asking
      * for a URL into a stopped proxy is a bug upstream, not something to paper over with a
      * malformed "http://host:null/..." URL. */

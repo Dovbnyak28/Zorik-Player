@@ -85,6 +85,12 @@ and asks "is this load stuck?", answering it from **bytes delivered, not elapsed
 every 4s and fires only on a tick where the proxy served the receiver *nothing at all*, up to a 30s
 ceiling.
 
+A silent tick is still not a stall while the proxy's own request to the origin is open
+(`ProxyServer.hasUpstreamCallInFlight`). Slow IPTV origins measured 4.8-5.3s to the first playlist
+byte, once over 8s: firing at the first 4s tick reloaded a load that was about to answer, and every
+reload restarted the same wait. An open upstream request buys up to 12s in total (three ticks); a
+receiver that has asked the proxy for nothing still fires on the first tick.
+
 It used to be a flat 4s too, and that could not work. On the proxy path every byte goes
 origin → phone → receiver, and one segment of an HD channel measured 3.6-6.5MB taking ~2-3s to move;
 a receiver buffering two of them cannot report `PLAYING` inside 4s. A device capture of one channel
@@ -96,8 +102,9 @@ it just escalated through the `CastRecoveryPolicy` backoff to 30s. After the cha
 channel on the same receiver plays with zero firings.
 
 The policy is deliberately mode-agnostic rather than taking a "is this proxy mode?" flag: in direct
-mode the proxy serves nothing, so the byte delta is always zero and it fires on the first tick,
-exactly like the flat timeout it replaced. There is no way for the two paths to drift apart.
+mode the proxy serves and waits on nothing, so the byte delta is always zero and it fires on the
+first tick, exactly like the flat timeout it replaced. There is no way for the two paths to drift
+apart.
 
 ### Remembering that direct never works
 
