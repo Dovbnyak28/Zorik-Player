@@ -183,7 +183,7 @@ private class SyntheticVideoSource : LocalVideoSource {
             cancelled.incrementAndGet()
             release.countDown()
             cancellationFailure?.let { throw it }
-            if (throwOnCancel) throw IllegalStateException("Provider cancellation callback failed")
+            if (throwOnCancel) error("Provider cancellation callback failed")
         }
         entered.countDown()
         if (holdOpen) {

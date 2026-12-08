@@ -147,7 +147,7 @@ class ProxyRemuxRequestRaceTest {
         }
     }
 
-    private class ClosingBody(private val closed: CountDownLatch) : ResponseBody() {
+    private class ClosingBody(closed: CountDownLatch) : ResponseBody() {
         private val bytes = object : ForwardingSource(Buffer().write(RAW_TS)) {
             override fun close() {
                 super.close()

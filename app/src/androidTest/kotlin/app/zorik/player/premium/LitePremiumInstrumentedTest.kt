@@ -29,7 +29,8 @@ import org.junit.runner.RunWith
  * account, Activity or external stream is used. Run with the preserved-device test script. */
 @RunWith(AndroidJUnit4::class)
 class LitePremiumInstrumentedTest {
-    private val application = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application
+    private val application =
+        InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application
     private val preferences = AppPreferences(application)
     private val stores = mutableListOf<ViewModelStore>()
 
@@ -134,7 +135,10 @@ class LitePremiumInstrumentedTest {
             .getString("license_record", null)
         assertNotNull(record)
         val decoded = checkNotNull(LicenseRecordCodec.decode(checkNotNull(record)))
-        assertTrue("Licence must retain a valid MAC after migration/purchase", LicenseIntegrity.verify(decoded.first, decoded.second))
+        assertTrue(
+            "Licence must retain a valid MAC after migration/purchase",
+            LicenseIntegrity.verify(decoded.first, decoded.second),
+        )
     }
 
     private suspend fun <T> onMain(action: () -> T): T = withContext(Dispatchers.Main.immediate) { action() }

@@ -133,7 +133,7 @@ class PhoneRemoteReplyMonitoringTest {
         withTimeout(2_000) { client.awaitDisconnection() }
     }
 
-    private class Receiver(private val script: (DataInputStream, DataOutputStream, SecretKey) -> Unit) : AutoCloseable {
+    private class Receiver(script: (DataInputStream, DataOutputStream, SecretKey) -> Unit) : AutoCloseable {
         private val listener = ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))
         private val current = AtomicReference<Socket?>()
         private val failure = AtomicReference<Throwable?>()

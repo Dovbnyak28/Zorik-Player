@@ -342,9 +342,11 @@ class UiPolishInstrumentedTest {
     @Test fun settingsSearchShowsParentalDestinationOnce() {
         rule.onNodeWithContentDescription(label(R.string.common_back)).performClick()
         rule.onNodeWithContentDescription(label(R.string.nav_settings)).performClick()
-        rule.onNodeWithTag(UiTestTags.SETTINGS_SEARCH).performTextInput(label(R.string.settings_section_parental_control))
+        rule.onNodeWithTag(UiTestTags.SETTINGS_SEARCH)
+            .performTextInput(label(R.string.settings_section_parental_control))
         Espresso.closeSoftKeyboard()
-        val result = hasText(label(R.string.settings_section_parental_control)) and !hasTestTag(UiTestTags.SETTINGS_SEARCH)
+        val result = hasText(label(R.string.settings_section_parental_control)) and
+            !hasTestTag(UiTestTags.SETTINGS_SEARCH)
         rule.onAllNodes(result).assertCountEquals(1)
         screenshot("settings-parental-search")
         rule.onNode(result).performClick()

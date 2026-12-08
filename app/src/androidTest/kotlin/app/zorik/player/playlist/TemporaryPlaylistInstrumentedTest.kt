@@ -30,6 +30,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.Job
+import okhttp3.HttpUrl
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.junit.After
@@ -98,7 +99,8 @@ class TemporaryPlaylistInstrumentedTest {
         val saved = runBlocking { repository.loadSources() }
         assertTrue("Existing sources must remain saved", saved.map { it.id }.containsAll(existingIds))
         assertTrue("Temporary source must be persisted", saved.any { it.location == Uri.fromFile(fixture).toString() })
-        report("import channels=${channels.size} skipped=${parsed.skippedLineCount} millis=${SystemClock.elapsedRealtime() - started}")
+        report("import channels=${channels.size} skipped=${parsed.skippedLineCount} " +
+            "millis=${SystemClock.elapsedRealtime() - started}")
     }
 
     @After
@@ -119,7 +121,10 @@ class TemporaryPlaylistInstrumentedTest {
         assertTrue("Sample indices must exist", samples.isNotEmpty() && samples.all { it in channels.indices })
         val successful = samples.filter { probe(it) }
         report("sample-summary played=${successful.size} tested=${samples.size} total=${channels.size}")
-        assertTrue("No sampled channel rendered moving video; inspect sanitized TEMP_PLAYLIST results", successful.isNotEmpty())
+        assertTrue(
+            "No sampled channel rendered moving video; inspect sanitized TEMP_PLAYLIST results",
+            successful.isNotEmpty(),
+        )
         checkLifecycle(successful.first())
     }
 
@@ -131,43 +136,49 @@ class TemporaryPlaylistInstrumentedTest {
         val client = OkHttpClient.Builder().connectTimeout(5, TimeUnit.SECONDS)
             .readTimeout(5, TimeUnit.SECONDS).callTimeout(10, TimeUnit.SECONDS).build()
         try {
-            for (index in indices) {
-                val started = SystemClock.elapsedRealtime()
-                try {
-                    val request = Request.Builder().url(channels[index].streamUrl)
-                        .header("User-Agent", app.zorik.player.core.net.HttpDefaults.BROWSER_USER_AGENT).build()
-                    client.newCall(request).execute().use { response ->
-                        val body = response.peekBody(16_384).string()
-                        report("manifest index=$index http=${response.code} hls=${body.startsWith("#EXTM3U")} " +
-                            "master=${body.contains("#EXT-X-STREAM-INF")} " +
-                            "segments=${Regex("#EXTINF:").findAll(body).count()} " +
-                            "millis=${SystemClock.elapsedRealtime() - started}")
-                        val segment = body.lineSequence().map { it.trim() }
-                            .firstOrNull { it.isNotEmpty() && !it.startsWith('#') }
-                            ?.let { response.request.url.resolve(it) }
-                        if (!body.contains("#EXT-X-STREAM-INF") && segment != null) {
-                            val segmentRequest = Request.Builder().url(segment)
-                                .header("User-Agent", app.zorik.player.core.net.HttpDefaults.BROWSER_USER_AGENT)
-                                .header("Range", "bytes=0-16383").build()
-                            client.newCall(segmentRequest).execute().use { media ->
-                                val sample = media.peekBody(16_384).bytes()
-                                val tsSync = sample.size > 188 && sample[0] == 0x47.toByte() &&
-                                    sample[188] == 0x47.toByte()
-                                val programme = app.zorik.player.core.cast.TsProgramInfoParser.parse(sample)
-                                report("segment index=$index http=${media.code} bytes=${sample.size} tsSync=$tsSync " +
-                                    "encrypted=${body.contains("METHOD=AES")} video=${programme?.videoCodec} " +
-                                    "audio=${programme?.audioCodecs}")
-                            }
-                        }
-                    }
-                } catch (failure: java.io.IOException) {
-                    report("manifest index=$index failure=${failure.javaClass.simpleName} " +
-                        "millis=${SystemClock.elapsedRealtime() - started}")
-                }
-            }
+            indices.forEach { index -> inspectManifest(client, index) }
         } finally {
             client.connectionPool.evictAll()
             client.dispatcher.executorService.shutdown()
+        }
+    }
+
+    private fun inspectManifest(client: OkHttpClient, index: Int) {
+        val started = SystemClock.elapsedRealtime()
+        try {
+            val request = Request.Builder().url(channels[index].streamUrl)
+                .header("User-Agent", app.zorik.player.core.net.HttpDefaults.BROWSER_USER_AGENT).build()
+            client.newCall(request).execute().use { response ->
+                val body = response.peekBody(16_384).string()
+                report("manifest index=$index http=${response.code} hls=${body.startsWith("#EXTM3U")} " +
+                    "master=${body.contains("#EXT-X-STREAM-INF")} " +
+                    "segments=${Regex("#EXTINF:").findAll(body).count()} " +
+                    "millis=${SystemClock.elapsedRealtime() - started}")
+                val segment = body.lineSequence().map { it.trim() }
+                    .firstOrNull { it.isNotEmpty() && !it.startsWith('#') }
+                    ?.let { response.request.url.resolve(it) }
+                if (!body.contains("#EXT-X-STREAM-INF") && segment != null) {
+                    inspectSegment(client, index, segment, encrypted = body.contains("METHOD=AES"))
+                }
+            }
+        } catch (failure: java.io.IOException) {
+            report("manifest index=$index failure=${failure.javaClass.simpleName} " +
+                "millis=${SystemClock.elapsedRealtime() - started}")
+        }
+    }
+
+    private fun inspectSegment(client: OkHttpClient, index: Int, segment: HttpUrl, encrypted: Boolean) {
+        val segmentRequest = Request.Builder().url(segment)
+            .header("User-Agent", app.zorik.player.core.net.HttpDefaults.BROWSER_USER_AGENT)
+            .header("Range", "bytes=0-16383").build()
+        client.newCall(segmentRequest).execute().use { media ->
+            val sample = media.peekBody(16_384).bytes()
+            val tsSync = sample.size > 188 && sample[0] == 0x47.toByte() &&
+                sample[188] == 0x47.toByte()
+            val programme = app.zorik.player.core.cast.TsProgramInfoParser.parse(sample)
+            report("segment index=$index http=${media.code} bytes=${sample.size} tsSync=$tsSync " +
+                "encrypted=$encrypted video=${programme?.videoCodec} " +
+                "audio=${programme?.audioCodecs}")
         }
     }
 

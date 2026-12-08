@@ -59,7 +59,11 @@ class RemoteLifecycleInstrumentedTest {
         val received = Channel<RemoteCommand>(1)
         ServerSocket(0, 1, InetAddress.getByName("127.0.0.1")).use { stalled ->
             stalled.soTimeout = TIMEOUT_MILLIS.toInt()
-            TvRemoteServer("127.0.0.1", { _, command -> received.trySend(command).isSuccess }, { _, _ -> }).use { server ->
+            TvRemoteServer(
+                "127.0.0.1",
+                { _, command -> received.trySend(command).isSuccess },
+                { _, _ -> },
+            ).use { server ->
                 try {
                     onMain { phone.connect("127.0.0.1:${stalled.localPort}", "12345678") }
                     withContext(Dispatchers.IO) { stalled.accept() }.use { pending ->
@@ -89,7 +93,11 @@ class RemoteLifecycleInstrumentedTest {
             val failed = withTimeout(TIMEOUT_MILLIS) { phone.state.first { it.failed } }
             assertFalse(failed.connected)
             assertFalse(phone.send(RemoteCommand.NEXT))
-            TvRemoteServer("127.0.0.1", { _, command -> received.trySend(command).isSuccess }, { _, _ -> }).use { next ->
+            TvRemoteServer(
+                "127.0.0.1",
+                { _, command -> received.trySend(command).isSuccess },
+                { _, _ -> },
+            ).use { next ->
                 connect(phone, next)
                 onMain { assertTrue(phone.send(RemoteCommand.NEXT)) }
                 assertEquals(RemoteCommand.NEXT, withTimeout(TIMEOUT_MILLIS) { received.receive() })

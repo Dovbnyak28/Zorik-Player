@@ -4,6 +4,7 @@ import java.io.ByteArrayInputStream
 import java.util.concurrent.CancellationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -300,9 +301,9 @@ class XmlTvParserTest {
         )
         assertEquals(3, result.programmes.size)
         val first = result.programmes[0].channelId
-        assertTrue(result.programmes.all { it.channelId === first })
+        result.programmes.forEach { assertSame(first, it.channelId) }
         // The <channel> element's own id comes from the same pool.
-        assertTrue(result.channels[0].id === first)
+        assertSame(first, result.channels[0].id)
     }
 
     @Test

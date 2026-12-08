@@ -57,8 +57,9 @@ val isBundleBuild: Boolean = gradle.startParameter.taskNames.any { it.contains("
 detekt {
     // Default rule set plus a handful of Compose-awareness overrides (see the config file) - not
     // a hand-tuned ruleset. The baseline is empty and stays so (scripts/check-detekt-baseline.sh):
-    // a finding is fixed or suppressed with a reason at the site. CI runs both the plain `detekt`
-    // task and the type-resolved `detektDebug`, which detekt 2 needs for part of its rules.
+    // a finding is fixed or suppressed with a reason at the site. CI runs the plain `detekt` task
+    // and the type-resolved ones, which detekt 2 needs for part of its rules: `detektDebug` for
+    // production code, `detektDebugUnitTest` and `detektDebugAndroidTest` for every test source set.
     buildUponDefaultConfig = true
     config.setFrom("$rootDir/config/detekt/detekt.yml")
     baseline = file("$rootDir/config/detekt/baseline.xml")

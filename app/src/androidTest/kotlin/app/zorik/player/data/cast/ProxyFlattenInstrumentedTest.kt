@@ -195,7 +195,10 @@ class ProxyFlattenInstrumentedTest {
 
         client.newCall(request).execute().use { response ->
             val body = response.body.string()
-            assertTrue("expected the manifest as a fallback, got:\n${body.take(BODY_PREVIEW)}", body.contains("#EXTM3U"))
+            assertTrue(
+                "expected the manifest as a fallback, got:\n${body.take(BODY_PREVIEW)}",
+                body.contains("#EXTM3U"),
+            )
         }
     }
 

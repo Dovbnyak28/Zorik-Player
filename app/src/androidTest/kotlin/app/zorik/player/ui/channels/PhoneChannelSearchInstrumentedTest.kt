@@ -85,7 +85,10 @@ class PhoneChannelSearchInstrumentedTest {
         rule.setContent {
             ZorikTheme(AppTheme.CINEMA) {
                 SingleGroupChannelList(
-                    GroupedChannels(ChannelGroup.Custom("Group"), listOf(M3uChannel("Alpha", "https://unused.example.test"))),
+                    GroupedChannels(
+                        ChannelGroup.Custom("Group"),
+                        listOf(M3uChannel("Alpha", "https://unused.example.test")),
+                    ),
                     EpgUiState(), 0, { null }, ListDensity.MINIMAL, ChannelLayout.LIST, {}, { false }, {},
                     { false }, {}, {}, {},
                 )

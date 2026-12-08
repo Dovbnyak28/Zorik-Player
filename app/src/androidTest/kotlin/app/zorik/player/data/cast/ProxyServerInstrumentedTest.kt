@@ -186,7 +186,8 @@ class ProxyServerInstrumentedTest {
             assertEquals(HTTP_NO_CONTENT, response.code)
             assertEquals("*", response.header("Access-Control-Allow-Origin"))
             assertTrue(
-                "the preflight must echo the header it was asked about, got: ${response.header("Access-Control-Allow-Headers")}",
+                "the preflight must echo the header it was asked about, got: " +
+                    response.header("Access-Control-Allow-Headers"),
                 response.header("Access-Control-Allow-Headers").orEmpty().contains("Range"),
             )
         }
@@ -263,7 +264,10 @@ class ProxyServerInstrumentedTest {
 
         client.newCall(Request.Builder().url(url).build()).execute().use { response ->
             assertEquals("video/mp2t", response.header("Content-Type"))
-            assertFalse("a manifest is the one thing this renderer cannot read", response.body.string().contains("#EXTM3U"))
+            assertFalse(
+                "a manifest is the one thing this renderer cannot read",
+                response.body.string().contains("#EXTM3U"),
+            )
         }
         assertEquals("the pointed-at stream was never fetched", 1, origin.hitsFor("/live.ts"))
     }
@@ -300,11 +304,11 @@ class ProxyServerInstrumentedTest {
         val url = server.buildLocalUrl(server.registerPlaylist(origin.urlFor("/media.m3u8")))
 
         repeat(MANIFEST_POLLS) {
-            val manifest = client.newCall(Request.Builder().url(url).build()).execute().use {
-                assertEquals("manifest request", HTTP_OK, it.code)
-                it.body.string()
+            val manifest = client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+                assertEquals("manifest request", HTTP_OK, response.code)
+                response.body.string()
             }
-            val segmentUrl = manifest.lines().first { it.startsWith("http://") && !it.startsWith("#") }
+            val segmentUrl = manifest.lines().first { line -> line.startsWith("http://") && !line.startsWith("#") }
             assertTrue("segment must use the proxy", segmentUrl.contains("/hls/$SESSION/"))
             client.newCall(Request.Builder().url(segmentUrl).build()).execute().use { response ->
                 assertEquals(HTTP_OK, response.code)

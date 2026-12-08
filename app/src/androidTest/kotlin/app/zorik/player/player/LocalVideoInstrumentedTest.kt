@@ -173,7 +173,8 @@ class LocalVideoInstrumentedTest {
     private fun startVideo(): PlayerViewModel {
         var model: PlayerViewModel? = null
         rule.runOnUiThread {
-            model = ViewModelProvider(store, ViewModelProvider.AndroidViewModelFactory(app))[PlayerViewModel::class.java]
+            val factory = ViewModelProvider.AndroidViewModelFactory(app)
+            model = ViewModelProvider(store, factory)[PlayerViewModel::class.java]
         }
         val playerModel = checkNotNull(model)
         rule.setContent {
@@ -264,7 +265,8 @@ class LocalVideoInstrumentedTest {
     @Test fun theFileInterfaceSeeksWithoutResumingPauseOrOfferingChannelMenus() {
         var model: PlayerViewModel? = null
         rule.runOnUiThread {
-            model = ViewModelProvider(store, ViewModelProvider.AndroidViewModelFactory(app))[PlayerViewModel::class.java]
+            val factory = ViewModelProvider.AndroidViewModelFactory(app)
+            model = ViewModelProvider(store, factory)[PlayerViewModel::class.java]
         }
         val vm = checkNotNull(model)
         val transient = PlayerScreenTransientState(null, null)
@@ -343,7 +345,8 @@ class LocalVideoInstrumentedTest {
 
     private fun findPlayerView(view: android.view.View): PlayerView? = when (view) {
         is PlayerView -> view
-        is android.view.ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { findPlayerView(view.getChildAt(it)) }
+        is android.view.ViewGroup ->
+            (0 until view.childCount).firstNotNullOfOrNull { findPlayerView(view.getChildAt(it)) }
         else -> null
     }
 }

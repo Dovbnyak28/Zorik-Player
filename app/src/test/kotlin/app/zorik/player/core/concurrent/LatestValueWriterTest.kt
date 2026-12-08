@@ -78,7 +78,7 @@ class LatestValueWriterTest {
             scope = this,
             write = { value ->
                 attempted += value
-                if (value == 1) throw IllegalStateException("disk provider failed")
+                if (value == 1) error("disk provider failed")
                 persisted += value
             },
             onWriteFailure = failures::add,

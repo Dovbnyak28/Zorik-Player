@@ -50,7 +50,10 @@ class TvPlaybackAcceptanceInstrumentedTest {
         rule.awaitComposeHierarchy(60_000)
         rule.onNodeWithTag("tv_search").assertIsDisplayed()
         assertTrue("Do not replace existing TV sources", appViewModelOf(rule.activity).playlistSources.value.isEmpty())
-        assertFalse("Do not replace an existing TV playlist", appViewModelOf(rule.activity).playlistState.value.hasChannels)
+        assertFalse(
+            "Do not replace an existing TV playlist",
+            appViewModelOf(rule.activity).playlistState.value.hasChannels,
+        )
         val preferences = AppPreferences(context)
         val previousLastWatched = preferences.lastWatchedChannelKey
         val fixture = File.createTempFile("zorik-tv-acceptance-", ".m3u8", context.cacheDir)
@@ -174,7 +177,11 @@ class TvPlaybackAcceptanceInstrumentedTest {
         rule.onNodeWithTag("tv_search").assertIsDisplayed()
         onPlayer {
             assertFalse("Closing TV player must stop audio/video", it.player.isPlaying)
-            assertEquals("Closing TV player must clear its decoder workload", Player.STATE_IDLE, it.player.playbackState)
+            assertEquals(
+                "Closing TV player must clear its decoder workload",
+                Player.STATE_IDLE,
+                it.player.playbackState,
+            )
             assertEquals("Closing TV player must clear the stream", 0, it.player.mediaItemCount)
         }
         report("back-exit=PASS media-items=0 idle=PASS")

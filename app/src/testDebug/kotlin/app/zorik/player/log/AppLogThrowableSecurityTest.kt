@@ -35,7 +35,7 @@ class AppLogThrowableSecurityTest {
         AppLog.e("AppLogSecurityTest", failure) { "stream failure" }
 
         val item = ShadowLog.getLogsForTag("AppLogSecurityTest").single()
-        val output = item.msg + "\n" + (item.throwable?.stackTraceToString() ?: "")
+        val output = item.msg + "\n" + item.throwable?.stackTraceToString().orEmpty()
         listOf(password, token, suppressedSecret).forEach { secret ->
             assertFalse("exception data leaked to debug logcat", output.contains(secret))
             assertFalse("exception data leaked to diagnostics buffer", LogBuffer.snapshot().any {
@@ -69,7 +69,7 @@ class AppLogThrowableSecurityTest {
         }
         AppLog.e("AppLogFrameTest", failure) { "stream failure" }
         val item = ShadowLog.getLogsForTag("AppLogFrameTest").single()
-        val output = item.msg + "\n" + (item.throwable?.stackTraceToString() ?: "")
+        val output = item.msg + "\n" + item.throwable?.stackTraceToString().orEmpty()
         assertFalse(output.contains(secret))
         assertTrue(output.contains("Fixture.readStream"))
     }

@@ -45,27 +45,34 @@ class FakeOriginServer private constructor(
 
     private fun start() {
         executor.execute {
-            while (running) {
-                val socket = try {
-                    serverSocket.accept()
-                } catch (_: Exception) {
-                    break
-                }
-                activeSockets += socket
-                if (!running) {
-                    closeClient(socket)
-                    break
-                }
-                beforeDispatch()
-                try {
-                    executor.execute { handle(socket) }
-                } catch (_: RejectedExecutionException) {
-                    // shutdown() can win after accept(), including after the running check.
-                    // Queued work no longer owns this socket, so release it on the accept thread.
-                    closeClient(socket)
-                    break
-                }
+            while (running && acceptAndDispatch()) {
+                // Each pass hands one connection to a worker.
             }
+        }
+    }
+
+    /** Accepts one connection and queues it; false once the server is shutting down. */
+    private fun acceptAndDispatch(): Boolean {
+        val socket = try {
+            serverSocket.accept()
+        } catch (_: Exception) {
+            null
+        } ?: return false
+        activeSockets += socket
+        val dispatched = running && dispatch(socket)
+        // A socket no worker took is released here, on the accept thread.
+        if (!dispatched) closeClient(socket)
+        return dispatched
+    }
+
+    private fun dispatch(socket: Socket): Boolean {
+        beforeDispatch()
+        return try {
+            executor.execute { handle(socket) }
+            true
+        } catch (_: RejectedExecutionException) {
+            // shutdown() can win after accept(), including after the running check.
+            false
         }
     }
 
@@ -75,9 +82,8 @@ class FakeOriginServer private constructor(
                 s.soTimeout = READ_TIMEOUT_MILLIS
                 val reader = BufferedReader(InputStreamReader(s.getInputStream(), StandardCharsets.UTF_8))
                 val requestLine = reader.readLine() ?: return
-                while (true) {
-                    val line = reader.readLine() ?: break
-                    if (line.isEmpty()) break
+                while (!reader.readLine().isNullOrEmpty()) {
+                    // Drain the request headers up to the blank line; only the request line matters.
                 }
                 val path = requestLine.split(" ").getOrNull(1) ?: "/"
                 if (path == PLAYLIST_PATH) playlistRequests.incrementAndGet()

@@ -67,7 +67,10 @@ class PlayerSurfaceInstrumentedTest {
         val surface = inflate(R.layout.player_view)
         val before = countViews(original)
         val after = countViews(surface)
-        assertTrue("Removing the duplicate panel should remove real Views, not only hide them", before - after >= MIN_REMOVED_VIEWS)
+        assertTrue(
+            "Removing the duplicate panel should remove real Views, not only hide them",
+            before - after >= MIN_REMOVED_VIEWS,
+        )
         instrumentation.sendStatus(0, android.os.Bundle().apply {
             putString("stream", "\nMedia3 hierarchy: default=$before, video-only=$after\n")
         })

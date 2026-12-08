@@ -219,7 +219,9 @@ class PlayerLifecycleInstrumentedTest {
     @Test
     fun onScreenBackCollapsesJustLikeSystemBack_andCloseReleasesPlayback() {
         var original: PlayerViewModel? = null
-        composeTestRule.activityRule.scenario.onActivity { original = ViewModelProvider(it)[PlayerViewModel::class.java] }
+        composeTestRule.activityRule.scenario.onActivity {
+            original = ViewModelProvider(it)[PlayerViewModel::class.java]
+        }
         backButton().performClick()
         composeTestRule.onNodeWithTag(UiTestTags.MINI_PLAYER_BAR).assertExists()
         composeTestRule.activityRule.scenario.onActivity {
@@ -292,7 +294,8 @@ class PlayerLifecycleInstrumentedTest {
         composeTestRule.waitUntil(8_000) {
             var expired = false
             composeTestRule.activityRule.scenario.onActivity { activity ->
-                expired = ViewModelProvider(activity)[PlayerViewModel::class.java].sleepTimer.remainingMillis.value == null
+                val timerModel = ViewModelProvider(activity)[PlayerViewModel::class.java]
+                expired = timerModel.sleepTimer.remainingMillis.value == null
             }
             expired
         }
@@ -401,9 +404,8 @@ class PlayerLifecycleInstrumentedTest {
         try {
             // A gray frame distinguishes actual decoded pixels from a black/cleared surface.
             SyntheticVideoEncoder.encode(clip, luma = 96)
-            val uri = androidx.core.content.FileProvider.getUriForFile(
-                context, "${context.packageName}.diagnostics", clip,
-            )
+            val authority = "${context.packageName}.diagnostics"
+            val uri = androidx.core.content.FileProvider.getUriForFile(context, authority, clip)
             val video = kotlinx.coroutines.runBlocking {
                 app.zorik.player.data.media.AndroidLocalVideoReader(context).read(uri.toString(), persist = false)
             }
@@ -429,54 +431,7 @@ class PlayerLifecycleInstrumentedTest {
                 original = nativePlayerViews(activity.window.decorView).single()
                 surfaceView = original.videoSurfaceView as SurfaceView
             }
-            repeat(3) { round ->
-                println("fullscreen-repro: round=$round entering")
-                composeTestRule.onNodeWithContentDescription(
-                    composeTestRule.activity.getString(R.string.player_fullscreen),
-                ).performClick()
-                composeTestRule.waitForIdle()
-                println("fullscreen-repro: round=$round entered")
-                composeTestRule.activityRule.scenario.onActivity { activity ->
-                    assertSame(original, nativePlayerViews(activity.window.decorView).single())
-                    assertSame(surfaceView, original.videoSurfaceView)
-                    assertSame(model.player, original.player)
-                }
-                try {
-                    composeTestRule.onNodeWithContentDescription(
-                        composeTestRule.activity.getString(R.string.player_exit_fullscreen),
-                    ).performClick()
-                    println("fullscreen-repro: round=$round exited")
-                } catch (failure: AssertionError) {
-                    runCatching {
-                        composeTestRule.activityRule.scenario.onActivity { activity ->
-                            val state = model.uiState.value
-                            println("fullscreen-repro: playing=${state.isPlaying} wantsPlay=${state.wantsToPlay} " +
-                                "fatal=${state.fatalError} buffering=${state.isBuffering} " +
-                                "localFile=${state.currentChannel?.localVideo != null} " +
-                                "playerState=${model.player.playbackState} " +
-                                "requestedOrientation=${activity.requestedOrientation}")
-                        }
-                        val instrumentation = InstrumentationRegistry.getInstrumentation()
-                        val directory = java.io.File(context.cacheDir, "diagnostics/fullscreen-repro")
-                        directory.mkdirs()
-                        instrumentation.uiAutomation.takeScreenshot()?.let { bitmap ->
-                            try {
-                                java.io.File(directory, "failure.png").outputStream().use {
-                                    bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
-                                }
-                            } finally { bitmap.recycle() }
-                        }
-                        androidx.test.uiautomator.UiDevice.getInstance(instrumentation)
-                            .dumpWindowHierarchy(java.io.File(directory, "failure.xml"))
-                    }.onFailure { println("fullscreen-repro: diagnostics unavailable: ${it.javaClass.simpleName}") }
-                    throw failure
-                }
-                composeTestRule.waitForIdle()
-                composeTestRule.activityRule.scenario.onActivity { activity ->
-                    assertSame(original, nativePlayerViews(activity.window.decorView).single())
-                    assertSame(surfaceView, original.videoSurfaceView)
-                }
-            }
+            repeat(3) { round -> fullscreenRoundKeepsViews(round, model, original, surfaceView) }
             // Android can replace the Surface when a retained native view is detached/moved.
             // The contract is continued rendering, not identity of that platform-owned resource.
             val beforeResume = frames.get()
@@ -499,6 +454,65 @@ class PlayerLifecycleInstrumentedTest {
             }
             clip.delete()
         }
+    }
+
+    private fun fullscreenRoundKeepsViews(
+        round: Int,
+        model: PlayerViewModel,
+        original: androidx.media3.ui.PlayerView,
+        surfaceView: SurfaceView,
+    ) {
+        println("fullscreen-repro: round=$round entering")
+        composeTestRule.onNodeWithContentDescription(
+            composeTestRule.activity.getString(R.string.player_fullscreen),
+        ).performClick()
+        composeTestRule.waitForIdle()
+        println("fullscreen-repro: round=$round entered")
+        composeTestRule.activityRule.scenario.onActivity { activity ->
+            assertSame(original, nativePlayerViews(activity.window.decorView).single())
+            assertSame(surfaceView, original.videoSurfaceView)
+            assertSame(model.player, original.player)
+        }
+        try {
+            composeTestRule.onNodeWithContentDescription(
+                composeTestRule.activity.getString(R.string.player_exit_fullscreen),
+            ).performClick()
+            println("fullscreen-repro: round=$round exited")
+        } catch (failure: AssertionError) {
+            dumpFullscreenFailure(model)
+            throw failure
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.activityRule.scenario.onActivity { activity ->
+            assertSame(original, nativePlayerViews(activity.window.decorView).single())
+            assertSame(surfaceView, original.videoSurfaceView)
+        }
+    }
+
+    /** Prints the player state and saves a screenshot and window dump for a failed fullscreen exit. */
+    private fun dumpFullscreenFailure(model: PlayerViewModel) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        runCatching {
+            composeTestRule.activityRule.scenario.onActivity { activity ->
+                val state = model.uiState.value
+                println("fullscreen-repro: playing=${state.isPlaying} wantsPlay=${state.wantsToPlay} " +
+                    "fatal=${state.fatalError} buffering=${state.isBuffering} " +
+                    "localFile=${state.currentChannel?.localVideo != null} " +
+                    "playerState=${model.player.playbackState} " +
+                    "requestedOrientation=${activity.requestedOrientation}")
+            }
+            val directory = java.io.File(instrumentation.targetContext.cacheDir, "diagnostics/fullscreen-repro")
+            directory.mkdirs()
+            instrumentation.uiAutomation.takeScreenshot()?.let { bitmap ->
+                try {
+                    java.io.File(directory, "failure.png").outputStream().use {
+                        bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                    }
+                } finally { bitmap.recycle() }
+            }
+            androidx.test.uiautomator.UiDevice.getInstance(instrumentation)
+                .dumpWindowHierarchy(java.io.File(directory, "failure.xml"))
+        }.onFailure { println("fullscreen-repro: diagnostics unavailable: ${it.javaClass.simpleName}") }
     }
 
     /** The decoded picture's centre, read back from the SurfaceView's own buffer: the window's

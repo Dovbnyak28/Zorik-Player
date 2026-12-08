@@ -43,9 +43,21 @@ complexity:
     allowedFunctionsPerEnum: 11
     ignorePrivate: true
 
+coroutines:
+  # The rule asks production code to take its dispatchers as parameters, so tests can swap them.
+  # Tests are the code doing the swapping: they build the dispatchers they hand in, and some run
+  # real ones on purpose. `excludes` replaces the rule's default list, so the paths are spelled out.
+  InjectDispatcher:
+    excludes:
+      - '**/test/**'
+      - '**/testDebug/**'
+      - '**/androidTest/**'
+
 naming:
+  # @Test functions use backtick sentence names. detekt's own exemption is by path (**/test/**),
+  # which misses variant test folders such as src/testDebug; the annotation does not.
   FunctionNaming:
-    ignoreAnnotated: [Composable]
+    ignoreAnnotated: [Composable, Test]
 
 style:
   # @Preview functions have no call site anywhere but Android Studio's preview renderer, so this

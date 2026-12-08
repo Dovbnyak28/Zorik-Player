@@ -140,12 +140,12 @@ class CastPlaybackWatchdogsTest {
         return Fixture(state, controller, failures)
     }
 
-    private suspend fun TestScope.advancePastSustainedTimeout() {
+    private fun TestScope.advancePastSustainedTimeout() {
         advanceTimeBy(SUSTAINED_MILLIS)
         runCurrent()
     }
 
-    private suspend fun TestScope.advancePastStallTick() {
+    private fun TestScope.advancePastStallTick() {
         advanceTimeBy(STALL_TICK_MILLIS)
         runCurrent()
     }

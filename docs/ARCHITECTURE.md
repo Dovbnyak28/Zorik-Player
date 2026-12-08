@@ -55,7 +55,7 @@ a separate Robolectric/real-loopback-socket test proving session reuse and shutd
 Local verification:
 
 ```powershell
-.\gradlew.bat :core:test :core:detekt :core:detektMain :app:testDebugUnitTest :app:detekt :app:detektDebug :app:lintPlay :app:assembleDebug :app:assembleDebugAndroidTest :app:bundlePlay --continue --offline --no-daemon --console=plain
+.\gradlew.bat :core:test :core:detekt :core:detektMain :core:detektTest :app:testDebugUnitTest :app:detekt :app:detektDebug :app:detektDebugUnitTest :app:detektDebugAndroidTest :app:lintPlay :app:assembleDebug :app:assembleDebugAndroidTest :app:bundlePlay --continue --offline --no-daemon --console=plain
 ```
 
 Do not use `:app:testDebugUnitTest` alone as the complete project test gate: pure tests now belong
