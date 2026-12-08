@@ -333,6 +333,153 @@ class CastProxyDirectHandoffTest {
         }
     }
 
+    /** Field log, 2026-12-08: the receiver reported an error 3s into a direct attempt, recovery
+     * queued a direct reload for 2s later, and the 4s watchdog took the proxy route in between.
+     * The queued reload then fired against the proxy and loaded it a second time. */
+    @Test fun `a direct error's queued reload does not load the proxy a second time`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            Fixture().use { f ->
+                f.configureWifi()
+                f.startPreviousRemux()
+                val loads = mutableListOf<String>()
+                f.clientShadow.onLoad = { loads += checkNotNull(it.mediaInfo?.contentUrl) }
+                f.repository.setActiveChannel(CastChannel(1, DIRECT_URL, "Direct"))
+                f.dispatchStatus(DIRECT_URL, "BUFFERING")
+                shadowOf(Looper.getMainLooper()).idle()
+                runCurrent()
+                advanceTimeBy(3_000)
+                f.dispatchStatus(DIRECT_URL, "IDLE", idleReason = "ERROR")
+                shadowOf(Looper.getMainLooper()).idle()
+                runCurrent()
+                assertTrue("The direct error must queue a reload", f.repository.state.value.isRecovering)
+
+                advanceTimeBy(1_001)
+                runCurrent()
+                assertEquals("Direct load, then the watchdog's proxy fallback", 2, loads.size)
+                assertEquals(CastDeliveryMode.Proxy, f.repository.state.value.deliveryMode)
+
+                // Past the queued reload (5s) and short of the proxy stall watchdog's first tick (8s).
+                advanceTimeBy(2_500)
+                runCurrent()
+                assertEquals("The queued direct reload loaded the proxy again", 2, loads.size)
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    /** The stall watchdog counts bytes the proxy served, which stay at zero on the direct route. A
+     * direct reload guarded by it fired at 4s and queued yet another direct reload, up to the whole
+     * recovery budget, where the first direct load in the same spot falls back to the proxy. */
+    @Test fun `a direct reload that does not start falls back to the proxy`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            Fixture().use { f ->
+                f.configureWifi()
+                f.startPreviousRemux()
+                val loads = mutableListOf<String>()
+                f.clientShadow.onLoad = { loads += checkNotNull(it.mediaInfo?.contentUrl) }
+                f.repository.setActiveChannel(CastChannel(1, DIRECT_URL, "Direct"))
+                f.dispatchStatus(DIRECT_URL, "PLAYING")
+                shadowOf(Looper.getMainLooper()).idle()
+                runCurrent()
+                advanceTimeBy(20_000)
+                f.dispatchStatus(DIRECT_URL, "IDLE", idleReason = "ERROR")
+                shadowOf(Looper.getMainLooper()).idle()
+                runCurrent()
+                advanceTimeBy(2_001)
+                runCurrent()
+                assertEquals("The receiver error reloads the direct route first", listOf(DIRECT_URL, DIRECT_URL), loads)
+
+                f.dispatchStatus(DIRECT_URL, "BUFFERING")
+                shadowOf(Looper.getMainLooper()).idle()
+                runCurrent()
+                advanceTimeBy(4_000)
+                runCurrent()
+
+                assertEquals("A silent direct reload must try the proxy next", 3, loads.size)
+                assertEquals("192.168.1.50", URI(loads.last()).host)
+                assertEquals(CastDeliveryMode.Proxy, f.repository.state.value.deliveryMode)
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    /** Field log, 2026-12-08: a provider answered 410 for a whole package. Each channel spent eight
+     * reloads (~2.7 min) on the receiver before handing back. The proxy sees the 410 on the
+     * receiver's first request; the receiver's own error must then end the cast, not queue a reload. */
+    @Test fun `an origin 410 seen by the proxy ends the cast on the receiver's first error`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            Fixture().use { f ->
+                f.configureWifi()
+                f.startPreviousRemux()
+                val loads = mutableListOf<String>()
+                f.clientShadow.onLoad = { loads += checkNotNull(it.mediaInfo?.contentUrl) }
+                f.repository.setActiveChannel(CastChannel(1, GONE_URL, "Gone"))
+                f.setReceiverStatus(ReceiverStatus.BUFFERING)
+                runCurrent()
+                advanceTimeBy(4_000)
+                runCurrent()
+                assertEquals(CastDeliveryMode.Proxy, f.repository.state.value.deliveryMode)
+                val proxyUrl = URI(loads.last())
+
+                // The receiver's first request through the proxy.
+                assertTrue(statusLine(proxyUrl).startsWith("HTTP/1.1 410"))
+                runCurrent()
+                assertTrue(f.repository.state.value.originRejected)
+
+                f.dispatchStatus(proxyUrl.toString(), "BUFFERING")
+                f.dispatchStatus(proxyUrl.toString(), "IDLE", idleReason = "ERROR")
+                shadowOf(Looper.getMainLooper()).idle()
+                runCurrent()
+                val state = f.repository.state.value
+                assertFalse("No reload may be queued for a stream the origin says is gone", state.isRecovering)
+                assertTrue(state.receiverLoadFailed)
+
+                advanceTimeBy(35_000)
+                runCurrent()
+                assertEquals("Direct load and one proxy load, nothing after", 2, loads.size)
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    @Test fun `a new channel starts without the previous channel's origin rejection`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            Fixture().use { f ->
+                f.configureWifi()
+                f.startPreviousRemux()
+                val loads = mutableListOf<String>()
+                f.clientShadow.onLoad = { loads += checkNotNull(it.mediaInfo?.contentUrl) }
+                f.repository.setActiveChannel(CastChannel(1, GONE_URL, "Gone"))
+                f.setReceiverStatus(ReceiverStatus.BUFFERING)
+                runCurrent()
+                advanceTimeBy(4_000)
+                runCurrent()
+                statusLine(URI(loads.last()))
+                runCurrent()
+                assertTrue(f.repository.state.value.originRejected)
+
+                f.repository.setActiveChannel(CastChannel(2, DIRECT_URL, "Next"))
+
+                assertFalse(f.repository.state.value.originRejected)
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
+    private fun statusLine(uri: URI): String = Socket("127.0.0.1", uri.port).use { socket ->
+        socket.soTimeout = 3_000
+        socket.getOutputStream().write(requestBytes(uri))
+        socket.getInputStream().bufferedReader().readLine()
+    }
+
     private fun assertProxyServes(uri: URI) {
         Socket("127.0.0.1", uri.port).use { socket ->
             socket.soTimeout = 3_000
@@ -370,7 +517,11 @@ class CastProxyDirectHandoffTest {
         val origin = OkHttpClient.Builder().addInterceptor { chain ->
             originRequests.incrementAndGet()
             val old = chain.request().url.toString() == PROXY_URL
-            val status = if (old || liveBody.closed.get()) 200 else 403
+            val status = when {
+                chain.request().url.toString() == GONE_URL -> 410
+                old || liveBody.closed.get() -> 200
+                else -> 403
+            }
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
                 .code(status).message("Test")
                 .header("Content-Type", if (old) "video/mp2t" else "application/x-mpegurl")
@@ -380,7 +531,11 @@ class CastProxyDirectHandoffTest {
             Context::class.java, CoroutineDispatcher::class.java,
         ).apply { isAccessible = true }.newInstance(context, Dispatchers.IO)
         private val scope = field(repository, "scope") as CoroutineScope
-        private val proxy = CastProxySession(context, origin)
+        private val proxy = CastProxySession(context, origin, onOriginRejected = { rejection ->
+            CastSessionRepository::class.java
+                .getDeclaredMethod("onProxyOriginRejected", CastOriginRejection::class.java)
+                .apply { isAccessible = true }.invoke(repository, rejection)
+        })
         private val session = CastSession::class.java.constructors.single { it.parameterCount == 6 }.newInstance(
             context, "test", "handoff-session", CastOptions.Builder().build(), null, null,
         ) as CastSession
@@ -450,11 +605,12 @@ class CastProxyDirectHandoffTest {
             deliverServiceStart()
         }
 
-        fun dispatchStatus(url: String, playerState: String) {
+        fun dispatchStatus(url: String, playerState: String, idleReason: String? = null) {
             val json = JSONObject().put("mediaSessionId", 1).put("playbackRate", 1)
                 .put("playerState", playerState).put("currentTime", 0).put("supportedMediaCommands", 0)
                 .put("media", JSONObject().put("contentId", url).put("streamType", "LIVE")
                     .put("contentType", "application/x-mpegurl"))
+            idleReason?.let { json.put("idleReason", it) }
             clientShadow.currentMediaStatus = MediaStatus::class.java.getDeclaredConstructor(JSONObject::class.java)
                 .apply { isAccessible = true }.newInstance(json)
             CastSessionRepository::class.java.getDeclaredMethod("handleRemoteMediaStatus", CastSession::class.java)
@@ -501,6 +657,7 @@ class CastProxyDirectHandoffTest {
     private companion object {
         const val PROXY_URL = "https://origin.example/old.ts"
         const val DIRECT_URL = "https://origin.example/new.m3u8"
+        const val GONE_URL = "https://origin.example/gone.m3u8"
         const val HLS_BODY = "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6,\nsegment1.ts\n#EXTINF:6,\nsegment2.ts\n"
 
         fun field(owner: Any, name: String): Any? = owner.javaClass.getDeclaredField(name)

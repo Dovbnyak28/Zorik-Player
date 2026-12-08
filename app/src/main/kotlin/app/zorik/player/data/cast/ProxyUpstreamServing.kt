@@ -73,6 +73,8 @@ internal class ProxyUpstreamServing(
     private val remuxSegmentUrl: (resourceId: String, sequence: Int) -> String,
     /** Observational only: consumers must recheck ownership after dispatching to another thread. */
     private val onSourceObserved: (ProxySourceObservation) -> Unit,
+    /** Observational only, with the same recheck rule as [onSourceObserved]. */
+    private val onOriginRejected: (ProxyOriginRejection) -> Unit,
     private val onRouteAttempted: (resourceId: String, route: CastRouteKind) -> Unit,
 ) {
 
@@ -124,6 +126,7 @@ internal class ProxyUpstreamServing(
     ) {
         if (!response.isSuccessful) {
             AppLog.w(TAG) { "Upstream fetch for resource $resourceId returned ${response.code}" }
+            observeRejection(resourceId, response.code, remuxLease)
         }
 
         // The resource's registered type is only a hint used when it was discovered inside a
@@ -179,10 +182,21 @@ internal class ProxyUpstreamServing(
     private fun observeSource(resourceId: String, diagnostic: ProxySourceDiagnostic, lease: RemuxRequestLease?) {
         // Sub-playlists do not establish the root channel's codec/source identity. In particular,
         // a codec found in an arbitrary HLS variant must never block the selected variant.
-        if (lease == null || lease.rootId != resourceId || !resourceRegistry.isCurrentChannel(resourceId, lease)) return
-        runCatchingNonFatal { onSourceObserved(ProxySourceObservation(resourceId, diagnostic, lease)) }
+        val root = currentRootLease(resourceId, lease) ?: return
+        runCatchingNonFatal { onSourceObserved(ProxySourceObservation(resourceId, diagnostic, root)) }
             .onFailure { error -> AppLog.e(TAG, error) { "Proxy source observer failed" } }
     }
+
+    /** Only the channel's own URL speaks for the channel: one variant or segment answering 404 says
+     * nothing about whether the stream as a whole is still there. */
+    private fun observeRejection(resourceId: String, httpCode: Int, lease: RemuxRequestLease?) {
+        val root = currentRootLease(resourceId, lease) ?: return
+        runCatchingNonFatal { onOriginRejected(ProxyOriginRejection(resourceId, httpCode, root)) }
+            .onFailure { error -> AppLog.e(TAG, error) { "Proxy origin rejection observer failed" } }
+    }
+
+    private fun currentRootLease(resourceId: String, lease: RemuxRequestLease?): RemuxRequestLease? =
+        lease?.takeIf { it.rootId == resourceId && resourceRegistry.isCurrentChannel(resourceId, it) }
 
     /** Only probes run here: no receiver headers/body have been committed yet. The caller owns
      * the response and closes it on this early return. Never wrap body forwarding in this boundary,

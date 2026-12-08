@@ -34,6 +34,22 @@ class CastRouteHistoryTest {
     }
 
     @Test
+    fun `a direct route that already played the channel is not remembered as needing the proxy`() {
+        var current = observation.copy(deliveryMode = CastDeliveryMode.Direct, route = CastRouteKind.DIRECT)
+        val replayed = CastRouteHistory({ current }, { url, id -> remembered += url to id }, { route, result ->
+            outcomes += route to result
+        })
+        replayed.onStatus(ReceiverStatus.PLAYING)
+        // A recovery reload on the direct route did not start in time and fell back to the proxy.
+        replayed.abandonDirect("stream")
+        current = observation
+        replayed.onStatus(ReceiverStatus.PLAYING)
+
+        assertEquals(emptyList<Pair<String, String>>(), remembered)
+        assertEquals(0, outcomes.count { it.second == CastRouteOutcome.FAILED })
+    }
+
+    @Test
     fun `give up after a successful route does not count as a route that never worked`() {
         history.onStatus(ReceiverStatus.PLAYING)
         history.onGiveUp("stream", incompatible = false)

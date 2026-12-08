@@ -13,6 +13,11 @@ package app.zorik.player.cast
  * was transient, not a genuine incompatibility.
  */
 object IncompatibilityRecordingPolicy {
-    fun shouldRecord(isConfirmedIncompatible: Boolean, everReachedPlaying: Boolean): Boolean =
-        isConfirmedIncompatible || !everReachedPlaying
+    /** [isOriginRejected]: the origin said the stream is not there (see [OriginRejectionPolicy]).
+     * That is true for every receiver, so it says nothing about this one. */
+    fun shouldRecord(
+        isConfirmedIncompatible: Boolean,
+        everReachedPlaying: Boolean,
+        isOriginRejected: Boolean = false,
+    ): Boolean = !isOriginRejected && (isConfirmedIncompatible || !everReachedPlaying)
 }

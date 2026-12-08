@@ -26,7 +26,10 @@ internal class CastRouteHistory(
         abandonedDirectStream = null
     }
 
+    /** A no-op once this channel has played: the direct route then proved it works, and a recovery
+     * reload that falls back to the proxy is a bad moment on the network, not a route failure. */
     fun abandonDirect(streamUrl: String) {
+        if (everReachedPlaying) return
         abandonedDirectStream = streamUrl
         record(CastRouteKind.DIRECT, CastRouteOutcome.FAILED)
     }
@@ -44,9 +47,9 @@ internal class CastRouteHistory(
         }
     }
 
-    fun onGiveUp(streamUrl: String, incompatible: Boolean) {
+    fun onGiveUp(streamUrl: String, incompatible: Boolean, originRejected: Boolean = false) {
         val observation = observe()
-        if (IncompatibilityRecordingPolicy.shouldRecord(incompatible, everReachedPlaying)) {
+        if (IncompatibilityRecordingPolicy.shouldRecord(incompatible, everReachedPlaying, originRejected)) {
             observation.receiverId?.let { remember(streamUrl, it) }
         }
         if (!everReachedPlaying) record(observation.route, CastRouteOutcome.FAILED)

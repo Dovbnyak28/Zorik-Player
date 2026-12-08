@@ -56,6 +56,10 @@ data class CastPlaybackState(
     // here, retrying can never fix this, so it's surfaced as its own explicit message instead of
     // silently giving up. The direct attempt itself is never cancelled because of this.
     val proxyUnavailableIpv4Only: Boolean = false,
+    // The origin answered this channel's own URL with 404 or 410 through the proxy (see
+    // OriginRejectionPolicy). The next receiver error gives up instead of reloading, and the give-up
+    // is not recorded against the receiver: the stream is gone for every device. Reset per channel.
+    val originRejected: Boolean = false,
     val isSessionSuspended: Boolean = false,
 )
 

@@ -140,4 +140,28 @@ class CastRecoveryPolicyTest {
     fun `well past 60s of stable playing still resets the attempt counter`() {
         assertEquals(true, CastRecoveryPolicy.shouldResetAttemptCounter(600_000L))
     }
+
+    @Test
+    fun `an origin that said the stream is gone gives up on the first error`() {
+        val decision = CastRecoveryPolicy.onReceiverIdle(
+            idleReason = IdleReason.ERROR,
+            isConfirmedIncompatible = false,
+            attemptsSoFar = 0,
+            selfInitiated = false,
+            isOriginRejected = true,
+        )
+        assertEquals(CastRecoveryDecision.GiveUp, decision)
+    }
+
+    @Test
+    fun `an origin rejection does not turn the app's own load transition into a failure`() {
+        val decision = CastRecoveryPolicy.onReceiverIdle(
+            idleReason = IdleReason.ERROR,
+            isConfirmedIncompatible = false,
+            attemptsSoFar = 0,
+            selfInitiated = true,
+            isOriginRejected = true,
+        )
+        assertEquals(CastRecoveryDecision.Ignore, decision)
+    }
 }
