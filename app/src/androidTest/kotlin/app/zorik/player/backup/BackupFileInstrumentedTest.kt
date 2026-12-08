@@ -37,7 +37,8 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 29)
 class BackupFileInstrumentedTest {
-    private val application = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application
+    private val application =
+        InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val favorites = FavoritesRepository(application, scope)
     private val sources = PlaylistSourceStore(application)
@@ -91,7 +92,8 @@ class BackupFileInstrumentedTest {
         val recovered = PlaylistSourceStore(application).load().single()
         assertNotEquals(local.toString(), recovered.location)
         assertEquals(Fingerprint.of(recovered.location), recovered.id)
-        val loaded = PlaylistRepository(application).loadFromFile(Uri.parse(recovered.location)) as PlaylistOutcome.Loaded
+        val loaded = PlaylistRepository(application)
+            .loadFromFile(Uri.parse(recovered.location)) as PlaylistOutcome.Loaded
         assertEquals("Україна España", loaded.groups.flatMap { it.channels }.single().displayName)
         val freshFavorites = FavoritesRepository(application, scope)
         freshFavorites.awaitLoaded()

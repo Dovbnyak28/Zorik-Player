@@ -142,7 +142,7 @@ class LocalVideoReaderTest {
                 cancelled.countDown()
                 release.countDown()
                 cancellationFailure?.let { throw it }
-                if (throwOnCancel) throw IllegalStateException("Broken provider cancellation")
+                if (throwOnCancel) error("Broken provider cancellation")
             }
             started.countDown()
             check(release.await(5, TimeUnit.SECONDS))

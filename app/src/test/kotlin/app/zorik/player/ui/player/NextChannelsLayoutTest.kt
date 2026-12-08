@@ -77,6 +77,6 @@ class NextChannelsLayoutTest(private val fontScale: Float) {
     companion object {
         @JvmStatic
         @ParameterizedRobolectricTestRunner.Parameters(name = "fontScale={0}")
-        fun scales() = listOf(arrayOf(1f), arrayOf(1.5f), arrayOf(2f))
+        fun scales() = listOf(arrayOf<Any>(1f), arrayOf<Any>(1.5f), arrayOf<Any>(2f))
     }
 }

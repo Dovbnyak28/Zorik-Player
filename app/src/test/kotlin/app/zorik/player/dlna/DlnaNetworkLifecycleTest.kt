@@ -42,7 +42,7 @@ class DlnaNetworkLifecycleTest {
     }
 
     private class Fixture : AutoCloseable {
-        val context = ApplicationProvider.getApplicationContext<Context>()
+        val context: Context = ApplicationProvider.getApplicationContext()
         val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val address = AtomicReference<String?>("127.0.0.1")
         val device = DlnaDevice("Fixture TV", "https://renderer.example/control")

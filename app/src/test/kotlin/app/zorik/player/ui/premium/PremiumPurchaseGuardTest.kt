@@ -50,7 +50,7 @@ class PremiumPurchaseGuardTest {
         formattedPrice = "49,00 ₴",
     )
 
-    private var purchases = mutableListOf<BillingProduct>()
+    private val purchases = mutableListOf<BillingProduct>()
     private var restores = 0
     private val buyText get() = application.getString(R.string.premium_buy, premium.formattedPrice)
 

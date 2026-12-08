@@ -54,8 +54,8 @@ class PremiumRepositoryTest {
     private class StubProvider(private val catalogue: List<BillingProduct> = emptyList()) : BillingProvider {
         val connectionFlow = MutableStateFlow(BillingConnectionState.DISCONNECTED)
         val purchasesFlow = MutableStateFlow<Set<PurchaseRecord>?>(emptySet())
-        var acknowledged = mutableListOf<PurchaseRecord>()
-        var acknowledgementAttempts = mutableListOf<PurchaseRecord>()
+        val acknowledged = mutableListOf<PurchaseRecord>()
+        val acknowledgementAttempts = mutableListOf<PurchaseRecord>()
         var acknowledgementFailures = emptySet<String>()
         var catalogueQueries = 0
         var catalogueGate: CompletableDeferred<Unit>? = null
@@ -81,7 +81,7 @@ class PremiumRepositoryTest {
         override suspend fun acknowledge(purchase: PurchaseRecord) {
             acknowledgementAttempts += purchase
             if (purchase.productId in acknowledgementFailures) {
-                throw IllegalStateException("billing acknowledgement failed")
+                error("billing acknowledgement failed")
             }
             acknowledged += purchase
         }
@@ -93,13 +93,13 @@ class PremiumRepositoryTest {
 
         override val connection: StateFlow<BillingConnectionState> = connectionFlow.asStateFlow()
         override val purchases: StateFlow<Set<PurchaseRecord>> = purchasesFlow.asStateFlow()
-        override suspend fun connect(): Unit = throw IllegalStateException("connect failed")
-        override suspend fun products(): List<BillingProduct> = throw IllegalStateException("catalogue failed")
+        override suspend fun connect(): Unit = error("connect failed")
+        override suspend fun products(): List<BillingProduct> = error("catalogue failed")
         override suspend fun purchase(product: BillingProduct, launchContext: Any?): PurchaseResult =
-            throw IllegalStateException("purchase failed")
-        override suspend fun restore(): PurchaseResult = throw IllegalStateException("restore failed")
+            error("purchase failed")
+        override suspend fun restore(): PurchaseResult = error("restore failed")
         override suspend fun acknowledge(purchase: PurchaseRecord): Unit =
-            throw IllegalStateException("acknowledge failed")
+            error("acknowledge failed")
     }
 
     private fun purchase(

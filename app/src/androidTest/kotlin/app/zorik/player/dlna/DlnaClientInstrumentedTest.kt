@@ -276,7 +276,10 @@ class DlnaClientInstrumentedTest {
         assertTrue(rendering.setVolume(device.renderingControlUrl, VOLUME_TO_SET))
 
         renderer.close()
-        assertNull("an unreachable renderer must read as unknown, not as silent", rendering.getVolume(device.renderingControlUrl))
+        assertNull(
+            "an unreachable renderer must read as unknown, not as silent",
+            rendering.getVolume(device.renderingControlUrl),
+        )
     }
 
     /**

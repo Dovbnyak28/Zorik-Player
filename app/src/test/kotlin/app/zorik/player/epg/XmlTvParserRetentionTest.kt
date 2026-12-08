@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.util.Locale
 
 /**
  * The parser side of [EpgRetentionPolicy]: a guide arrives with days of finished broadcasts in it,
@@ -18,7 +19,7 @@ class XmlTvParserRetentionTest {
     private val kyiv = ZoneId.of("Europe/Kyiv")
 
     /** `20260810200000 +0300` - the format every XMLTV feed writes. */
-    private fun stamp(day: Int, hour: Int): String = "202608%02d%02d0000 +0300".format(day, hour)
+    private fun stamp(day: Int, hour: Int): String = "202608%02d%02d0000 +0300".format(Locale.ROOT, day, hour)
 
     private fun millis(day: Int, hour: Int): Long =
         ZonedDateTime.of(2026, 8, day, hour, 0, 0, 0, kyiv).toInstant().toEpochMilli()

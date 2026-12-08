@@ -137,7 +137,7 @@ class ProxyManifestLeaseStressInstrumentedTest(private val iteration: Int) {
     companion object {
         @JvmStatic
         @Parameterized.Parameters(name = "run={0}")
-        fun iterations() = (1..10).map { arrayOf(it) }
+        fun iterations() = (1..10).map { arrayOf<Any>(it) }
     }
 
 }

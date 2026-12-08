@@ -63,6 +63,7 @@ class CastButtonFactoryTestShadow {
             synchronousCalls++
         }
 
+        @Suppress("ForbiddenVoid") // A shadow must match the Java signature it replaces: Task<Void>.
         @JvmStatic @Implementation
         fun setUpMediaRouteButton(context: Context, executor: Executor, button: MediaRouteButton): Task<Void> {
             this.context = context

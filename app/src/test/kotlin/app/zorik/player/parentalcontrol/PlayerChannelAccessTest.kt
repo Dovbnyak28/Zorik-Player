@@ -166,7 +166,7 @@ class PlayerChannelAccessTest {
     /** The started channel is kept without being keyed either - it is kept whatever it is. */
     @Test
     fun `the started channel costs no key`() {
-        var keyed = mutableListOf<String>()
+        val keyed = mutableListOf<String>()
         val recording: (M3uChannel) -> String = { channel -> keyOf(channel).also { keyed += it } }
 
         PlayerChannelAccess.forSession(all, 0, lockedKeys, recording, sessionUnlocked = false)

@@ -27,6 +27,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -526,7 +527,7 @@ class IconPrefetchInterruptionTest {
             val barrier = controller.beginIconCacheClear()
             try {
                 val barrierWait = scope.async { barrier.awaitStopped() }
-                Thread.sleep(RESTART_GUARD_MILLIS)
+                delay(RESTART_GUARD_MILLIS)
                 assertFalse(
                     "clear may not delete while an already-started row resolution can still write",
                     barrierWait.isCompleted,
@@ -539,7 +540,7 @@ class IconPrefetchInterruptionTest {
                 val blockedResolution = scope.launch {
                     controller.resolveChannelIcon(channel, IconDisplayMode.CACHE)
                 }
-                Thread.sleep(RESTART_GUARD_MILLIS)
+                delay(RESTART_GUARD_MILLIS)
                 assertEquals(
                     "a new visible row must wait behind the active cache delete",
                     requestsAfterFirstResolution,
@@ -590,7 +591,7 @@ class IconPrefetchInterruptionTest {
                     iconDisplayMode = IconDisplayMode.CACHE,
                     context = context,
                 )
-                Thread.sleep(RESTART_GUARD_MILLIS)
+                delay(RESTART_GUARD_MILLIS)
 
                 assertEquals(
                     "one finished clear must not reopen the cache while another delete is active",

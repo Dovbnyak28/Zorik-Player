@@ -160,10 +160,15 @@ jobs:
         run: ./gradlew :app:lintDebug :app:lintRelease :app:lintPlay :ffmpegdecoder:lintDebug --stacktrace
 
       - name: Detekt
-        # The plain tasks cover every source set; detektMain/detektDebug add type resolution for
-        # production code, without which detekt 2 silently skips rules such as UnusedPrivateProperty,
-        # InjectDispatcher and LongParameterList.
-        run: ./gradlew :core:detekt :app:detekt :core:detektMain :app:detektDebug --stacktrace
+        # The plain tasks read src/main and src/test without type resolution, which detekt 2 needs
+        # for rules such as UnusedPrivateProperty, InjectDispatcher and LongParameterList. The typed
+        # tasks cover production code (detektMain, detektDebug) and every test source set, including
+        # src/testDebug and src/androidTest, which the plain tasks never read.
+        run: >-
+          ./gradlew :core:detekt :app:detekt
+          :core:detektMain :core:detektTest
+          :app:detektDebug :app:detektDebugUnitTest :app:detektDebugAndroidTest
+          --stacktrace
 
       - name: Detekt baseline stays empty
         run: |

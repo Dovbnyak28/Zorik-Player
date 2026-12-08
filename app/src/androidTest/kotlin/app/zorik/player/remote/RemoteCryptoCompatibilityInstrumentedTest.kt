@@ -21,7 +21,8 @@ class RemoteCryptoCompatibilityInstrumentedTest {
         val start = SystemClock.elapsedRealtime()
         val expected = RemoteCipher.key("12345678", salt).encoded
         assertEquals(32, expected.size)
-        report("default=${SecretKeyFactory.getInstance(ALGORITHM).provider.name}, elapsedMs=${SystemClock.elapsedRealtime() - start}")
+        report("default=${SecretKeyFactory.getInstance(ALGORITHM).provider.name}, " +
+            "elapsedMs=${SystemClock.elapsedRealtime() - start}")
         Security.getProviders().filter { it.getService("SecretKeyFactory", ALGORITHM) != null }.forEach { provider ->
             val spec = PBEKeySpec("12345678".toCharArray(), salt, 160_000, 256)
             try {

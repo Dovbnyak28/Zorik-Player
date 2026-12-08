@@ -1,5 +1,6 @@
 package app.zorik.player.core.security
 
+import java.util.Locale
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.PBEKeySpec
 import org.junit.Assert.assertArrayEquals
@@ -48,5 +49,5 @@ class Pbkdf2HmacSha256Test {
 
     private fun derive(password: String, salt: String, iterations: Int): String =
         Pbkdf2HmacSha256.derive(password, salt.toByteArray(Charsets.UTF_8), iterations)
-            .joinToString("") { "%02x".format(it) }
+            .joinToString("") { "%02x".format(Locale.ROOT, it) }
 }

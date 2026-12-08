@@ -57,7 +57,9 @@ class PlayerRestorationRegressionInstrumentedTest {
             val app = appViewModelOf(it)
             app.viewModelScope.launch {
                 assertTrue(app.setParentalControlPin("1234"))
-                app.lockChannel(app.playlistState.value.channels.first { channel -> channel.displayName == "Channel 2" })
+                app.lockChannel(
+                    app.playlistState.value.channels.first { channel -> channel.displayName == "Channel 2" },
+                )
             }
             assertFalse(app.parentalControlUnlocked.value)
         }
@@ -77,7 +79,8 @@ class PlayerRestorationRegressionInstrumentedTest {
         rule.waitUntil(10_000) {
             var hasPreview = false
             rule.activityRule.scenario.onActivity {
-                hasPreview = ViewModelProvider(it)[PlayerViewModel::class.java].uiState.value.nextChannelsPreview.isNotEmpty()
+                val previewModel = ViewModelProvider(it)[PlayerViewModel::class.java]
+                hasPreview = previewModel.uiState.value.nextChannelsPreview.isNotEmpty()
             }
             hasPreview
         }
@@ -88,7 +91,10 @@ class PlayerRestorationRegressionInstrumentedTest {
             assertTrue(app.lockedChannelKeys.value.isNotEmpty())
             val preview = player.uiState.value.nextChannelsPreview.map { channel -> channel.channel.displayName }
             android.util.Log.i("AuditRestoration", "after recreate navigation=$preview")
-            assertFalse("Restoration must apply the same parental filter as a tap; actual=$preview", "Channel 2" in preview)
+            assertFalse(
+                "Restoration must apply the same parental filter as a tap; actual=$preview",
+                "Channel 2" in preview,
+            )
         }
     }
 

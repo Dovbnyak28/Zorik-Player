@@ -109,7 +109,8 @@ class AuditRegressionInstrumentedTest {
         check(directory.isDirectory || directory.mkdirs())
         File(directory, "$name.txt").writeText(
             "Synthetic debug ART regression; excludes input construction; not peak heap\n" +
-                "elapsedMs=$elapsed processAllocatedBytes=$allocated maxHeapBytes=${Runtime.getRuntime().maxMemory()}\n",
+                "elapsedMs=$elapsed processAllocatedBytes=$allocated " +
+                "maxHeapBytes=${Runtime.getRuntime().maxMemory()}\n",
         )
         // Loose allocation guard catches the old hundreds-of-MB / multi-GB amplification.
         if (allocated != null) assertTrue("$name allocated $allocated bytes", allocated < 96L * 1024 * 1024)

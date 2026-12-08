@@ -29,7 +29,7 @@ class LiveWindowRecoveryPolicyTest {
 
     @Test
     fun `gives up on the fourth occurrence within 60s`() {
-        var history = listOf(1_000L, 2_000L, 3_000L)
+        val history = listOf(1_000L, 2_000L, 3_000L)
         val decision = LiveWindowRecoveryPolicy.onBehindLiveWindow(4_000L, history)
         assertEquals(LiveWindowRecoveryPolicy.Decision.GiveUp, decision)
     }
