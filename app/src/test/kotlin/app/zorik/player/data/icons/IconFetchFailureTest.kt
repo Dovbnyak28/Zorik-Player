@@ -94,11 +94,14 @@ class IconFetchFailureTest {
 
         private fun serve(client: Socket) {
             client.use {
-                it.getInputStream().read(ByteArray(2048))
+                drainRequestHead(it)
                 requests.incrementAndGet()
                 val out = it.getOutputStream()
                 out.write(
-                    ("HTTP/1.1 $statusCode Response\r\nContent-Type: $contentType\r\n" +
+                    // The socket closes after this one response, so the response says so. Without
+                    // it, the client pools the connection and sends its next request into a socket
+                    // that is already closing; only OkHttp's silent retry made that work.
+                    ("HTTP/1.1 $statusCode Response\r\nConnection: close\r\nContent-Type: $contentType\r\n" +
                         "Content-Length: ${body.size}\r\n\r\n").toByteArray(),
                 )
                 out.write(body)
@@ -304,5 +307,24 @@ class IconFetchFailureTest {
         assertNotNull(second)
         assertFalse("lazy resolution must enforce cache maintenance too", stale.exists())
         assertTrue(checkNotNull(second).isFile)
+    }
+
+    private companion object {
+        const val MAX_REQUEST_HEAD_CHARS = 8 * 1024
+
+        /**
+         * Reads the one request on [client] up to the blank line that ends its head. A single
+         * `read()` returns whatever has arrived so far; request bytes left unread when the socket
+         * closes turn the close into a reset, which can discard the response before it is read.
+         */
+        fun drainRequestHead(client: Socket) {
+            val input = client.getInputStream()
+            val head = StringBuilder()
+            while (!head.endsWith("\r\n\r\n") && head.length < MAX_REQUEST_HEAD_CHARS) {
+                val next = input.read()
+                if (next < 0) break
+                head.append(next.toChar())
+            }
+        }
     }
 }
