@@ -39,6 +39,57 @@ class CastPlaybackWatchdogsTest {
         )
     }
 
+    /** Field log: three of five reloads of an HD channel fired the 15s buffering timer while the
+     * reload itself was still loading through the proxy - one load succeeded 18s later and then
+     * played for minutes. Until the new load plays, only the byte-aware stall watchdog decides. */
+    @Test
+    fun `a reload still loading is judged by the stall watchdog, not the buffering timer`() = runTest {
+        val fixture = fixture(backgroundScope)
+        fixture.state.everPlayed = true
+        fixture.state.waitingOnOrigin = true
+        fixture.controller.watchLoad(fixture.state.generation, fixture.state.streamUrl)
+        runCurrent()
+
+        fixture.state.status = ReceiverStatus.BUFFERING
+        fixture.controller.onReceiverStatus(ReceiverStatus.BUFFERING)
+        advancePastSustainedTimeout()
+
+        assertTrue(fixture.failures.isEmpty())
+    }
+
+    @Test
+    fun `a new load retires a buffering timer that was already running`() = runTest {
+        val fixture = fixture(backgroundScope)
+        fixture.state.everPlayed = true
+        fixture.state.status = ReceiverStatus.BUFFERING
+        fixture.state.waitingOnOrigin = true
+        fixture.controller.onReceiverStatus(ReceiverStatus.BUFFERING)
+
+        fixture.controller.watchLoad(fixture.state.generation, fixture.state.streamUrl)
+        advancePastSustainedTimeout()
+
+        assertTrue(fixture.failures.isEmpty())
+    }
+
+    @Test
+    fun `once the new load plays, buffering arms the sustained timer again`() = runTest {
+        val fixture = fixture(backgroundScope)
+        fixture.state.everPlayed = true
+        fixture.controller.watchLoad(fixture.state.generation, fixture.state.streamUrl)
+        runCurrent()
+        fixture.state.status = ReceiverStatus.PLAYING
+        fixture.controller.onReceiverStatus(ReceiverStatus.PLAYING)
+
+        fixture.state.status = ReceiverStatus.BUFFERING
+        fixture.controller.onReceiverStatus(ReceiverStatus.BUFFERING)
+        advancePastSustainedTimeout()
+
+        assertEquals(
+            listOf(CastWatchdogFailure.SustainedBuffering(SUSTAINED_MILLIS, CastDeliveryMode.Proxy)),
+            fixture.failures,
+        )
+    }
+
     @Test
     fun `a real idle callback cancels the synthetic load stall`() = runTest {
         val fixture = fixture(backgroundScope)
