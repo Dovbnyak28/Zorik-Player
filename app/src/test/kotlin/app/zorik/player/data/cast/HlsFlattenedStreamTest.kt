@@ -64,6 +64,9 @@ class HlsFlattenedStreamTest {
      * [segmentPath] is what the playlist points at; only `/a.ts` is actually served, so passing
      * anything else gives a playlist whose segment this origin answers 404 to - a channel listed but
      * not deliverable, which is a real and common state for an IPTV origin.
+     *
+     * A path starting `/dropped` is read and then closed with no response at all - the
+     * connection-level failure (an edge that resets, a worker that dies) as opposed to a refusal.
      */
     private class Origin(
         private val segmentPath: String = "/a.ts",
@@ -112,6 +115,7 @@ class HlsFlattenedStreamTest {
             client.use {
                 val path = readRequestPath(it)
                 synchronized(hits) { hits.getOrPut(path) { AtomicInteger(0) }.incrementAndGet() }
+                if (path.startsWith("/dropped")) return@use
                 val (status, type, body) = when (path) {
                     "/live.m3u8" -> Triple("200 OK", "application/vnd.apple.mpegurl", playlist().toByteArray())
                     "/a.ts" -> Triple(
@@ -345,6 +349,66 @@ class HlsFlattenedStreamTest {
         assertEquals(1, origin.hitsFor("/gone-1.ts"))
         assertEquals(1, origin.hitsFor("/gone-2.ts"))
         assertEquals(1, origin.hitsFor("/gone-3.ts"))
+    }
+
+    /**
+     * HEAD treats a segment the origin drops before answering as "not TS" and asks the next one, so
+     * GET must too. Otherwise HEAD advertises MPEG-TS, GET gives up at the drop and serves the
+     * manifest, and the renderer gets the mismatch it does not recover from.
+     */
+    @Test
+    fun `a segment the origin drops before answering is skipped by GET as HEAD skips it`() {
+        val playlist = """
+            #EXTM3U
+            #EXT-X-TARGETDURATION:1
+            #EXTINF:1,
+            /dropped-1.ts
+            #EXTINF:1,
+            /a.ts
+            #EXT-X-ENDLIST
+        """.trimIndent()
+        val origin = Origin(playlistOverride = playlist).also { this.origin = it }
+        val stream = streamFor(origin) { true }
+        var headers = 0
+
+        val advertised = stream.canFlatten()
+        val wrote = stream.writeTo(ByteArrayOutputStream()) { headers++ }
+
+        assertTrue("HEAD looks past the dropped segment", advertised)
+        assertEquals("GET must serve the format HEAD advertised", advertised, wrote)
+        assertEquals(1, headers)
+        assertEquals(SEGMENT_BYTES.toLong(), stream.bytesWritten)
+        assertEquals("one probe for HEAD, one fetch for GET", 2, origin.hitsFor("/dropped-1.ts"))
+        assertEquals(2, origin.hitsFor("/a.ts"))
+    }
+
+    /**
+     * Once the response is a TS stream there is no manifest left to fall back to, and an origin that
+     * drops a connection mid-channel has failed: the stream ends there, as it always has.
+     */
+    @Test
+    fun `a segment the origin drops after the response is committed ends the stream`() {
+        val playlist = """
+            #EXTM3U
+            #EXT-X-TARGETDURATION:1
+            #EXTINF:1,
+            /a.ts
+            #EXTINF:1,
+            /dropped-1.ts
+            #EXTINF:1,
+            /a.ts
+            #EXT-X-ENDLIST
+        """.trimIndent()
+        val origin = Origin(playlistOverride = playlist).also { this.origin = it }
+        val stream = streamFor(origin) { true }
+        var headers = 0
+
+        val wrote = stream.writeTo(ByteArrayOutputStream()) { headers++ }
+
+        assertTrue(wrote)
+        assertEquals(1, headers)
+        assertEquals(1, origin.hitsFor("/dropped-1.ts"))
+        assertEquals("nothing after the drop may be fetched", 1, origin.hitsFor("/a.ts"))
     }
 
     @Test
