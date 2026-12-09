@@ -47,7 +47,10 @@ internal class CastWatchdogInputs(
  * this class only decides which timer should exist, guards it against stale loads/channels, and
  * reports one synthetic failure. Keeping both timers together prevents them from racing each
  * other: a real IDLE cancels the silent-load timer, while sustained-buffering recovery is armed
- * only after this channel has actually reached PLAYING once.
+ * only after this channel has actually reached PLAYING once, and never while a load is still
+ * being watched. Until the new load plays, the byte-aware stall watchdog alone decides: in the
+ * field the 15s buffering timer fired during three of five recovery reloads of an HD channel that
+ * were still loading through the proxy, and each reload aborted the transfer the next one needed.
  */
 internal class CastPlaybackWatchdogs(
     private val scope: CoroutineScope,
@@ -64,7 +67,12 @@ internal class CastPlaybackWatchdogs(
     fun onReceiverStatus(status: ReceiverStatus) {
         when (status) {
             ReceiverStatus.BUFFERING -> {
-                if (inputs.everReachedPlaying()) scheduleSustainedBuffering() else sustainedBufferingJob?.cancel()
+                val isLoadWatched = stallWatchdogJob?.isActive == true
+                if (inputs.everReachedPlaying() && !isLoadWatched) {
+                    scheduleSustainedBuffering()
+                } else {
+                    sustainedBufferingJob?.cancel()
+                }
             }
             // PLAYING and PAUSED both prove that the media loaded. IDLE is a real terminal signal
             // and drives recovery itself; leaving the synthetic stall timer alive would schedule
@@ -81,6 +89,7 @@ internal class CastPlaybackWatchdogs(
     }
 
     fun watchLoad(generation: Long, streamUrl: String) {
+        sustainedBufferingJob?.cancel()
         stallWatchdogJob?.cancel()
         stallWatchdogJob = scope.launch {
             var elapsed = 0L
