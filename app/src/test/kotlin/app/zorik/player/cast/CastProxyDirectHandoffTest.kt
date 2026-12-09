@@ -25,6 +25,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.locks.LockSupport
+import kotlin.concurrent.thread
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -407,6 +408,47 @@ class CastProxyDirectHandoffTest {
         }
     }
 
+    /** Field log, 2026-12-08: an origin took about 5s to answer its playlist. The receiver asked the
+     * proxy at once, the proxy was still waiting on the origin when the 4s tick counted zero bytes,
+     * and every reload restarted that wait - two attempts spent before a byte could arrive. */
+    @Test fun `a proxy still waiting on a slow origin is not reloaded at the first tick`() = runTest {
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        try {
+            Fixture().use { f ->
+                f.configureWifi()
+                f.startPreviousRemux()
+                val loads = mutableListOf<String>()
+                f.clientShadow.onLoad = { loads += checkNotNull(it.mediaInfo?.contentUrl) }
+                f.repository.setActiveChannel(CastChannel(1, SLOW_URL, "Slow"))
+                f.setReceiverStatus(ReceiverStatus.BUFFERING)
+                runCurrent()
+                advanceTimeBy(4_000)
+                runCurrent()
+                assertEquals(CastDeliveryMode.Proxy, f.repository.state.value.deliveryMode)
+                val proxyUrl = URI(loads.last())
+
+                // The receiver's first request through the proxy, which the origin holds.
+                val receiver = thread { runCatching { statusLine(proxyUrl) } }
+                assertTrue(f.slowRequestArrived.await(3, TimeUnit.SECONDS))
+                f.dispatchStatus(proxyUrl.toString(), "BUFFERING")
+                shadowOf(Looper.getMainLooper()).idle()
+                runCurrent()
+                advanceTimeBy(4_000)
+                runCurrent()
+
+                assertFalse(
+                    "A proxy waiting on its origin is not a stalled load",
+                    f.repository.state.value.isRecovering,
+                )
+                assertEquals("Direct load and one proxy load, no reload", 2, loads.size)
+                f.slowOrigin.countDown()
+                receiver.join(3_000)
+            }
+        } finally {
+            Dispatchers.resetMain()
+        }
+    }
+
     /** Field log, 2026-12-08: a provider answered 410 for a whole package. Each channel spent eight
      * reloads (~2.7 min) on the receiver before handing back. The proxy sees the 410 on the
      * receiver's first request; the receiver's own error must then end the cast, not queue a reload. */
@@ -512,14 +554,21 @@ class CastProxyDirectHandoffTest {
         private val context = ApplicationProvider.getApplicationContext<Application>()
         val liveBody = LiveTsBody()
         val originRequests = AtomicInteger()
+        /** [SLOW_URL] answers only once this is released - an origin still working on its playlist. */
+        val slowOrigin = CountDownLatch(1)
+        val slowRequestArrived = CountDownLatch(1)
         // Real proxy sockets and a real remux reader, with an intercepted origin so slot ownership
         // is deterministic: any direct request while the old response is open gets HTTP 403.
         val origin = OkHttpClient.Builder().addInterceptor { chain ->
             originRequests.incrementAndGet()
+            if (chain.request().url.toString() == SLOW_URL) {
+                slowRequestArrived.countDown()
+                slowOrigin.await(SLOW_ORIGIN_LIMIT_SECONDS, TimeUnit.SECONDS)
+            }
             val old = chain.request().url.toString() == PROXY_URL
             val status = when {
                 chain.request().url.toString() == GONE_URL -> 410
-                old || liveBody.closed.get() -> 200
+                old || liveBody.closed.get() || chain.request().url.toString() == SLOW_URL -> 200
                 else -> 403
             }
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
@@ -618,6 +667,7 @@ class CastProxyDirectHandoffTest {
         }
 
         override fun close() {
+            slowOrigin.countDown()
             scope.cancel()
             proxy.stop()
             oldReceiverSocket?.close()
@@ -658,6 +708,8 @@ class CastProxyDirectHandoffTest {
         const val PROXY_URL = "https://origin.example/old.ts"
         const val DIRECT_URL = "https://origin.example/new.m3u8"
         const val GONE_URL = "https://origin.example/gone.m3u8"
+        const val SLOW_URL = "https://origin.example/slow.m3u8"
+        const val SLOW_ORIGIN_LIMIT_SECONDS = 10L
         const val HLS_BODY = "#EXTM3U\n#EXT-X-TARGETDURATION:6\n#EXTINF:6,\nsegment1.ts\n#EXTINF:6,\nsegment2.ts\n"
 
         fun field(owner: Any, name: String): Any? = owner.javaClass.getDeclaredField(name)

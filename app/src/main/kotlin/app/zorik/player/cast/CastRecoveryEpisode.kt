@@ -42,4 +42,10 @@ internal class CastRecoveryEpisode {
     fun scheduled(decision: CastRecoveryDecision.Reload) {
         attempts = decision.attempt
     }
+
+    /** Gives back [decision]'s attempt when its reload never ran - unless the counter has since
+     * moved on (a stable-playback reset or a newer reload), which already decided the budget. */
+    fun refund(decision: CastRecoveryDecision.Reload) {
+        if (attempts == decision.attempt) attempts = decision.attempt - 1
+    }
 }

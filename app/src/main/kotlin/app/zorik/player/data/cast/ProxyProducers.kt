@@ -92,6 +92,11 @@ internal class ProxyProducers(
         synchronized(lock) { upstreamCalls.remove(call) }
     }
 
+    /** True while some receiver request is still open against an origin: tracked from before the
+     * Call executes until its handler has finished serving. A remux session's long-lived read is
+     * not counted - its handler releases the Call once the initial playlist is out. */
+    fun hasUpstreamCallInFlight(): Boolean = synchronized(lock) { upstreamCalls.isNotEmpty() }
+
     /** Admits [stream] for [resourceId]'s current owner only. */
     fun trackFlattened(stream: HlsFlattenedStream, resourceId: String, lease: RemuxRequestLease?): Boolean =
         synchronized(lock) {

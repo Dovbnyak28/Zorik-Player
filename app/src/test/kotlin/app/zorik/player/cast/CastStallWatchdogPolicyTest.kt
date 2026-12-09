@@ -1,6 +1,7 @@
 package app.zorik.player.cast
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CastStallWatchdogPolicyTest {
@@ -79,5 +80,38 @@ class CastStallWatchdogPolicyTest {
             isPlaying = false,
         )
         assertEquals(CastStallDecision.Fire, decision)
+    }
+
+    /** Field logs: slow IPTV origins took 4.8-5.3s to send the first playlist byte, so a silent
+     * first tick with the proxy's request still open is an origin at work, not a dead load. */
+    @Test
+    fun `a proxy still waiting on its origin keeps waiting through the first ticks`() {
+        listOf(CastStallWatchdogPolicy.TICK_MILLIS, CastStallWatchdogPolicy.TICK_MILLIS * 2).forEach { elapsed ->
+            val decision = CastStallWatchdogPolicy.decide(
+                elapsedMillis = elapsed,
+                bytesDeliveredThisTick = 0,
+                isPlaying = false,
+                isWaitingOnOrigin = true,
+            )
+            assertEquals("after ${elapsed}ms", CastStallDecision.KeepWaiting, decision)
+        }
+    }
+
+    @Test
+    fun `an origin that never answers fires at the origin wait limit`() {
+        val decision = CastStallWatchdogPolicy.decide(
+            elapsedMillis = CastStallWatchdogPolicy.ORIGIN_WAIT_MAX_MILLIS,
+            bytesDeliveredThisTick = 0,
+            isPlaying = false,
+            isWaitingOnOrigin = true,
+        )
+        assertEquals(CastStallDecision.Fire, decision)
+    }
+
+    @Test
+    fun `the origin wait limit stays inside the overall ceiling`() {
+        val ticks = CastStallWatchdogPolicy.ORIGIN_WAIT_MAX_MILLIS / CastStallWatchdogPolicy.TICK_MILLIS
+        assertEquals(3L, ticks)
+        assertTrue(CastStallWatchdogPolicy.ORIGIN_WAIT_MAX_MILLIS < CastStallWatchdogPolicy.MAX_WAIT_MILLIS)
     }
 }

@@ -92,7 +92,10 @@ internal class CastProxySession(
         }
     }
 
-    fun bytesServedToReceiver(): Long = server.bytesServedToReceiver()
+    fun deliveryProgress() = CastDeliveryProgress(
+        bytesServed = server.bytesServedToReceiver(),
+        isWaitingOnOrigin = server.hasUpstreamCallInFlight,
+    )
 
     fun confirmActiveSession() = server.confirmActiveSession()
 
