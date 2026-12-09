@@ -38,9 +38,18 @@ class HlsFlattenedStreamTest {
     private var origin: Origin? = null
     private var redirecting: RedirectingOrigin? = null
 
+    /**
+     * No silent retry. The fixture origins below close every connection after one response. Before
+     * they said so, OkHttp pooled each connection and sent the next request into a socket that was
+     * already closing; only its stale-connection retry made that work. On one loaded full-suite run
+     * the recovery did not happen: GET saw an IOException, stopped its probe window, and
+     * `/gone-2.ts` was never requested. With the retry off, such a fixture fails every run instead
+     * of once in a while.
+     */
     private val client = OkHttpClient.Builder()
         .connectTimeout(5, TimeUnit.SECONDS)
         .readTimeout(5, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(false)
         .build()
 
     @After
@@ -101,10 +110,7 @@ class HlsFlattenedStreamTest {
 
         private fun serve(client: Socket) {
             client.use {
-                val head = ByteArray(2048)
-                val read = it.getInputStream().read(head)
-                val line = String(head, 0, maxOf(read, 0)).lineSequence().firstOrNull().orEmpty()
-                val path = line.split(' ').getOrNull(1).orEmpty().substringBefore('?')
+                val path = readRequestPath(it)
                 synchronized(hits) { hits.getOrPut(path) { AtomicInteger(0) }.incrementAndGet() }
                 val (status, type, body) = when (path) {
                     "/live.m3u8" -> Triple("200 OK", "application/vnd.apple.mpegurl", playlist().toByteArray())
@@ -116,9 +122,7 @@ class HlsFlattenedStreamTest {
                     else -> Triple("404 Not Found", "text/plain", ByteArray(0))
                 }
                 val out = it.getOutputStream()
-                out.write(
-                    "HTTP/1.1 $status\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\n\r\n".toByteArray(),
-                )
+                out.write(responseHead(status, "Content-Type: $type", "Content-Length: ${body.size}"))
                 out.write(body)
                 out.flush()
             }
@@ -411,16 +415,11 @@ class HlsFlattenedStreamTest {
 
         private fun serve(client: Socket) {
             client.use {
-                val head = ByteArray(2048)
-                val read = it.getInputStream().read(head)
-                val line = String(head, 0, maxOf(read, 0)).lineSequence().firstOrNull().orEmpty()
-                val path = line.split(' ').getOrNull(1).orEmpty().substringBefore('?')
+                val path = readRequestPath(it)
                 synchronized(hits) { hits.getOrPut(path) { AtomicInteger(0) }.incrementAndGet() }
                 val out = it.getOutputStream()
                 if (path == "/live.m3u8") {
-                    out.write(
-                        ("HTTP/1.1 302 Found\r\nLocation: /cdn/v.m3u8\r\nContent-Length: 0\r\n\r\n").toByteArray(),
-                    )
+                    out.write(responseHead("302 Found", "Location: /cdn/v.m3u8", "Content-Length: 0"))
                     out.flush()
                     return@use
                 }
@@ -429,9 +428,7 @@ class HlsFlattenedStreamTest {
                     "/cdn/a.ts" -> Triple("200 OK", "video/mp2t", ByteArray(SEGMENT_BYTES) { 0x47 })
                     else -> Triple("404 Not Found", "text/plain", ByteArray(0))
                 }
-                out.write(
-                    "HTTP/1.1 $status\r\nContent-Type: $type\r\nContent-Length: ${body.size}\r\n\r\n".toByteArray(),
-                )
+                out.write(responseHead(status, "Content-Type: $type", "Content-Length: ${body.size}"))
                 out.write(body)
                 out.flush()
             }
@@ -535,5 +532,34 @@ class HlsFlattenedStreamTest {
         /** Enough passes to prove the loop came back for more, short enough to keep the test quick
          * at the 500ms refresh floor. */
         const val ALIVE_PASSES = 4
+
+        const val MAX_REQUEST_HEAD_CHARS = 8 * 1024
+
+        /**
+         * The path of the one request on [client], read up to the blank line that ends its head.
+         *
+         * A single `read()` returns whatever has arrived so far, which on a loaded machine need not
+         * be the whole request line. Reading the head to its end also keeps the request bytes from
+         * sitting unread when the socket closes, which would turn the close into a reset.
+         */
+        fun readRequestPath(client: Socket): String {
+            val input = client.getInputStream()
+            val head = StringBuilder()
+            while (!head.endsWith("\r\n\r\n") && head.length < MAX_REQUEST_HEAD_CHARS) {
+                val next = input.read()
+                if (next < 0) break
+                head.append(next.toChar())
+            }
+            val line = head.lineSequence().firstOrNull().orEmpty()
+            return line.split(' ').getOrNull(1).orEmpty().substringBefore('?')
+        }
+
+        /** Both fixture origins close the socket after one response, so every response says so. An
+         * HTTP/1.1 response without `Connection: close` invites the client to pool the connection
+         * and send its next request into a socket that is already closing. */
+        fun responseHead(status: String, vararg headers: String): ByteArray =
+            (listOf("HTTP/1.1 $status", "Connection: close") + headers + listOf("", ""))
+                .joinToString("\r\n")
+                .toByteArray()
     }
 }
