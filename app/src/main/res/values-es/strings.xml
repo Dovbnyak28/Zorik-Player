@@ -191,8 +191,8 @@
     <string name="settings_wrap_around_label">Volver al principio al llegar al final</string>
     <string name="settings_auto_skip_label">Omitir automáticamente canales no disponibles</string>
     <string name="settings_icon_sources_title">Paquetes de iconos de canales</string>
-    <string name="settings_icon_sources_hint">Añade un enlace a tu directorio de iconos. Los archivos deben llamarse tvg-id.png y coincidir con los identificadores de tu lista. Los paquetes se prueban en orden; no se usan los logos de la lista ni de la EPG.</string>
-    <string name="settings_icon_sources_empty">No hay paquetes. Los canales muestran sus iniciales hasta que añadas tus iconos.</string>
+    <string name="settings_icon_sources_hint">Añade un enlace a tu directorio de iconos. Los archivos deben llamarse tvg-id.png y coincidir con los identificadores de tu lista. Los paquetes se prueban en orden y tienen prioridad sobre los logos de la lista; no se usan los logos de la EPG.</string>
+    <string name="settings_icon_sources_empty">No hay paquetes. Los canales muestran los logos de la lista cuando los tiene y, si no, sus iniciales.</string>
     <string name="settings_icon_sources_placeholder">https://example.com/logos/</string>
     <string name="settings_icon_sources_add">Añadir paquete de iconos</string>
     <string name="settings_icon_sources_remove">Eliminar paquete de iconos</string>
@@ -267,7 +267,7 @@
     <string name="help_q5_title">¿Cómo funcionan los favoritos?</string>
     <string name="help_q5_body">Mantén pulsado un canal y elige «Añadir a favoritos», o usa la estrella del reproductor y de la vista de lista. El botón de orden en la pestaña Favoritos los ordena por posición en la lista, alfabéticamente o por cuándo los añadiste.</string>
     <string name="help_q6_title">¿Qué hacen los ajustes de logotipos de canales?</string>
-    <string name="help_q6_body">Elige si los logotipos de los canales se descargan y muestran, se muestran solo desde la caché o se sustituyen por marcadores. Con Premium, añade en Ajustes el enlace a tu propio paquete; los nombres de archivo deben coincidir con el tvg-id del canal. No se usan paquetes integrados ni logotipos de la lista o de la guía.</string>
+    <string name="help_q6_body">Elige si los logotipos de los canales se descargan y muestran, se muestran solo desde la caché o se sustituyen por marcadores. Con Premium, añade en Ajustes el enlace a tu propio paquete; los nombres de archivo deben coincidir con el tvg-id del canal. Si el paquete no tiene el archivo, se muestra el logotipo indicado en la lista. No se usan paquetes integrados ni logotipos de la guía.</string>
     <string name="help_q7_title">¿Qué es el temporizador de apagado?</string>
     <string name="help_q7_body">Toca el icono del temporizador en el reproductor para pausar la reproducción automáticamente tras 15, 30, 45 o 60 minutos. Sigue la cuenta atrás aunque cambies de canal, como el temporizador de apagado de un televisor físico.</string>
     <string name="help_q8_title">¿Dónde se guardan mis datos?</string>

@@ -3,6 +3,8 @@ import app.zorik.player.ui.theme.UaTheme
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -22,31 +24,46 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
+import app.zorik.player.core.concurrent.AppDispatchers
+import app.zorik.player.icons.LogoPlate
 import app.zorik.player.playlist.M3uChannel
 import app.zorik.player.ui.theme.AppTheme
 import app.zorik.player.ui.theme.AppIcons
 import app.zorik.player.ui.theme.AppThemePreviewParameter
 import app.zorik.player.ui.theme.Caption
 import app.zorik.player.ui.theme.ChannelAvatarColors
+import app.zorik.player.ui.theme.ChannelLogoPlateColors
 import app.zorik.player.ui.theme.ChannelLogoRadius
 import app.zorik.player.ui.theme.ChannelLogoSize
 import app.zorik.player.ui.theme.ZorikTheme
 import app.zorik.player.ui.theme.raisedSurface
 import java.io.File
+import kotlinx.coroutines.withContext
 
 private const val MAX_INITIALS = 2
 
 /** Initials at about a third of the tile: legible on a 40dp row icon, bold on a 96dp card. */
 private const val INITIALS_SCALE = 0.34f
 
+/** Margin between a logo and the edge of its plate, as a share of the tile. */
+private const val PLATE_INSET = 0.1f
+
+/** Smallest corner a logo that fills its plate is rounded to, on the largest tiles. */
+private val MIN_LOGO_RADIUS = 2.dp
+
 /**
- * A channel's resolved logo, falling back to its initials in a plain box while resolving, if none
- * is available, or if Coil fails to decode the file [resolveIcon] returned - a file IconDiskCache
- * already accepted as *a* recognized format (see ImageFormatDetector) can still fail to decode
- * (e.g. a malformed SVG, or a format accepted there but unsupported by the installed decoders), and
- * an empty square must never be a possible rendered state.
+ * A channel's resolved logo on its plate, falling back to its initials in a plain box while
+ * resolving, if none is available, or if Coil fails to decode the file [resolveIcon] returned - a
+ * file IconDiskCache already accepted as *a* recognized format (see ImageFormatDetector) can still
+ * fail to decode (e.g. a malformed SVG, or a format accepted there but unsupported by the installed
+ * decoders), and an empty square must never be a possible rendered state.
+ *
+ * The plate is light, or dark for a logo drawn in white (see LogoPlatePolicy), so a provider's logo
+ * stays visible whatever background it was drawn for.
  */
 @Composable
 fun ChannelIcon(
@@ -80,19 +97,34 @@ private fun ChannelIconContent(
     modifier: Modifier,
     size: Dp,
 ) {
-    // The outer key owns both the channel and selected-pack revision.
-    val iconFile by produceState<File?>(initialValue = null) {
-        value = resolveIcon(channel)
+    // The outer key owns both the channel and selected-pack revision. The plate is chosen before the
+    // logo is shown, so a white logo never flashes on the light plate first.
+    val logo by produceState<PlatedLogo?>(initialValue = null) {
+        val file = resolveIcon(channel) ?: return@produceState
+        value = PlatedLogo(file, withContext(AppDispatchers.io) { logoPlateFor(file) })
     }
-    var isDecodeError by remember(iconFile) { mutableStateOf(false) }
+    var isDecodeError by remember(logo) { mutableStateOf(false) }
+    val shown = logo
 
-    if (iconFile != null && !isDecodeError) {
-        AsyncImage(
-            model = iconFile,
-            contentDescription = null,
-            onState = { state -> isDecodeError = state is AsyncImagePainter.State.Error },
-            modifier = modifier.size(size).clip(RoundedCornerShape(ChannelLogoRadius)),
-        )
+    if (shown != null && !isDecodeError) {
+        // A logo that fills the plate (a picture with its own background) gets corners concentric
+        // with the plate's; transparent corners of an ordinary logo are unaffected.
+        val logoRadius = (ChannelLogoRadius - size * PLATE_INSET).coerceAtLeast(MIN_LOGO_RADIUS)
+        Box(
+            modifier = modifier
+                .size(size)
+                .clip(RoundedCornerShape(ChannelLogoRadius))
+                .background(plateColour(shown.plate))
+                .padding(size * PLATE_INSET),
+            contentAlignment = Alignment.Center,
+        ) {
+            AsyncImage(
+                model = shown.file,
+                contentDescription = null,
+                onState = { state -> isDecodeError = state is AsyncImagePainter.State.Error },
+                modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(logoRadius)),
+            )
+        }
     } else {
         // A coloured tile, stable per channel name, so logo-less playlists still scan by colour.
         // Initials are sized from the tile, not the font scale, so they never outgrow it.
@@ -112,6 +144,14 @@ private fun ChannelIconContent(
             )
         }
     }
+}
+
+/** A resolved logo file and the plate chosen for it, published together. */
+private class PlatedLogo(val file: File, val plate: LogoPlate)
+
+private fun plateColour(plate: LogoPlate) = when (plate) {
+    LogoPlate.LIGHT -> ChannelLogoPlateColors.light
+    LogoPlate.DARK -> ChannelLogoPlateColors.dark
 }
 
 /**

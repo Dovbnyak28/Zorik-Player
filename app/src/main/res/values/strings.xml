@@ -190,8 +190,8 @@
     <string name="settings_wrap_around_label">Wrap around at end of channel list</string>
     <string name="settings_auto_skip_label">Automatically skip unavailable channels</string>
     <string name="settings_icon_sources_title">Channel icon packs</string>
-    <string name="settings_icon_sources_hint">Add a link to your icon directory. Files must be named tvg-id.png, matching the channel IDs in your playlist. Packs are tried in the order shown; playlist and EPG logos are not used.</string>
-    <string name="settings_icon_sources_empty">No pack added. Channels show initials until you add your own icons.</string>
+    <string name="settings_icon_sources_hint">Add a link to your icon directory. Files must be named tvg-id.png, matching the channel IDs in your playlist. Packs are tried in the order shown and come before the playlist’s own logos; EPG logos are not used.</string>
+    <string name="settings_icon_sources_empty">No pack added. Channels show the playlist’s own logos where it has them, and initials otherwise.</string>
     <string name="settings_icon_sources_placeholder">https://example.com/logos/</string>
     <string name="settings_icon_sources_add">Add icon pack</string>
     <string name="settings_icon_sources_remove">Remove icon pack</string>
@@ -268,7 +268,7 @@
     <string name="help_q5_title">How do favorites work?</string>
     <string name="help_q5_body">Press and hold a channel and choose “Add to favorites”, or use the star in the player and in list view. The sort button on the Favorites tab orders them by playlist position, alphabetically, or by when you added them.</string>
     <string name="help_q6_title">What do the channel logo settings do?</string>
-    <string name="help_q6_body">Choose whether channel logos are downloaded and shown, shown only from cache, or replaced with placeholders. With Premium, add your own logo pack link in Settings; file names must match channel tvg-id values. No built-in packs or playlist/EPG logo fallbacks are used.</string>
+    <string name="help_q6_body">Choose whether channel logos are downloaded and shown, shown only from cache, or replaced with placeholders. With Premium, add your own logo pack link in Settings; file names must match channel tvg-id values. Without a matching pack file, the logo named in the playlist is shown. No built-in packs or EPG logos are used.</string>
     <string name="help_q7_title">What is the sleep timer?</string>
     <string name="help_q7_body">Tap the timer icon in the player to pause playback automatically after 15, 30, 45, or 60 minutes. It keeps counting down even if you switch channels, like a physical TV’s sleep timer.</string>
     <string name="help_q8_title">Where is my data stored?</string>

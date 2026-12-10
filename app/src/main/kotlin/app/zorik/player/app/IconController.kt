@@ -109,7 +109,7 @@ class IconController(
         if (iconDisplayMode == IconDisplayMode.PLACEHOLDERS) return null
         val cacheLease = acquireIconCacheLease()
         return try {
-            iconRepository.resolveIconFile(channel.tvgId)
+            iconRepository.resolveIconFile(channel.tvgId, channel.tvgLogo)
         } finally {
             releaseIconCacheLease(cacheLease)
         }
@@ -124,7 +124,8 @@ class IconController(
      * a TV showing one channel at a time. Suppressing artwork there would leave the receiver on a
      * bare title for a setting the user picked to keep the channel list light.
      */
-    fun castArtworkUrl(channel: M3uChannel): String? = iconRepository.castArtworkUrl(channel.tvgId)
+    fun castArtworkUrl(channel: M3uChannel): String? =
+        iconRepository.castArtworkUrl(channel.tvgId, channel.tvgLogo)
 
     private fun onSourcesChanged() {
         cancelPrefetch()
@@ -181,7 +182,7 @@ class IconController(
         // Register/unregister may synchronously call framework code. Keep it outside the lock:
         // callbacks are allowed to re-enter startPrefetchJob(), whose guard uses the same lock.
         previousWatcher?.close()
-        val newWatcher = if (iconRepository.customIconSources().isEmpty()) null else awaitNetwork {
+        val newWatcher = if (!hasLogoSources(channels)) null else awaitNetwork {
             val isCurrent = synchronized(prefetchLifecycleLock) {
                 !disposed && watcherGeneration == registrationGeneration
             }
@@ -401,6 +402,10 @@ class IconController(
         }
     }
 
+    /** A pass needs something to fetch from: a user pack, or a channel that names its own logo. */
+    private fun hasLogoSources(channels: List<M3uChannel>): Boolean =
+        iconRepository.customIconSources().isNotEmpty() || channels.any { !it.tvgLogo.isNullOrBlank() }
+
     private suspend fun selectPrefetchChannels(
         channels: List<M3uChannel>,
         iconDisplayMode: IconDisplayMode,
@@ -411,7 +416,7 @@ class IconController(
             IconDisplayMode.CACHE_LIMITED -> LIMITED_PREFETCH_LIMIT
             IconDisplayMode.PLACEHOLDERS -> null
         }
-        val shouldSkip = limit == null || channels.isEmpty() || iconRepository.customIconSources().isEmpty() ||
+        val shouldSkip = limit == null || channels.isEmpty() || !hasLogoSources(channels) ||
             context.deviceTier == DeviceTier.LOW_END ||
             PlaybackActivity.isActive.value
         return if (shouldSkip) {

@@ -45,23 +45,66 @@ class UserIconPackPolicyTest {
         assertTrue(repository.customIconSources().isEmpty())
     }
 
-    @Test fun `playlist logo metadata is never fetched when no pack was added`() = runBlocking {
+    @Test fun `the playlist logo is shown when no pack was added`() = runBlocking {
         Origin().use { origin ->
             val repository = IconRepository(application)
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
             val controller = IconController(AppPreferences(application), repository,
                 IconPrefetcher(application, repository), scope, {})
             try {
-                val channel = M3uChannel("Channel", "https://unused.test/live", tvgId = "channel",
-                    tvgLogo = "${origin.base}/provider-logo.png")
-                assertNull(controller.resolveChannelIcon(channel, IconDisplayMode.CACHE))
-                assertNull(controller.castArtworkUrl(channel))
+                val logo = "${origin.base}/provider-logo.png"
+                val channel = M3uChannel("Channel", "https://unused.test/live", tvgId = "channel", tvgLogo = logo)
+                assertNull("the minimal detail level loads no logo at all",
+                    controller.resolveChannelIcon(channel, IconDisplayMode.PLACEHOLDERS))
                 assertEquals(0, origin.requests.get())
+                assertNotNull(controller.resolveChannelIcon(channel, IconDisplayMode.CACHE))
+                assertEquals("GET /provider-logo.png HTTP/1.1", origin.requestLine.get())
+                assertEquals("the receiver is shown the same logo", logo, controller.castArtworkUrl(channel))
+                assertEquals(1, origin.requests.get())
             } finally {
                 controller.dispose()
                 scope.cancel()
             }
         }
+    }
+
+    @Test fun `a playlist logo needs no channel ID`() = runBlocking {
+        Origin().use { origin ->
+            assertNotNull(IconRepository(application).resolveIconFile(null, "${origin.base}/no-id.png"))
+            assertEquals(1, origin.requests.get())
+        }
+    }
+
+    @Test fun `a user pack wins over the playlist logo`() = runBlocking {
+        Origin().use { pack ->
+            Origin().use { playlist ->
+                val repository = IconRepository(application)
+                repository.addCustomIconSource(pack.base)
+                val logo = "${playlist.base}/logo.png"
+                assertNotNull(repository.resolveIconFile("channel", logo))
+                assertEquals(1, pack.requests.get())
+                assertEquals(0, playlist.requests.get())
+                assertEquals("${pack.base}/channel.png", repository.castArtworkUrl("channel", logo))
+            }
+        }
+    }
+
+    @Test fun `a pack without the file falls back to the playlist logo`() = runBlocking {
+        Origin(code = "404 Not Found").use { pack ->
+            Origin().use { playlist ->
+                val repository = IconRepository(application)
+                repository.addCustomIconSource(pack.base)
+                assertNotNull(repository.resolveIconFile("channel", "${playlist.base}/logo.png"))
+                assertEquals(1, pack.requests.get())
+                assertEquals(1, playlist.requests.get())
+            }
+        }
+    }
+
+    @Test fun `an unsafe playlist logo is never requested`() = runBlocking {
+        val repository = IconRepository(application)
+        assertNull(repository.resolveIconFile("channel", "file:///data/data/app.zorik.player/files/secret.png"))
+        assertNull(repository.castArtworkUrl("channel", "content://media/external/images/1"))
     }
 
     @Test fun `user pack downloads the matching channel ID and survives repository recreation`() = runBlocking {
