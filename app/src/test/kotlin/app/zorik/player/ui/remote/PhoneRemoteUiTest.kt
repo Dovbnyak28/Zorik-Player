@@ -59,6 +59,21 @@ class PhoneRemoteUiTest {
         rule.onNodeWithText(context.getString(R.string.common_close)).performScrollTo().assertIsDisplayed()
     }
 
+    /** A number pad set to Arabic or Persian types that script's digits; pairing must still work. */
+    @Test fun `address and code typed in eastern arabic digits reach pairing as ascii`() {
+        var connected: Pair<String, String>? = null
+        rule.setContent {
+            ZorikTheme(AppTheme.CINEMA) {
+                PhoneRemoteDialog(PhoneRemoteMode.REMOTE, {}, PhoneRemoteState(),
+                    { address, code -> connected = address to code }, { true }, {})
+            }
+        }
+        rule.onNodeWithTag("remote_address").performScrollTo().performTextInput("١٩٢.١٦٨.١.٢٠:٤٥٦٧")
+        rule.onNodeWithTag("remote_code").performScrollTo().performTextInput("١٢٣٤٥٦٧٨")
+        rule.onNodeWithText(context.getString(R.string.remote_connect)).performScrollTo().performClick()
+        assertEquals("192.168.1.20:4567" to "12345678", connected)
+    }
+
     @Test fun `D-pad emits one command per press and mode change replaces controls`() {
         val mode = mutableStateOf(PhoneRemoteMode.REMOTE)
         val commands = mutableListOf<RemoteCommand>()

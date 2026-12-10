@@ -73,9 +73,7 @@ fun ParentalControlPinDialog(
             Column {
                 OutlinedTextField(
                     value = pin,
-                    onValueChange = {
-                        if (it.length <= ParentalControlPinPolicy.PIN_LENGTH && it.all(Char::isDigit)) pin = it
-                    },
+                    onValueChange = { typed -> ParentalControlPinPolicy.acceptInput(typed)?.let { pin = it } },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
