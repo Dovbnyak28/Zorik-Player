@@ -91,6 +91,13 @@ byte, once over 8s: firing at the first 4s tick reloaded a load that was about t
 reload restarted the same wait. An open upstream request buys up to 12s in total (three ticks); a
 receiver that has asked the proxy for nothing still fires on the first tick.
 
+While the stall watchdog is watching a load, the mid-stream buffering timer
+(`CastPlaybackWatchdogs`, 15s of `BUFFERING` once the channel has played) stays off, and a new load
+cancels it. That timer ignores bytes, so during a recovery reload it used to fire first: three of
+five reloads of an HD channel in one device log were cut off at 15s while still loading, and one of
+them succeeded 18s later and then played for minutes. The buffering timer arms again only once the
+new load reaches `PLAYING`.
+
 It used to be a flat 4s too, and that could not work. On the proxy path every byte goes
 origin → phone → receiver, and one segment of an HD channel measured 3.6-6.5MB taking ~2-3s to move;
 a receiver buffering two of them cannot report `PLAYING` inside 4s. A device capture of one channel

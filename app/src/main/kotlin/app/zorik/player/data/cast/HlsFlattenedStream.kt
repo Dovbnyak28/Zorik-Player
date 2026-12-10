@@ -161,7 +161,7 @@ internal class HlsFlattenedStream(
             // this function returns, and it is false.
             if (!hasViableResponse(headersSent)) break
             playlist = when {
-                segmentPass.clientGone -> null
+                segmentPass.streamEnded -> null
                 // A finished playlist will never grow, so there is nothing left to wait for. Rare
                 // for a live channel and ordinary for a catch-up one.
                 current.hasEndList -> {
@@ -196,23 +196,35 @@ internal class HlsFlattenedStream(
             .iterator()
         var responseStarted = headersSent
         var segmentsBeforeCommit = 0
-        var clientGone = false
+        var streamEnded = false
 
         // The same bounded prefix is probed by HEAD. Before the first valid TS bytes exist, that
         // is the complete format decision; after commitment, the live playlist may be streamed
         // without limiting its window.
-        while (iterator.hasNext() && !clientGone && isWithinProbeWindow(responseStarted, segmentsBeforeCommit)) {
+        while (iterator.hasNext() && !streamEnded && isWithinProbeWindow(responseStarted, segmentsBeforeCommit)) {
             val segmentUrl = iterator.next()
             if (!responseStarted) segmentsBeforeCommit++
-            val stillConnected = streamSegment(segmentUrl, output) {
+            val outcome = streamSegment(segmentUrl, output) {
                 if (!responseStarted) {
                     onHeadersNeeded()
                     responseStarted = true
                 }
             }
-            clientGone = !stillConnected
+            streamEnded = when (outcome) {
+                SegmentOutcome.Continue -> false
+                SegmentOutcome.ReceiverGone -> true
+                // Before commitment the manifest is still there to fall back to, and HEAD's probe
+                // ([isMpegTsSegment]) counts a fetch the origin broke off as one more segment that
+                // is not TS and asks the next. GET has to decide the same way inside the same
+                // window, or HEAD advertises MPEG-TS and GET serves the manifest. After commitment
+                // the origin has failed mid-channel, and the stream ends there.
+                SegmentOutcome.OriginFailed -> responseStarted || stopped
+            }
+            if (outcome == SegmentOutcome.OriginFailed && !streamEnded) {
+                AppLog.d(TAG) { "Flattened stream segment failed before commitment; probing the next, as HEAD does" }
+            }
         }
-        return SegmentPassResult(clientGone, responseStarted)
+        return SegmentPassResult(streamEnded, responseStarted)
     }
 
     private fun isWithinProbeWindow(responseStarted: Boolean, segmentsBeforeCommit: Int): Boolean =
@@ -243,7 +255,20 @@ internal class HlsFlattenedStream(
      */
     private data class Fetched(val requestUrl: String, val base: String, val playlist: HlsMediaPlaylist)
 
-    private data class SegmentPassResult(val clientGone: Boolean, val headersSent: Boolean)
+    /** [streamEnded]: the renderer hung up, or the origin failed after the response was committed. */
+    private data class SegmentPassResult(val streamEnded: Boolean, val headersSent: Boolean)
+
+    /** What one segment fetch leaves the pass free to do; see [streamSegment]. */
+    private enum class SegmentOutcome {
+        /** Served, or refused/unplayable and skipped: the pass moves on to the next segment. */
+        Continue,
+
+        /** The renderer closed its socket. Nothing is reading, whatever was committed. */
+        ReceiverGone,
+
+        /** The origin broke off the request: connect, reset, or a read that failed partway. */
+        OriginFailed,
+    }
 
     /**
      * The media playlist to replay, following at most one level of master playlist.
@@ -328,22 +353,23 @@ internal class HlsFlattenedStream(
     }
 
     /**
-     * False once the client has gone or the origin has - either way there is nothing left to do,
-     * and the loop above stops rather than fetching a stream nobody is reading.
+     * Which side, if either, failed. A renderer that hung up ends the pass: there is no point
+     * fetching a stream nobody is reading. An origin that broke off the request ends it only once
+     * the response is committed, which only the caller knows - see [streamPlaylistSegments].
      *
      * [onBytesComing] fires only after the first non-empty read from the origin. That ordering is
      * the whole point of it: it is what commits the response to being a flattened stream, and
      * committing on a segment that is 404 or an empty HTTP 200 leaves the renderer holding an
      * endless empty body with no way back to the manifest.
      */
-    private fun streamSegment(url: String, output: OutputStream, onBytesComing: () -> Unit): Boolean = try {
+    private fun streamSegment(url: String, output: OutputStream, onBytesComing: () -> Unit): SegmentOutcome = try {
         executeCall(url) { response ->
             if (!response.isSuccessful) {
                 // One refused segment is not the end of a channel: an origin that limits concurrent
                 // connections rejects the occasional fetch, and the next one usually succeeds. The
                 // gap is a glitch, which is better than ending the stream over it.
                 AppLog.w(TAG) { "Flattened stream segment returned HTTP ${response.code}; skipping it" }
-                true
+                SegmentOutcome.Continue
             } else {
                 val copied = copyToClient(
                     input = response.body.byteStream(),
@@ -353,7 +379,7 @@ internal class HlsFlattenedStream(
                 if (!copied) {
                     AppLog.w(TAG) { "Flattened stream segment was empty or not MPEG-TS; skipping it" }
                 }
-                true
+                SegmentOutcome.Continue
             }
         }
     } catch (e: ReceiverStreamException) {
@@ -363,13 +389,13 @@ internal class HlsFlattenedStream(
             "Flattened stream receiver disconnected: ${e.cause?.javaClass?.simpleName ?: e.javaClass.simpleName}, " +
                 "delivered=${bytesWritten}B"
         }
-        false
+        SegmentOutcome.ReceiverGone
     } catch (e: OriginStreamException) {
         AppLog.w(TAG) {
             "Flattened stream origin failed: ${e.cause?.javaClass?.simpleName ?: e.javaClass.simpleName}, " +
                 "delivered=${bytesWritten}B"
         }
-        false
+        SegmentOutcome.OriginFailed
     } catch (e: IOException) {
         // Call setup failures (DNS, connect timeout, TLS) do not pass through copyToClient and are
         // therefore origin-side by definition. Keep the generic fallback for an unexpected I/O
@@ -377,7 +403,7 @@ internal class HlsFlattenedStream(
         AppLog.w(TAG) {
             "Flattened stream origin request failed: ${e.javaClass.simpleName}, delivered=${bytesWritten}B"
         }
-        false
+        SegmentOutcome.OriginFailed
     }
 
     /**
