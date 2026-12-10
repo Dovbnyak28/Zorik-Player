@@ -34,4 +34,19 @@ class ChannelPickerSearchTest {
         }
         assertEquals(64, visited)
     }
+
+    @Test fun `the player's picker matches by the same rule as the playlist search`() {
+        val session = listOf(
+            M3uChannel("HBO   Max", "https://example.test/hbo"),
+            M3uChannel("Ch 7", "https://example.test/7", tvgName = "Discovery Channel"),
+            M3uChannel("П\u2019ятий канал", "https://example.test/5"),
+            M3uChannel("Sport\u00A0HD", "https://example.test/sport"),
+        )
+        val groups = listOf(GroupedChannels(ChannelGroup.Custom("All"), session))
+        for (query in listOf("hbo max", "discovery", "п'ятий", "sport hd", "SPORT\u00A0HD", "missing")) {
+            val playlist = (ChannelSearch.search(groups, query) as ChannelSearchOutcome.Matches)
+                .results.map { session.indexOf(it.channel) }
+            assertEquals("query=$query", playlist, ChannelPickerSearch.search(session, query, null).positions)
+        }
+    }
 }
