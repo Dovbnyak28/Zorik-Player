@@ -21,7 +21,8 @@ app-private storage; Android backup is disabled and the privacy policy discloses
 ## Why two icon caches?
 
 `data/icons/IconDiskCache` is *our* cache: it's where `IconRepository` looks first and what the
-priority chain (tvg-logo → EPG icon → CDN-by-tvg-id) writes into after magic-byte validation. Coil's
+priority chain (user packs by tvg-id → the playlist's own tvg-logo) writes into after magic-byte
+validation. EPG artwork and built-in CDNs are not sources (see `icons/IconResolver.candidates`). Coil's
 disk cache is separate and smaller - it's Coil's own bookkeeping for whatever it decodes, not a
 substitute for the validation/priority logic above. `AsyncImage` in the UI is always pointed at a
 `File` our repository already resolved; Coil never fetches a channel icon URL on its own.

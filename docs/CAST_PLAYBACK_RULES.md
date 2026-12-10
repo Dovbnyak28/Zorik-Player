@@ -130,13 +130,11 @@ moment. Proxy playback succeeding on the same stream moments later rules that ou
 
 ### Artwork
 
-The load request carries the channel's `tvg-logo` as a `WebImage`, so the receiver shows the channel
-logo rather than a bare title on black. Channels whose icon comes from the EPG or the CDN fallback
-instead (see `icons/IconResolver.candidates`, which is the full precedence the app's own UI uses)
-send no artwork: that chain needs the EPG index, which lives in `AppViewModel`, and the cast load is
-built from `PlayerViewModel`. Closing that gap means plumbing an `epgIconUrlFor`-style lookup down
-to the cast layer. `cast load: artwork=<bool>` records which case a channel hit, without ever
-logging the url.
+The load request carries the channel logo as a `WebImage`, so the receiver shows it rather than a
+bare title on black. It is the first entry of `icons/IconResolver.candidates`, the same order the
+app's own UI uses: a user pack's file for the channel's tvg-id, else the playlist's `tvg-logo`. The
+receiver fetches that address itself and nothing checks it first. EPG artwork is never sent.
+`cast load: artwork=<bool>` records whether a channel had one, without ever logging the url.
 
 ### In-band diagnostics and cache
 

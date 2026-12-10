@@ -7,6 +7,7 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import app.zorik.player.core.concurrent.runCatchingNonFatal
 import app.zorik.player.icons.IconMemoryCacheKey
+import app.zorik.player.icons.PlaylistLogoPolicy
 import app.zorik.player.icons.PrefetchGate
 import app.zorik.player.log.AppLog
 import app.zorik.player.playlist.M3uChannel
@@ -36,7 +37,7 @@ internal fun iconPrefetchWork(
 ): List<IconPrefetchWork> {
     val unique = linkedMapOf<String, IconPrefetchWork>()
     for (channel in channels) {
-        val key = IconMemoryCacheKey.of(channel.tvgId)
+        val key = IconMemoryCacheKey.of(channel.tvgId, PlaylistLogoPolicy.safeUrl(channel.tvgLogo))
         val previous = unique[key]
         unique[key] = if (previous == null) {
             IconPrefetchWork(channel, progressWeight = 1)
@@ -80,7 +81,7 @@ class IconPrefetcher(context: Context, private val iconRepository: IconRepositor
                             // Throwing ends the producer too; merely breaking the workers could
                             // leave it suspended forever on the bounded queue's send().
                             if (!canPrefetch(wifiOnly)) throw PrefetchNetworkUnavailable()
-                            iconRepository.resolveIconFile(item.channel.tvgId)
+                            iconRepository.resolveIconFile(item.channel.tvgId, item.channel.tvgLogo)
                             progressMutex.withLock {
                                 completed += item.progressWeight
                                 onProgress(PrefetchProgress(completed, channels.size))

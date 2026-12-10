@@ -43,8 +43,8 @@ class UserIconPackUiTest {
             }
         }
         rule.onNodeWithText("Пакети іконок каналів").assertExists()
-        rule.onNodeWithText("Пакетів ще немає. Канали показуватимуть ініціали, доки ви не додасте власні іконки.")
-            .assertExists()
+        val emptyState = "Пакетів ще немає. Канали показують логотипи з плейлиста, якщо він їх має, а решта — ініціали."
+        rule.onNodeWithText(emptyState).assertExists()
         rule.onNodeWithText("https://cdn.epg.one/logo/", substring = true).assertDoesNotExist()
         rule.onNodeWithContentDescription("Додати пакет іконок").assertIsNotEnabled()
         rule.onNode(hasSetTextAction()).performTextInput("https://icons.example.test/logos/")

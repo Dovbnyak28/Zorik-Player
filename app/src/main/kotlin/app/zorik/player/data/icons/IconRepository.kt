@@ -15,6 +15,7 @@ import app.zorik.player.icons.IconMemoryCacheKey
 import app.zorik.player.icons.IconResolver
 import app.zorik.player.icons.CustomIconSourcePolicy
 import app.zorik.player.icons.ImageFormatDetector
+import app.zorik.player.icons.PlaylistLogoPolicy
 import app.zorik.player.core.io.BoundedByteReader
 import app.zorik.player.core.io.BoundedBytesResult
 import app.zorik.player.log.AppLog
@@ -34,9 +35,9 @@ import okhttp3.Request
 private data class CachedIcon(val file: File?, val miss: FailureRecord?)
 
 /**
- * Resolves channel logos only through packs explicitly added by the user, consulting/populating
- * [IconDiskCache] and [IconFailureStore]. Playlist/EPG metadata and old automatic cache entries
- * are not logo sources.
+ * Resolves channel logos through packs explicitly added by the user and then the playlist's own
+ * `tvg-logo` (see [IconResolver.candidates]), consulting/populating [IconDiskCache] and
+ * [IconFailureStore]. EPG artwork and old automatic cache entries are not logo sources.
  *
  * [memoryCache] sits in front of all of that: [IconDiskCache] still hits actual disk I/O on every
  * call, and a channel with no resolvable icon would otherwise repeat the full candidate chain
@@ -130,10 +131,12 @@ class IconRepository(
         invalidateMemoryCache()
     }
 
-    suspend fun resolveIconFile(tvgId: String?): File? {
-        // With no matching ID/pack there is no disk or network work to schedule per visible row.
-        if (tvgId.isNullOrBlank()) return null
-        val cacheKey = IconMemoryCacheKey.of(tvgId)
+    suspend fun resolveIconFile(tvgId: String?, tvgLogo: String? = null): File? {
+        val playlistLogo = PlaylistLogoPolicy.safeUrl(tvgLogo)
+        // With no channel ID and no playlist logo there is no disk or network work to schedule
+        // per visible row.
+        if (tvgId.isNullOrBlank() && playlistLogo == null) return null
+        val cacheKey = IconMemoryCacheKey.of(tvgId, playlistLogo)
         val sources: List<String>
         val cached: CachedIcon?
         val generation = synchronized(cacheLock) {
@@ -142,14 +145,15 @@ class IconRepository(
             cacheGeneration
         }
         return when {
-            sources.isEmpty() -> null
+            sources.isEmpty() && playlistLogo == null -> null
             cached != null -> cached.file
-            else -> resolveAndPublishIcon(tvgId, cacheKey, sources, generation)
+            else -> resolveAndPublishIcon(tvgId, playlistLogo, cacheKey, sources, generation)
         }
     }
 
     private suspend fun resolveAndPublishIcon(
-        tvgId: String,
+        tvgId: String?,
+        playlistLogo: String?,
         cacheKey: String,
         sources: List<String>,
         generation: Long,
@@ -160,7 +164,7 @@ class IconRepository(
             if (generation == cacheGeneration) cachedIcon(cacheKey) else null
         }
         if (cached != null) cached.file else {
-            val resolved = resolveIconFileUncached(tvgId, sources, generation)
+            val resolved = resolveIconFileUncached(tvgId, playlistLogo, sources, generation)
             publishResolvedIcon(cacheKey, sources, generation, resolved)
         }
     }
@@ -200,10 +204,11 @@ class IconRepository(
      */
     private suspend fun resolveIconFileUncached(
         tvgId: String?,
+        playlistLogo: String?,
         sources: List<String>,
         generation: Long,
     ): File? = withContext(ioDispatcher) {
-        val candidates = IconResolver.candidates(tvgId, sources)
+        val candidates = IconResolver.candidates(tvgId, sources, playlistLogo)
         for (candidate in candidates) {
             if (sources != customBaseUrls()) return@withContext null
             resolveCandidate(candidate, generation)?.let { return@withContext it }
@@ -224,15 +229,16 @@ class IconRepository(
 
     /**
      * The URL a Cast receiver should be given as artwork for this channel, picked out of the same
-     * candidate chain [resolveIconFile] walks. [CastArtworkPolicy] selects the first user pack;
-     * the receiver fetches that URL itself, so availability is not verified here.
+     * candidate chain [resolveIconFile] walks. [CastArtworkPolicy] selects the first user pack,
+     * else the playlist's `tvg-logo`; the receiver fetches that URL itself, so availability is not
+     * verified here.
      *
      * Unlike its two neighbours this touches neither disk nor network: it builds the chain and
      * picks a URL out of it, so it is safe to call straight from the main thread while switching
      * channels. The receiver does its own fetching.
      */
-    fun castArtworkUrl(tvgId: String?): String? {
-        val candidates = IconResolver.candidates(tvgId, customBaseUrls())
+    fun castArtworkUrl(tvgId: String?, tvgLogo: String? = null): String? {
+        val candidates = IconResolver.candidates(tvgId, customBaseUrls(), tvgLogo)
         val url = CastArtworkPolicy.artworkUrl(candidates)
         // `cast load: artwork=false` in CastSessionRepository says a receiver got no picture; it
         // cannot say why: no selected pack or no matching channel ID both yield no artwork.

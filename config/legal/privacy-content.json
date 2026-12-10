@@ -1,5 +1,5 @@
 {
-  "updated": "2026-11-21",
+  "updated": "2026-12-10",
   "languages": {
     "en": {
       "name": "English",
@@ -12,7 +12,7 @@
         ],
         [
           "Provider and icon requests",
-          "Requests go from your device to the configured playlist/guide providers and explicitly added icon-pack directories. Provider URLs may contain credentials. The app’s channel-icon resolver does not use playlist or EPG logo fields as fallback image sources. Providers receive normal request metadata, including IP address and user-agent, and operate under their own terms."
+          "Requests go from your device to the configured playlist/guide providers, explicitly added icon-pack directories and the logo addresses a playlist gives for its channels (tvg-logo). Provider URLs may contain credentials. A matching icon-pack file is used first; otherwise the playlist’s logo is downloaded. EPG logo fields are not used as image sources, and the “Minimal” detail level downloads no logos. Providers and logo hosts receive normal request metadata, including IP address and user-agent, and operate under their own terms."
         ],
         [
           "Casting and phone-to-TV control",
@@ -55,7 +55,7 @@
         ],
         [
           "Запити до провайдерів та іконки",
-          "Запити йдуть із пристрою до налаштованих джерел плейлиста/телепрограми та явно доданих каталогів паків іконок. Посилання можуть містити облікові дані. Резолвер іконок каналів не використовує поля логотипів плейлиста чи EPG як резервні джерела зображень. Провайдери отримують звичайні мережеві метадані, зокрема IP-адресу й user-agent, і діють за власними умовами."
+          "Запити йдуть із пристрою до налаштованих джерел плейлиста/телепрограми, явно доданих каталогів паків іконок і адрес логотипів, які плейлист указує для своїх каналів (tvg-logo). Посилання можуть містити облікові дані. Спершу використовується відповідний файл із паку іконок; якщо його немає, завантажується логотип із плейлиста. Поля логотипів EPG не використовуються як джерела зображень, а рівень деталізації «Мінімально» не завантажує логотипів. Провайдери й сервери логотипів отримують звичайні мережеві метадані, зокрема IP-адресу й user-agent, і діють за власними умовами."
         ],
         [
           "Трансляція та керування з телефона",
@@ -98,7 +98,7 @@
         ],
         [
           "Провайдеры и иконки",
-          "Запросы идут с устройства к настроенным источникам плейлистов/телегида и явно добавленным каталогам паков иконок. Ссылки могут содержать учётные данные. Резолвер иконок каналов не использует поля логотипов плейлиста или EPG как запасные источники изображений. Провайдеры получают обычные сетевые метаданные, включая IP-адрес и user-agent, и действуют по своим условиям."
+          "Запросы идут с устройства к настроенным источникам плейлистов/телегида, явно добавленным каталогам паков иконок и адресам логотипов, которые плейлист указывает для своих каналов (tvg-logo). Ссылки могут содержать учётные данные. Сначала используется подходящий файл из пака иконок; если его нет, загружается логотип из плейлиста. Поля логотипов EPG не используются как источники изображений, а уровень детализации «Минимально» не загружает логотипы. Провайдеры и серверы логотипов получают обычные сетевые метаданные, включая IP-адрес и user-agent, и действуют по своим условиям."
         ],
         [
           "Трансляция и управление с телефона",
@@ -141,7 +141,7 @@
         ],
         [
           "Solicitudes a proveedores e iconos",
-          "Las solicitudes salen de tu dispositivo hacia los proveedores de listas/guías y los directorios de iconos que añadas expresamente. Las direcciones pueden contener credenciales. El resolvedor de iconos no utiliza como alternativa los logotipos de listas o guías. Los proveedores reciben metadatos normales, como IP y agente de usuario, y aplican sus propias condiciones."
+          "Las solicitudes salen de tu dispositivo hacia los proveedores de listas/guías, los directorios de iconos que añadas expresamente y las direcciones de logotipos que la lista indica para sus canales (tvg-logo). Las direcciones pueden contener credenciales. Primero se usa el archivo correspondiente del paquete de iconos; si no existe, se descarga el logotipo de la lista. No se usan los logotipos de la EPG como fuente de imágenes, y el nivel de detalle «Mínimo» no descarga logotipos. Los proveedores y los servidores de logotipos reciben metadatos normales, como IP y agente de usuario, y aplican sus propias condiciones."
         ],
         [
           "Transmisión y control del televisor",

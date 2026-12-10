@@ -5,8 +5,40 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class IconResolverTest {
-    @Test fun `no user pack means no automatic candidates`() {
+    @Test fun `no user pack and no playlist logo means no candidates`() {
         assertTrue(IconResolver.candidates("ch1").isEmpty())
+    }
+
+    @Test fun `the playlist logo follows the user packs`() {
+        assertEquals(
+            listOf(
+                IconCandidate("https://pack.example/ch1.png"),
+                IconCandidate("https://provider.example/logos/one.png?size=256"),
+            ),
+            IconResolver.candidates(
+                "ch1",
+                listOf("https://pack.example"),
+                " https://provider.example/logos/one.png?size=256 ",
+            ),
+        )
+    }
+
+    @Test fun `a playlist logo needs neither a pack nor a channel ID`() {
+        assertEquals(
+            listOf(IconCandidate("https://provider.example/one.png")),
+            IconResolver.candidates(null, emptyList(), "https://provider.example/one.png"),
+        )
+    }
+
+    @Test fun `a playlist logo equal to a pack URL is tried once`() {
+        assertEquals(
+            listOf(IconCandidate("https://pack.example/ch1.png")),
+            IconResolver.candidates("ch1", listOf("https://pack.example"), "https://pack.example/ch1.png"),
+        )
+    }
+
+    @Test fun `an unsafe playlist logo adds no candidate`() {
+        assertTrue(IconResolver.candidates("ch1", emptyList(), "javascript:alert(1)").isEmpty())
     }
 
     @Test fun `missing channel ID means no candidate even with a pack`() {
