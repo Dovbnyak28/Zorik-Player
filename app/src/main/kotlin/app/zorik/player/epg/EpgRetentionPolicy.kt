@@ -22,15 +22,17 @@ import java.time.ZoneId
  * The far cutoff exists for the same reason as the near one, and was found the same way: a
  * diagnostics report from a 311-channel playlist whose guide carried 4052 channels and hit the
  * 400,000 cap exactly. Dropping the past had not been enough, because nothing dropped the far
- * future - feeds carry about eight days, and the whole of the app can show exactly one. There are
- * two consumers of programme data, [ProgrammeLookup] (now/next) and [DayScheduleBuilder] (today);
- * no screen anywhere offers tomorrow, let alone day eight. Seven eighths of what was evicting other
- * channels from the guide could not be looked at by anybody.
+ * future - feeds carry about eight days, and the app at the time showed exactly one. There are
+ * two consumers of programme data, [ProgrammeLookup] (now/next) and [DayScheduleBuilder] (one day
+ * of the guide sheet, whose day switcher now steps through exactly the [DAYS_KEPT] days kept here);
+ * nothing anywhere reaches day eight. Most of what was evicting other channels from the guide
+ * could not be looked at by anybody.
  */
 object EpgRetentionPolicy {
 
     /**
-     * How many days of guide to keep, counting today as the first.
+     * How many days of guide to keep, counting today as the first. The guide sheet's day switcher
+     * offers exactly these days and no others, so changing this changes what it can step through.
      *
      * Three rather than one, because the guide has to outlive its own refresh: [EpgRefreshPolicy]
      * only re-downloads on an unmetered network, and the report this was measured from said
