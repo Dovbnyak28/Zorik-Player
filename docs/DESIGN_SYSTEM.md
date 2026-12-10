@@ -133,6 +133,11 @@ it appears:
   the *hue* of a channel logo to wash the surface it sits on (`icons/ArtworkTonePolicy.kt` does the
   pixel maths). Skipped where `UaTheme.palette.wallpaperTexture` is false - Midnight is true black on
   purpose.
+- **`ui/components/ChannelIcon.kt`** - a channel's logo on a plate, or its initials on a coloured
+  tile while there is none. The plate is light, or dark for a logo drawn in white
+  (`icons/LogoPlatePolicy.kt` decides from the logo's pixels before it is shown). Its colours live in
+  `ui/theme/ChannelLogoPlateColors.kt` and are the same on every theme: a plate contrasts with the
+  logo its provider drew, not with the card around it. Pinned by `ChannelLogoPlateScreenshotTest`.
 
 ### Banner pattern (`DownloadStatusBanner`, `IconTierBanner`)
 

@@ -98,7 +98,7 @@ private fun sampleTone(file: File): Color? {
  * A corrupt or half-written cache file throws out of the decoder rather than returning null, and
  * this runs on every channel change - one bad file must not take the player down with it.
  */
-private fun samplePixels(file: File): IntArray? = try {
+internal fun samplePixels(file: File): IntArray? = try {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeFile(file.path, bounds)
     val longestEdge = maxOf(bounds.outWidth, bounds.outHeight)
