@@ -4,7 +4,7 @@ import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Locks down the existing character-folding policy, rather than String.lowercase on names. */
+/** The streaming KMP scan agrees with a naive substring check over the same [ChannelNameFolding]. */
 class ChannelSearchEquivalenceTest {
     @Test fun `streaming search agrees with normalized reference across randomized names`() {
         val random = Random(731)
@@ -16,7 +16,7 @@ class ChannelSearchEquivalenceTest {
                 1 -> alias.take(random.nextInt(0, alias.length + 1)).takeLast(12)
                 else -> randomText(random, random.nextInt(0, 16))
             }
-            val normalizedQuery = query.trim().replace(Regex("\\s+"), " ").lowercase()
+            val normalizedQuery = ChannelNameFolding.normalizeQuery(query)
             val expected = normalizedQuery.isNotEmpty() &&
                 (normalizeName(name).contains(normalizedQuery) || normalizeName(alias).contains(normalizedQuery))
             assertEquals(
@@ -35,17 +35,18 @@ class ChannelSearchEquivalenceTest {
         assertEquals(true, matches("ab  ab\tab\nac", "ab ab ac"))
         assertEquals(false, matches("ab  ab\tab\nac", "ab ab ad"))
         assertEquals(true, matches("Sport\u00a0\u00a0HD", "sport hd"))
-        assertEquals(false, matches("Sport\u00a0HD", "sport\u00a0hd"))
+        assertEquals(true, matches("Sport\u00a0HD", "sport\u00a0hd"))
     }
 
-    @Test fun `character folding keeps existing sigma and dotted I behavior`() {
-        for (name in listOf("ΟΣ", "Ος", "İ", "i\u0307", "Новини", "Ñandú")) {
-            for (query in listOf("οσ", "ος", "İ", "i", "НОВИНИ", "ñANDÚ")) {
-                val normalizedQuery = query.trim().replace(Regex("\\s+"), " ").lowercase()
+    @Test fun `final and medial sigma, dotted I and apostrophes fold alike on both sides`() {
+        for (name in listOf("ΟΣ", "Ος", "İ", "i\u0307", "Новини", "Ñandú", "П\u2019ятий")) {
+            for (query in listOf("οσ", "ος", "ΟΣ", "İ", "i", "НОВИНИ", "ñANDÚ", "п'ятий", "П\u02BCЯТИЙ")) {
+                val normalizedQuery = ChannelNameFolding.normalizeQuery(query)
                 assertEquals(
                     "name=$name query=$query", normalizeName(name).contains(normalizedQuery), matches(name, query),
                 )
             }
+            assertEquals("name=$name", true, matches(name, name))
         }
     }
 
@@ -62,7 +63,7 @@ class ChannelSearchEquivalenceTest {
                 if (!whitespace) append(' ')
                 whitespace = true
             } else {
-                append(char.lowercaseChar())
+                append(ChannelNameFolding.fold(char))
                 whitespace = false
             }
         }
@@ -73,6 +74,9 @@ class ChannelSearchEquivalenceTest {
     }
 
     private companion object {
-        val ALPHABET = charArrayOf('a', 'A', 'b', ' ', '\t', '\n', '\u00a0', 'І', 'σ', 'Σ', 'İ', '\u0307', 'ñ')
+        val ALPHABET = charArrayOf(
+            'a', 'A', 'b', ' ', '\t', '\n', '\u00a0', 'І', 'σ', 'Σ', '\u03c2', 'İ', '\u0307', 'ñ',
+            '\'', '\u2019', '\u02bc',
+        )
     }
 }

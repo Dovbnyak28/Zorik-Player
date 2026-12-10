@@ -159,4 +159,26 @@ class ChannelSearchTest {
         check(outcome is ChannelSearchOutcome.Matches)
         assertEquals(1, outcome.results.size)
     }
+
+    @Test
+    fun `every apostrophe a keyboard or a playlist uses matches every other`() {
+        val names = listOf("П'ятий канал", "Здоров\u2019я", "Сім\u02BCя")
+        for (query in listOf("п'ят", "п\u2019ят", "п\u02BCят", "здоров'я", "здоров\u02BCя", "сім'я", "сім\u2018я")) {
+            val outcome = ChannelSearch.search(listOf(groupOf(*names.map { channel(it) }.toTypedArray())), query)
+            check(outcome is ChannelSearchOutcome.Matches)
+            assertEquals("query=$query", 1, outcome.results.size)
+        }
+    }
+
+    @Test
+    fun `a name typed exactly as the playlist writes it is always found`() {
+        for (name in listOf("ΑΘΗΝΑΣ", "Αθήνας TV", "İstanbul HD", "Sport\u00A0HD")) {
+            for (query in listOf(name, name.uppercase(), name.lowercase().takeUnless { it.length > name.length })) {
+                if (query == null) continue
+                val outcome = ChannelSearch.search(listOf(groupOf(channel(name))), query)
+                check(outcome is ChannelSearchOutcome.Matches)
+                assertEquals("name=$name query=$query", 1, outcome.results.size)
+            }
+        }
+    }
 }

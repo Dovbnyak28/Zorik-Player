@@ -15,7 +15,8 @@ sealed interface ChannelSearchOutcome {
 
 /**
  * Whole-playlist channel search, for playlists too large to browse group by group. Matches are a
- * case-insensitive substring check against [M3uChannel.displayName] and [M3uChannel.tvgName], in
+ * substring check against [M3uChannel.displayName] and [M3uChannel.tvgName] that ignores case,
+ * whitespace runs and which apostrophe was used (see [ChannelNameFolding]), in
  * playlist order (group order, then channel order within each group) rather than relevance-ranked
  * - predictable ordering matters more than ranking for an IPTV list a user already knows.
  */
@@ -23,16 +24,13 @@ object ChannelSearch {
 
     const val MAX_RESULTS = 200
 
-    // Normalize and compile only the query, once per search; names are scanned without copies.
-    private val WHITESPACE_REGEX = Regex("\\s+")
-
     fun search(
         groups: List<GroupedChannels>,
         query: String,
         checkCancellation: () -> Unit = {},
     ): ChannelSearchOutcome {
         checkCancellation()
-        val normalizedQuery = normalizeQuery(query)
+        val normalizedQuery = ChannelNameFolding.normalizeQuery(query)
         if (normalizedQuery.isEmpty()) return ChannelSearchOutcome.Matches(emptyList())
         val matcher = NormalizedChannelQuery(normalizedQuery, checkCancellation)
         val results = mutableListOf<ChannelSearchResult>()
@@ -59,23 +57,13 @@ object ChannelSearch {
     ): Boolean {
         for ((index, channel) in grouped.channels.withIndex()) {
             if (index % CANCELLATION_CHECK_INTERVAL_CHANNELS == 0) checkCancellation()
-            if (matches(channel, matcher, checkCancellation)) {
+            if (matcher.matches(channel, checkCancellation)) {
                 if (results.size == MAX_RESULTS) return true
                 results += ChannelSearchResult(channel, grouped.group)
             }
         }
         return false
     }
-
-    private fun matches(channel: M3uChannel, matcher: NormalizedChannelQuery, checkCancellation: () -> Unit): Boolean =
-        matcher.contains(channel.displayName, checkCancellation) ||
-            channel.tvgName?.let { matcher.contains(it, checkCancellation) } == true
-
-    /** Collapses runs of whitespace to a single space, trims and lowercases, so "  HBO   Max " and
-     * "hbo max" match the same way regardless of how a provider formatted the playlist. Applied to
-     * the query only - see [NormalizedChannelQuery] for the allocation-free name scan. */
-    private fun normalizeQuery(value: String): String =
-        value.trim().replace(WHITESPACE_REGEX, " ").lowercase()
 
     private const val CANCELLATION_CHECK_INTERVAL_CHANNELS = 256
 }
