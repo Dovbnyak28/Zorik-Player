@@ -109,7 +109,12 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
     private val isRemoteCasting: Boolean get() = remote.isRemoteCasting
 
     private var sleepTimerExpired = false
-    val sleepTimer = PlayerSleepTimer(viewModelScope, onExpire = ::expireSleepTimer)
+    val sleepTimer = PlayerSleepTimer(
+        viewModelScope,
+        cpu = PartialCpuWakeLock(application, SLEEP_TIMER_WAKE_LOCK_TAG),
+        keepCpuAwake = { isRemoteCasting },
+        onExpire = ::expireSleepTimer,
+    )
 
     private val _uiState = MutableStateFlow(PlayerUiState(resizeMode = preferences.playerResizeMode))
     val uiState: StateFlow<PlayerUiState> = _uiState.asStateFlow()
@@ -465,6 +470,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
 
     companion object {
         private const val TAG = "PlayerViewModel"
+        internal const val SLEEP_TIMER_WAKE_LOCK_TAG = "ZorikPlayer:sleepTimer"
 
         /** Logo resolution requires a user-selected pack; never infer a provider URL here. */
         private val DEFAULT_CAST_ARTWORK: (M3uChannel) -> String? = { null }

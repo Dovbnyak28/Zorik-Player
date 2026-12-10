@@ -11,6 +11,7 @@ import app.zorik.player.playlist.M3uChannel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -20,6 +21,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowPowerManager
 
 class SleepTestApplication : Application(), PlayerCastPortOwner {
     val port = SleepTestCastPort()
@@ -141,5 +143,26 @@ class PlayerSleepIntentTest {
         expire(player)
         player.onReturnToForeground()
         assertFalse(player.player.playWhenReady)
+    }
+
+    @Test fun `a countdown during a cast keeps the phone's CPU awake until it is cancelled`() {
+        val player = player()
+        application.port.state.value = PlayerCastState(isConnected = true)
+        settle()
+        player.sleepTimer.start(30.minutes)
+        settle()
+        val lock = requireNotNull(ShadowPowerManager.getLatestWakeLock())
+        assertEquals(PlayerViewModel.SLEEP_TIMER_WAKE_LOCK_TAG, shadowOf(lock).tag)
+        assertTrue(lock.isHeld)
+        player.sleepTimer.cancel()
+        assertFalse(lock.isHeld)
+    }
+
+    @Test fun `a countdown on the phone takes no wake lock of its own`() {
+        val player = player()
+        player.sleepTimer.start(30.minutes)
+        settle()
+        val tag = ShadowPowerManager.getLatestWakeLock()?.let { shadowOf(it).tag }
+        assertFalse(tag == PlayerViewModel.SLEEP_TIMER_WAKE_LOCK_TAG)
     }
 }
