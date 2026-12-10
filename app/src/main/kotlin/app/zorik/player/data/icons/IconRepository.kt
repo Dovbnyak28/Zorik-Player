@@ -82,12 +82,18 @@ class IconRepository(
 
     fun customIconSources(): List<String> = customBaseUrls()
 
+    /**
+     * Adding a pack, or adding one back after removing it, is the user saying "look again": its
+     * owner may have just added the files that 404'd. Records are keyed by URL digest and cannot be
+     * told apart by pack, so every record goes; the next pass re-learns the misses that remain.
+     */
     fun addCustomIconSource(baseUrl: String) = synchronized(cacheLock) {
         val safeUrl = CustomIconSourcePolicy.canonicalize(baseUrl) ?: return@synchronized
         val current = customBaseUrls()
         if (safeUrl !in current) {
             customSourceStore.saveBaseUrls(current + safeUrl)
             cachedCustomBaseUrls = null
+            failureStore.clearAllFailures()
             invalidateMemoryCache()
         }
     }
@@ -112,6 +118,15 @@ class IconRepository(
     fun retryTransientFailures() = synchronized(cacheLock) {
         // Retire publishers atomically with clearing their records, not in two raceable steps.
         failureStore.clearTransientFailures()
+        invalidateMemoryCache()
+    }
+
+    /**
+     * Forgets every failure, permanent 404s included, and every memory result. For the logo cache
+     * clear: the user asked to start over, which must include the misses, not only the files.
+     */
+    fun forgetFailures() = synchronized(cacheLock) {
+        failureStore.clearAllFailures()
         invalidateMemoryCache()
     }
 

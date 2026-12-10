@@ -292,7 +292,8 @@ class IconController(
         waiters.forEach { it.complete(Unit) }
     }
 
-    fun invalidateMemoryCache() = iconRepository.invalidateMemoryCache()
+    /** After the logo cache is cleared: neither a file nor a remembered miss survives it. */
+    fun forgetIconResults() = iconRepository.forgetFailures()
 
     fun dispose() {
         val watcher: AutoCloseable?

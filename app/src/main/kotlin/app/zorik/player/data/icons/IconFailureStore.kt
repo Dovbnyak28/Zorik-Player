@@ -85,6 +85,19 @@ class IconFailureStore(context: Context) {
     }
 
     /**
+     * Forgets every record, permanent ones included. Only for an explicit user reset: a 404 is
+     * usually fixed by the pack owner adding the file, and nothing else lifts a permanent record
+     * before its [IconFailurePolicy.PERMANENT_TTL_MILLIS] is up.
+     */
+    fun clearAllFailures() {
+        transientFailures.clear()
+        synchronized(permanentRecordLock) {
+            val keys = prefs.all.keys.filter { it != KEY_SCHEMA_VERSION }
+            if (keys.isNotEmpty()) prefs.edit { keys.forEach(::remove) }
+        }
+    }
+
+    /**
      * Drops every expired record, transient and permanent alike. Call once per playlist
      * load/refresh.
      *

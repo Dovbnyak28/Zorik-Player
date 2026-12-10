@@ -415,8 +415,9 @@ class AppViewModel @JvmOverloads constructor(
             }
             // The deleted files are exactly what resolveChannelIcon's in-memory cache may still
             // hold (positive results pointing at gone files, or negative results which should
-            // be retried), so the next resolution must consult disk again.
-            if (kind == CacheKind.ICONS) iconController.invalidateMemoryCache()
+            // be retried), so the next resolution must consult disk again. Remembered 404s go
+            // too: a user clearing logos after fixing a pack expects the fixed files to appear.
+            if (kind == CacheKind.ICONS) iconController.forgetIconResults()
             refreshCacheSizes()
         }
         // A completion handler also runs when launch is born cancelled and never enters its body;
