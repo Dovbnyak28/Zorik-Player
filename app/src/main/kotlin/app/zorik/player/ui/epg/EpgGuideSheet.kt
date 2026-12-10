@@ -1,6 +1,7 @@
 package app.zorik.player.ui.epg
 import app.zorik.player.ui.theme.UaTheme
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,14 +17,20 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import app.zorik.player.ui.tv.TvDialogInputRegistration
 import app.zorik.player.ui.tv.tvFocus
+import app.zorik.player.ui.tv.LocalTvMode
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -35,6 +42,7 @@ import androidx.compose.ui.semantics.semantics
 import app.zorik.player.R
 import app.zorik.player.epg.DayScheduleBuilder
 import app.zorik.player.epg.EpgData
+import app.zorik.player.epg.EpgRetentionPolicy
 import app.zorik.player.playlist.M3uChannel
 import app.zorik.player.ui.components.IconHeader
 import app.zorik.player.ui.theme.AppIcons
@@ -88,8 +96,8 @@ fun EpgGuideSheet(
                 today = today,
                 zoneId = zoneId,
                 dayOffset = dayOffset,
-                onPrevious = { dayOffset -= 1 },
-                onNext = { dayOffset += 1 },
+                onPrevious = { dayOffset = (dayOffset - 1).coerceAtLeast(0) },
+                onNext = { dayOffset = (dayOffset + 1).coerceAtMost(LAST_DAY_OFFSET) },
                 onToday = { dayOffset = 0 },
                 compact = compact,
             )
@@ -155,18 +163,33 @@ private fun EpgDaySelector(
             DateTimeFormatter.ofPattern("EEE, d MMM", locale).format(selectedDate)
         }
     }
+    val canGoBack = dayOffset > 0
+    val canGoForward = dayOffset < LAST_DAY_OFFSET
+    val previousFocus = remember { FocusRequester() }
+    val nextFocus = remember { FocusRequester() }
+    val television = LocalTvMode.current
+    var lastPressed by remember { mutableStateOf<DayControl?>(null) }
+    // On TV the control that was just pressed holds the focus. An arrow switches itself off on the
+    // edge day and "Today" disappears once it is today, and a control that cannot be pressed cannot
+    // keep the focus either: without this the ring vanished and the next D-pad press started over.
+    LaunchedEffect(dayOffset) {
+        if (!television) return@LaunchedEffect
+        when (lastPressed) {
+            DayControl.PREVIOUS -> if (!canGoBack) nextFocus.requestFocus()
+            DayControl.NEXT -> if (!canGoForward) previousFocus.requestFocus()
+            DayControl.TODAY -> nextFocus.requestFocus()
+            null -> Unit
+        }
+    }
     Column(Modifier.fillMaxWidth().padding(bottom = if (compact) 0.dp else GapM)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(onClick = onPrevious, modifier = Modifier.tvFocus()) {
-                Icon(
-                    imageVector = AppIcons.ArrowBack,
-                    contentDescription = stringResource(R.string.epg_previous_day),
-                    tint = UaTheme.palette.accentText,
-                )
-            }
+            DayArrowButton(R.string.epg_previous_day, canGoBack, previousFocus, onClick = {
+                lastPressed = DayControl.PREVIOUS
+                onPrevious()
+            })
             Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 if (compact) Text("$dateLabel · ${zoneId.id}", style = Caption, color = UaTheme.palette.accentText,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -179,22 +202,57 @@ private fun EpgDaySelector(
                     )
                 }
             }
-            IconButton(onClick = onNext, modifier = Modifier.tvFocus()) {
-                Icon(
-                    imageVector = AppIcons.ArrowBack,
-                    contentDescription = stringResource(R.string.epg_next_day),
-                    tint = UaTheme.palette.accentText,
-                    modifier = Modifier.rotate(NEXT_ARROW_ROTATION_DEGREES),
-                )
-            }
+            DayArrowButton(R.string.epg_next_day, canGoForward, nextFocus,
+                iconRotationDegrees = NEXT_ARROW_ROTATION_DEGREES, onClick = {
+                    lastPressed = DayControl.NEXT
+                    onNext()
+                })
         }
         if (dayOffset != 0) {
-            TextButton(onClick = onToday, modifier = Modifier.align(Alignment.End)) {
+            TextButton(onClick = {
+                lastPressed = DayControl.TODAY
+                onToday()
+            }, modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(R.string.epg_jump_today), color = UaTheme.palette.accentText)
             }
         }
     }
 }
 
+@Composable
+private fun DayArrowButton(
+    @StringRes description: Int,
+    enabled: Boolean,
+    focusRequester: FocusRequester,
+    onClick: () -> Unit,
+    iconRotationDegrees: Float = 0f,
+) {
+    IconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier
+            .focusRequester(focusRequester)
+            .alpha(if (enabled) 1f else DISABLED_ARROW_ALPHA)
+            .tvFocus(enabled = enabled),
+    ) {
+        Icon(
+            imageVector = AppIcons.ArrowBack,
+            contentDescription = stringResource(description),
+            tint = UaTheme.palette.accentText,
+            modifier = Modifier.rotate(iconRotationDegrees),
+        )
+    }
+}
+
+private enum class DayControl { PREVIOUS, NEXT, TODAY }
+
+/**
+ * The last day the switcher offers, counting today as 0. The guide keeps nothing outside
+ * [EpgRetentionPolicy.DAYS_KEPT]: earlier days and later ones are dropped while the feed is read,
+ * so stepping onto one could only ever say there were no programmes. Today is the first day for
+ * the same reason.
+ */
+private const val LAST_DAY_OFFSET = EpgRetentionPolicy.DAYS_KEPT - 1
+private const val DISABLED_ARROW_ALPHA = 0.38f
 private const val NEXT_ARROW_ROTATION_DEGREES = 180f
 private const val COMPACT_GUIDE_HEIGHT_DP = 360
