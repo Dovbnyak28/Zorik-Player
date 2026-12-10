@@ -74,7 +74,9 @@ class IconPackCheckDialogInstrumentedTest {
         rule.runOnIdle { source.value = "$base/second" }
         waitForLabel(R.string.icon_pack_check_missing)
         rule.onNodeWithText(rule.activity.getString(R.string.icon_pack_check_found)).assertDoesNotExist()
-        rule.onNodeWithText(rule.activity.getString(R.string.common_cancel))
+        // The result is in, so the only button closes the dialog rather than cancelling a check.
+        rule.onNodeWithText(rule.activity.getString(R.string.common_cancel)).assertDoesNotExist()
+        rule.onNodeWithText(rule.activity.getString(R.string.common_close))
             .performSemanticsAction(SemanticsActions.RequestFocus) { it() }
         rule.runOnIdle { rule.activity.dispatchTvRemote(RemoteCommand.SELECT, registry::dispatchToDialog) }
         rule.waitForIdle()

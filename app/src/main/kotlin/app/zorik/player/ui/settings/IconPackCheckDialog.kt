@@ -3,6 +3,7 @@ package app.zorik.player.ui.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -67,7 +68,8 @@ internal fun IconPackCheckDialog(source: String, channels: List<M3uChannel>, onD
         },
         confirmButton = {
             TextButton(onClick = onDismiss, modifier = Modifier.tvFocus()) {
-                Text(stringResource(R.string.common_cancel))
+                // Cancel stops a check in flight; once the result is shown nothing is left to cancel.
+                Text(stringResource(if (result == null) R.string.common_cancel else R.string.common_close))
             }
         },
     )
@@ -85,7 +87,10 @@ internal fun IconPackCheckContent(result: IconPackCheckResult) {
         if (result.plan.total == 0) Text(stringResource(R.string.icon_pack_check_no_channels))
         result.samples.forEach { sample ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                sample.bytes?.let { AsyncImage(it, contentDescription = null, modifier = Modifier.size(48.dp)) }
+                // A sample with no picture keeps the preview's slot, so every title lines up.
+                val preview = Modifier.size(PREVIEW_SIZE)
+                val bytes = sample.bytes
+                if (bytes != null) AsyncImage(bytes, contentDescription = null, modifier = preview) else Spacer(preview)
                 Column {
                     Text(sample.title)
                     Text(stringResource(sample.status.label()))
@@ -94,6 +99,8 @@ internal fun IconPackCheckContent(result: IconPackCheckResult) {
         }
     }
 }
+
+private val PREVIEW_SIZE = 48.dp
 
 private fun IconPackSampleStatus.label(): Int = when (this) {
     IconPackSampleStatus.FOUND -> R.string.icon_pack_check_found

@@ -153,6 +153,42 @@ class IconFetchFailureTest {
         assertEquals(2, origin.requests.get())
     }
 
+    /**
+     * The pack owner adds the missing file after a 404 and the pack check then finds it. A
+     * permanent record kept the list on initials for its whole week, through a logo cache clear,
+     * and through removing and re-adding the pack: no user action lifted it.
+     */
+    @Test fun `forgetting failures retries a logo the pack once answered 404 for`() = runBlocking {
+        val origin = Origin("image/png", pngBytes()).also { this@IconFetchFailureTest.origin = it }
+        origin.statusCode = 404
+        val repository = IconRepository(application)
+        repository.addCustomIconSource(origin.urlFor("/"))
+        assertNull(repository.resolveIconFile("logo"))
+        origin.statusCode = 200
+
+        repository.forgetFailures()
+
+        val resolved = repository.resolveIconFile("logo")
+        assertNotNull("the user asked to start over, so the fixed file must be fetched", resolved)
+        assertEquals(2, origin.requests.get())
+    }
+
+    @Test fun `re-adding a pack retries a logo it once answered 404 for`() = runBlocking {
+        val origin = Origin("image/png", pngBytes()).also { this@IconFetchFailureTest.origin = it }
+        origin.statusCode = 404
+        val repository = IconRepository(application)
+        val pack = origin.urlFor("/logos")
+        repository.addCustomIconSource(pack)
+        assertNull(repository.resolveIconFile("logo"))
+        origin.statusCode = 200
+
+        repository.removeCustomIconSource(pack)
+        repository.addCustomIconSource(pack)
+
+        assertNotNull(repository.resolveIconFile("logo"))
+        assertEquals(2, origin.requests.get())
+    }
+
     @Test fun `clock rollback does not keep a cached miss from the future`() = runBlocking {
         val now = AtomicLong(1_000_000L)
         val origin = Origin("image/png", pngBytes()).also { this@IconFetchFailureTest.origin = it }
