@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.zorik.player.R
+import app.zorik.player.core.i18n.AsciiDigits
 import app.zorik.player.core.remote.RemoteCommand
 import app.zorik.player.core.remote.TouchpadNavigation
 import app.zorik.player.remote.PhoneRemoteState
@@ -104,12 +105,18 @@ internal fun PhoneRemoteDialog(
                         RemoteNavigationControls(mode, onCommand)
                     } else {
                         Text(stringResource(R.string.remote_pair_phone_help))
-                        OutlinedTextField(address, { address = it }, singleLine = true, colors = uaTextFieldColors(),
+                        // Digits typed in another script would make the address and code unreadable
+                        // to RemoteEndpoint and the pairing check, so both fields keep them as ASCII.
+                        OutlinedTextField(address, { address = AsciiDigits.normalize(it) }, singleLine = true,
+                            colors = uaTextFieldColors(),
                             label = { Text(stringResource(R.string.remote_address_label)) },
                             placeholder = { Text("192.168.1.10:12345") }, enabled = !state.connecting,
                             modifier = Modifier.fillMaxWidth().testTag("remote_address"))
                         OutlinedTextField(code, {
-                            if (it.length <= PAIRING_CODE_DIGITS && it.all(Char::isDigit)) code = it
+                            val digits = AsciiDigits.normalize(it)
+                            if (digits.length <= PAIRING_CODE_DIGITS && digits.all(AsciiDigits::isAsciiDigit)) {
+                                code = digits
+                            }
                         },
                             singleLine = true, colors = uaTextFieldColors(), enabled = !state.connecting,
                             label = { Text(stringResource(R.string.remote_code_label)) },

@@ -57,7 +57,7 @@ fun SetPinDialog(onSubmit: (String) -> Unit, onDismiss: () -> Unit) {
             Column {
                 OutlinedTextField(
                     value = pin,
-                    onValueChange = { if (isValidPinInput(it)) pin = it },
+                    onValueChange = { typed -> ParentalControlPinPolicy.acceptInput(typed)?.let { pin = it } },
                     label = { Text(stringResource(R.string.parental_control_new_pin)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
@@ -67,7 +67,7 @@ fun SetPinDialog(onSubmit: (String) -> Unit, onDismiss: () -> Unit) {
                 )
                 OutlinedTextField(
                     value = confirmPin,
-                    onValueChange = { if (isValidPinInput(it)) confirmPin = it },
+                    onValueChange = { typed -> ParentalControlPinPolicy.acceptInput(typed)?.let { confirmPin = it } },
                     label = { Text(stringResource(R.string.parental_control_confirm_pin)) },
                     singleLine = true,
                     visualTransformation = PasswordVisualTransformation(),
@@ -101,9 +101,6 @@ fun SetPinDialog(onSubmit: (String) -> Unit, onDismiss: () -> Unit) {
         },
     )
 }
-
-private fun isValidPinInput(value: String): Boolean =
-    value.length <= ParentalControlPinPolicy.PIN_LENGTH && value.all(Char::isDigit)
 
 @Preview(showBackground = true, backgroundColor = 0xFF0B0B12L)
 @Composable
