@@ -203,7 +203,7 @@ private fun EpgDaySelector(
                 }
             }
             DayArrowButton(R.string.epg_next_day, canGoForward, nextFocus,
-                iconModifier = Modifier.rotate(NEXT_ARROW_ROTATION_DEGREES), onClick = {
+                iconRotationDegrees = NEXT_ARROW_ROTATION_DEGREES, onClick = {
                     lastPressed = DayControl.NEXT
                     onNext()
                 })
@@ -225,7 +225,7 @@ private fun DayArrowButton(
     enabled: Boolean,
     focusRequester: FocusRequester,
     onClick: () -> Unit,
-    iconModifier: Modifier = Modifier,
+    iconRotationDegrees: Float = 0f,
 ) {
     IconButton(
         onClick = onClick,
@@ -239,7 +239,7 @@ private fun DayArrowButton(
             imageVector = AppIcons.ArrowBack,
             contentDescription = stringResource(description),
             tint = UaTheme.palette.accentText,
-            modifier = iconModifier,
+            modifier = Modifier.rotate(iconRotationDegrees),
         )
     }
 }
