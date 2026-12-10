@@ -2,6 +2,7 @@ package app.zorik.player.data.cast
 
 import java.io.IOException
 import java.net.ServerSocket
+import java.net.Socket
 import java.util.concurrent.RejectedExecutionException
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -45,6 +46,15 @@ class ProxyRendererProfileTest {
         .readTimeout(5, TimeUnit.SECONDS)
         .build()
 
+    /**
+     * The proxy's own client to the [Origin], with no silent retry. The origin closes every
+     * connection after one response; before it said so, OkHttp pooled each connection and sent the
+     * proxy's next request into a socket that was already closing, and only that retry made the
+     * request work. With the retry off, an origin that forgets to say so fails every run instead
+     * of once in a while.
+     */
+    private val upstream = OkHttpClient.Builder().retryOnConnectionFailure(false).build()
+
     @After
     fun tearDown() {
         proxy?.stop()
@@ -87,22 +97,17 @@ class ProxyRendererProfileTest {
             }
         }
 
-        private fun serve(client: java.net.Socket) {
+        private fun serve(client: Socket) {
             client.use {
-                val head = ByteArray(2048)
-                val read = it.getInputStream().read(head)
-                val requestLine = String(head, 0, maxOf(read, 0)).lineSequence().firstOrNull().orEmpty()
-                val path = requestLine.split(' ').getOrNull(1).orEmpty().substringBefore('?')
+                val path = readRequestPath(it)
                 synchronized(hits) { hits.getOrPut(path) { AtomicInteger(0) }.incrementAndGet() }
                 val out = it.getOutputStream()
                 val route = synchronized(routes) { routes[path] }
                 if (route == null) {
-                    out.write("HTTP/1.1 404 Nope\r\nContent-Length: 0\r\n\r\n".toByteArray())
+                    out.write(responseHead("404 Nope", "Content-Length: 0"))
                 } else {
                     val (type, body) = route
-                    val header = "HTTP/1.1 200 OK\r\nContent-Type: $type\r\n" +
-                        "Content-Length: ${body.size}\r\n\r\n"
-                    out.write(header.toByteArray())
+                    out.write(responseHead("200 OK", "Content-Type: $type", "Content-Length: ${body.size}"))
                     out.write(body)
                 }
                 out.flush()
@@ -148,7 +153,7 @@ class ProxyRendererProfileTest {
         remux: Boolean,
         flatten: Boolean = false,
     ): Pair<String, String?> {
-        val server = ProxyServer(OkHttpClient()).also { proxy = it }
+        val server = ProxyServer(upstream).also { proxy = it }
         server.start(
             sessionToken = "session",
             host = "127.0.0.1",
@@ -308,7 +313,7 @@ class ProxyRendererProfileTest {
     /** The Content-Type a HEAD is answered with - what a renderer decides on before it ever asks
      * for the body. */
     private fun headContentType(originUrl: String): String? {
-        val server = ProxyServer(OkHttpClient()).also { proxy = it }
+        val server = ProxyServer(upstream).also { proxy = it }
         server.start(
             sessionToken = "session",
             host = "127.0.0.1",
@@ -322,7 +327,7 @@ class ProxyRendererProfileTest {
     }
 
     private fun headResponseHeaders(originUrl: String): Map<String, String> {
-        val server = ProxyServer(OkHttpClient()).also { proxy = it }
+        val server = ProxyServer(upstream).also { proxy = it }
         server.start(
             sessionToken = "session",
             host = "127.0.0.1",
@@ -435,7 +440,7 @@ class ProxyRendererProfileTest {
         """.trimIndent()
         origin.addRoute("/live.m3u8", "application/vnd.apple.mpegurl", playlist.toByteArray())
         origin.addRoute("/a.ts", "video/mp2t", tsBytes())
-        val server = ProxyServer(OkHttpClient()).also { proxy = it }
+        val server = ProxyServer(upstream).also { proxy = it }
         server.start(
             sessionToken = "session",
             host = "127.0.0.1",
@@ -466,7 +471,7 @@ class ProxyRendererProfileTest {
     fun `flattened HLS advertises the DLNA live streaming profile`() {
         val origin = hlsOrigin()
 
-        val server = ProxyServer(OkHttpClient()).also { proxy = it }
+        val server = ProxyServer(upstream).also { proxy = it }
         server.start(
             sessionToken = "session",
             host = "127.0.0.1",
@@ -579,7 +584,7 @@ class ProxyRendererProfileTest {
         }
         origin.addRoute("/live.m3u8", "application/vnd.apple.mpegurl", live.toByteArray())
 
-        val server = ProxyServer(OkHttpClient()).also { proxy = it }
+        val server = ProxyServer(upstream).also { proxy = it }
         server.start("session", "127.0.0.1", remuxEnabled = false, flattenHlsToStream = true)
         val resourceId = server.registerPlaylist(origin.urlFor("/live.m3u8"))
         val request = Request.Builder().url(server.buildLocalUrl(resourceId)).build()
@@ -607,5 +612,34 @@ class ProxyRendererProfileTest {
         /** Several times the 500ms floor the refresh interval is bounded at, so a loop that ignored
          * the stop would have polled repeatedly inside it. */
         const val REFRESH_SETTLE_MILLIS = 2_500L
+
+        const val MAX_REQUEST_HEAD_CHARS = 8 * 1024
+
+        /**
+         * The path of the one request on [client], read up to the blank line that ends its head.
+         *
+         * A single `read()` returns whatever has arrived so far, which on a loaded machine need not
+         * be the whole request line. Reading the head to its end also keeps the request bytes from
+         * sitting unread when the socket closes, which would turn the close into a reset.
+         */
+        fun readRequestPath(client: Socket): String {
+            val input = client.getInputStream()
+            val head = StringBuilder()
+            while (!head.endsWith("\r\n\r\n") && head.length < MAX_REQUEST_HEAD_CHARS) {
+                val next = input.read()
+                if (next < 0) break
+                head.append(next.toChar())
+            }
+            val line = head.lineSequence().firstOrNull().orEmpty()
+            return line.split(' ').getOrNull(1).orEmpty().substringBefore('?')
+        }
+
+        /** The [Origin] closes the socket after one response, so every response says so. An HTTP/1.1
+         * response without `Connection: close` invites the client to pool the connection and send
+         * its next request into a socket that is already closing. */
+        fun responseHead(status: String, vararg headers: String): ByteArray =
+            (listOf("HTTP/1.1 $status", "Connection: close") + headers + listOf("", ""))
+                .joinToString("\r\n")
+                .toByteArray()
     }
 }
