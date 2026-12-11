@@ -543,8 +543,9 @@
     <string name="home_epg_not_configured">Guide not configured</string>
     <string name="home_epg_waiting">Waiting for guide download</string>
     <string name="home_epg_configure">Configure guide</string>
-    <string name="home_more_details">Details</string>
-    <string name="home_less_details">Fewer details</string>
+    <string name="home_details">Playlist details</string>
+    <string name="home_details_expanded">Expanded</string>
+    <string name="home_details_collapsed">Collapsed</string>
     <string name="add_playlist_returning_hint">Add another source from your TV provider.</string>
     <string name="add_playlist_advanced">Advanced · optional name</string>
     <string name="add_playlist_less">Hide advanced</string>

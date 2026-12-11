@@ -145,7 +145,7 @@ class CinemaCatalogInstrumentedTest {
             rule.onNode(hasScrollToIndexAction() and
                 SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange)).performScrollToIndex(0)
             rule.onNodeWithContentDescription(label(R.string.home_change_playlist)).assertIsDisplayed()
-            rule.onNodeWithContentDescription(label(R.string.home_more_details)).assertIsDisplayed()
+            rule.onNodeWithContentDescription(label(R.string.home_details)).assertIsDisplayed()
             screenshot("home-theme-${theme.name.lowercase()}")
             verticalCatalog().performScrollToNode(hasText(label(R.string.home_view_channels_button)))
             rule.onNodeWithText(label(R.string.home_view_channels_button)).assertIsDisplayed()

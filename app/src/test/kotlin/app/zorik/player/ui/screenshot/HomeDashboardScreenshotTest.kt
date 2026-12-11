@@ -2,11 +2,15 @@ package app.zorik.player.ui.screenshot
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.test.core.app.ApplicationProvider
 import app.zorik.player.R
 import androidx.compose.ui.unit.dp
@@ -25,6 +29,8 @@ import app.zorik.player.ui.home.HomeSourceState
 import app.zorik.player.ui.theme.AppTheme
 import app.zorik.player.ui.theme.ZorikTheme
 import app.zorik.player.ui.theme.appBackground
+import app.zorik.player.ui.tv.TvInputRegistry
+import app.zorik.player.ui.tv.TvPresentation
 import org.junit.Rule
 import org.junit.Test
 import org.junit.experimental.categories.Category
@@ -117,7 +123,7 @@ class HomeDashboardScreenshotTest {
         }
         composeRule.onRoot().captureRoboImage("src/test/screenshots/$name.png")
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
-        composeRule.onNodeWithContentDescription(context.getString(R.string.home_more_details)).performClick()
+        composeRule.onNodeWithContentDescription(context.getString(R.string.home_details)).performClick()
         composeRule.onRoot().captureRoboImage("src/test/screenshots/${name}_details.png")
     }
 
@@ -139,6 +145,35 @@ class HomeDashboardScreenshotTest {
     @Test
     @Config(qualifiers = "uk-w411dp-h891dp-xhdpi")
     fun homeDashboard_midnight() = capture("home_dashboard_midnight", AppTheme.MIDNIGHT)
+
+    /** On a remote the focus ring is the only cursor there is. Home's favorites, its continue card
+     * and the playlist card's buttons drew none - only Material's faint state layer - so a TV gave
+     * no sign of where the D-pad was. The focus sits on the favorite, the most used of them. */
+    @Test
+    @Config(qualifiers = "uk-w960dp-h540dp-land-xhdpi")
+    fun homeDashboard_tvFocusRing() {
+        composeRule.setContent {
+            ZorikTheme(AppTheme.CINEMA) {
+                TvPresentation(true, remember { TvInputRegistry() }) {
+                    Box(
+                        Modifier
+                            .size(width = 960.dp, height = 540.dp)
+                            .appBackground(),
+                    ) {
+                        HomeScreen(
+                            content = content,
+                            source = source,
+                            resolveIcon = { null },
+                            onChannelSelected = { _, _ -> },
+                            onOpenChannels = {},
+                        )
+                    }
+                }
+            }
+        }
+        composeRule.onNodeWithText("Favorite One").performSemanticsAction(SemanticsActions.RequestFocus) { it() }
+        composeRule.onRoot().captureRoboImage("src/test/screenshots/home_tv_focus_uk.png")
+    }
 
     @Test
     @Config(qualifiers = "uk-w411dp-h891dp-xhdpi")

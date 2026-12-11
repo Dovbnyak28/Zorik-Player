@@ -72,6 +72,7 @@ import app.zorik.player.ui.theme.RadiusCard
 import app.zorik.player.ui.theme.SectionLabel
 import app.zorik.player.ui.theme.panelSurface
 import app.zorik.player.ui.theme.raisedSurface
+import app.zorik.player.ui.tv.tvFocus
 import java.io.File
 
 /** Everything HomeScreen needs about the active playlist's own content - grouped so the composable
@@ -314,6 +315,7 @@ private fun ContinueWatchingCard(
                 edgeColor = UaTheme.palette.hairline,
                 shadow = false,
             )
+            .tvFocus(RoundedCornerShape(RadiusCard))
             .clickable(
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.home_continue_watching_label),
@@ -377,7 +379,7 @@ private fun HomeFavoritesRow(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
-        TextButton(onClick = onOpenAll) {
+        TextButton(onClick = onOpenAll, modifier = Modifier.tvFocus()) {
             Text(stringResource(R.string.favorites_title), style = SectionLabel)
             Icon(AppIcons.ChevronDown, null, modifier = Modifier.padding(start = 8.dp).size(20.dp))
         }
@@ -410,6 +412,7 @@ private fun HomeFavoriteItem(
         modifier = Modifier
             .width(132.dp)
             .panelSurface(RoundedCornerShape(20.dp))
+            .tvFocus(RoundedCornerShape(20.dp))
             .clickable(role = Role.Button, onClickLabel = channel.displayName, onClick = onClick)
             .padding(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

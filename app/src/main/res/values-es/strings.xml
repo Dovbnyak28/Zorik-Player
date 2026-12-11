@@ -540,8 +540,9 @@
     <string name="home_epg_not_configured">Guía sin configurar</string>
     <string name="home_epg_waiting">Esperando la descarga de la guía</string>
     <string name="home_epg_configure">Configurar guía</string>
-    <string name="home_more_details">Detalles</string>
-    <string name="home_less_details">Ocultar detalles</string>
+    <string name="home_details">Detalles de la lista</string>
+    <string name="home_details_expanded">Expandido</string>
+    <string name="home_details_collapsed">Contraído</string>
     <string name="add_playlist_returning_hint">Añade otra fuente de tu proveedor de TV.</string>
     <string name="add_playlist_advanced">Avanzado · nombre opcional</string>
     <string name="add_playlist_less">Ocultar opciones</string>

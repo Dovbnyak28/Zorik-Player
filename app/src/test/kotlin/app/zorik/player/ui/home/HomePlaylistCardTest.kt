@@ -35,11 +35,11 @@ class HomePlaylistCardTest {
         } }
         rule.onAllNodesWithText("My source").assertCountEquals(1)
         rule.onNodeWithText("Guide not configured").assertDoesNotExist()
-        rule.onNodeWithContentDescription("Details").performClick()
+        rule.onNodeWithContentDescription("Playlist details").performClick()
         rule.onNodeWithText("Guide not configured").assertIsDisplayed()
         rule.onNodeWithText("Configure guide").performClick()
         assertEquals(1, configured)
-        rule.onNodeWithContentDescription("Fewer details").performClick()
+        rule.onNodeWithContentDescription("Playlist details").performClick()
         rule.onNodeWithText("Configure guide").assertDoesNotExist()
         rule.onNodeWithContentDescription("Change playlist").performClick()
         assertEquals(1, changed)
