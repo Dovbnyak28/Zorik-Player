@@ -60,6 +60,7 @@ import app.zorik.player.playlist.ChannelSearchOutcome
 import app.zorik.player.playlist.GroupOrderPolicy
 import app.zorik.player.playlist.GroupedChannels
 import app.zorik.player.playlist.M3uChannel
+import app.zorik.player.playlist.NameQualityBadge
 import app.zorik.player.playlist.groupDisplayKey
 import app.zorik.player.ui.components.controlFeedback
 import app.zorik.player.ui.tv.tvFocus
@@ -291,13 +292,15 @@ internal fun GroupsOverviewGrid(
  *
  * Matched on the label rather than on [ChannelGroup.Known], because quality is not a category: a
  * provider's "Sport FHD" is a sports group that happens to be high definition, and the label is
- * what the user reads.
+ * what the user reads. Whole words, by the rule channel rows use ([NameQualityBadge]): a letter
+ * pair inside a word was taken for a marker, and "UHD" read as plain HD. A group named after its
+ * quality alone ("4K") already says it in the title, so the badge would only repeat it.
  */
-private fun groupQualityBadge(label: String): String? {
-    val upper = label.uppercase()
-    return when {
-        upper.contains("4K") -> "4K"
-        upper.contains("HD") -> "HD"
+internal fun groupQualityBadge(label: String): String? {
+    if (NameQualityBadge.isOnlyQuality(label)) return null
+    return when (NameQualityBadge.detect(label)) {
+        "4K", "UHD" -> "4K"
+        "FHD", "HD" -> "HD"
         else -> null
     }
 }

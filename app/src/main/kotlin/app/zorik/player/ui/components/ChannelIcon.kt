@@ -155,7 +155,12 @@ private fun plateColour(plate: LogoPlate) = when (plate) {
 }
 
 /**
- * The first letter of each of the first [MAX_INITIALS] words, uppercased.
+ * The first letter or digit of each of the first [MAX_INITIALS] words that have one, uppercased.
+ *
+ * Punctuation and symbols are passed over: a separator word ("UA | 1+1") gives nothing rather than
+ * a "|" on the tile, a bracket or quote opening a word ("(UA)", "«Інтер»") gives the letter after
+ * it, and an emoji ahead of the name gives nothing. Read by code point, so neither an emoji nor a
+ * letter outside the BMP is cut in half - half a surrogate pair drew as a broken glyph.
  *
  * Scans [name] once instead of the `trim().split(regex).mapNotNull{}.take(2).joinToString()` this
  * replaced: that ran a regex matcher and built four intermediate lists per call, and it is called
@@ -166,19 +171,21 @@ private fun plateColour(plate: LogoPlate) = when (plate) {
  */
 fun initialsFor(name: String): String {
     val initials = StringBuilder(MAX_INITIALS)
+    var taken = 0
     var atWordStart = true
     var index = 0
     // Having enough initials is a loop condition rather than a break: a long name stops being
     // scanned the moment the answer is complete.
-    while (index < name.length && initials.length < MAX_INITIALS) {
-        val character = name[index]
-        if (character.isWhitespace()) {
+    while (index < name.length && taken < MAX_INITIALS) {
+        val codePoint = name.codePointAt(index)
+        if (Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint)) {
             atWordStart = true
-        } else {
-            if (atWordStart) initials.append(character.uppercaseChar())
+        } else if (atWordStart && Character.isLetterOrDigit(codePoint)) {
+            initials.appendCodePoint(Character.toUpperCase(codePoint))
+            taken++
             atWordStart = false
         }
-        index++
+        index += Character.charCount(codePoint)
     }
     return initials.toString()
 }

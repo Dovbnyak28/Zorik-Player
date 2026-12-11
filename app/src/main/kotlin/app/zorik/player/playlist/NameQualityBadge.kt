@@ -16,6 +16,12 @@ object NameQualityBadge {
         "SD" to Regex("""\bSD\b""", RegexOption.IGNORE_CASE),
     )
 
+    private val anyMarker = Regex("""\b(?:4K|UHD|FHD|HD|SD)\b""", RegexOption.IGNORE_CASE)
+
     fun detect(channelName: String): String? =
         markers.firstOrNull { (_, regex) -> regex.containsMatchIn(channelName) }?.first
+
+    /** True for a name that says nothing but its quality, such as "4K" or "[HD]". */
+    fun isOnlyQuality(name: String): Boolean =
+        anyMarker.containsMatchIn(name) && anyMarker.replace(name, "").none { it.isLetterOrDigit() }
 }
