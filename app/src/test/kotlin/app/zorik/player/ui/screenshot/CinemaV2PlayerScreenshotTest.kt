@@ -21,6 +21,7 @@ import app.zorik.player.player.PlayerUiState
 import app.zorik.player.playlist.M3uChannel
 import app.zorik.player.testing.RequiresComposeTestManifest
 import app.zorik.player.ui.epg.EpgGuideSheet
+import app.zorik.player.ui.epg.LocalEpgRefresh
 import app.zorik.player.ui.epg.ScheduleList
 import app.zorik.player.ui.player.FilePlaybackProgress
 import app.zorik.player.ui.player.FilePlaybackTimeline
@@ -126,9 +127,10 @@ class CinemaV2PlayerScreenshotTest {
     }
 
     private fun emptyGuide(name: String, loading: Boolean = false, error: Boolean = false) {
-        rule.setContent { ZorikTheme(AppTheme.CINEMA) {
+        // The app always supplies the refresh action, so the cards are shown with their retry.
+        rule.setContent { ZorikTheme(AppTheme.CINEMA) { CompositionLocalProvider(LocalEpgRefresh provides {}) {
             EpgGuideSheet(channel, null, start, {}, isLoading = loading, hasError = error)
-        } }
+        } } }
         rule.onAllNodes(isRoot()).onLast().captureRoboImage("src/test/screenshots/cinema_v2_epg_$name.png")
     }
 }

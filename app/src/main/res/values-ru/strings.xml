@@ -496,7 +496,10 @@
     <string name="player_tracks_empty">В этом потоке нет доступных для выбора дорожек.</string>
     <string name="epg_guide_loading">Загрузка телепрограммы…</string>
     <string name="epg_guide_error">Не удалось загрузить телепрограмму. Проверьте соединение и источник EPG в настройках.</string>
-    <string name="epg_guide_no_match">В этом источнике EPG нет расписания канала. Выберите другой источник в настройках.</string>
+    <string name="epg_guide_error_title">Не удалось загрузить телепрограмму</string>
+    <string name="epg_guide_error_hint">Проверьте соединение и источник EPG в настройках.</string>
+    <string name="epg_guide_no_match_title">Нет расписания для этого канала</string>
+    <string name="epg_guide_no_match_hint">В этом источнике EPG его нет. Выберите другой источник в настройках.</string>
     <string name="epg_guide_empty_day">На эту дату нет программ. Выберите другой день.</string>
     <string name="dlna_connecting_device">Подключение к %1$s…</string>
     <string name="dlna_connection_failed">Не удалось начать воспроизведение на %1$s. Телевизор может быть недоступен или не поддерживать этот поток.</string>

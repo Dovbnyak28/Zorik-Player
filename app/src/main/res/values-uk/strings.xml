@@ -498,7 +498,10 @@
     <string name="player_tracks_empty">У цьому потоці немає доступних для вибору доріжок.</string>
     <string name="epg_guide_loading">Завантаження телепрограми…</string>
     <string name="epg_guide_error">Не вдалося завантажити телепрограму. Перевірте з’єднання та джерело EPG у налаштуваннях.</string>
-    <string name="epg_guide_no_match">У цьому джерелі EPG немає розкладу для каналу. Виберіть інше джерело в налаштуваннях.</string>
+    <string name="epg_guide_error_title">Не вдалося завантажити телепрограму</string>
+    <string name="epg_guide_error_hint">Перевірте з’єднання та джерело EPG у налаштуваннях.</string>
+    <string name="epg_guide_no_match_title">Немає розкладу для цього каналу</string>
+    <string name="epg_guide_no_match_hint">У цьому джерелі EPG його немає. Виберіть інше джерело в налаштуваннях.</string>
     <string name="epg_guide_empty_day">На цю дату немає програм. Виберіть інший день.</string>
     <string name="dlna_connecting_device">Підключення до %1$s…</string>
     <string name="dlna_connection_failed">Не вдалося почати відтворення на %1$s. Телевізор може бути недоступним або не підтримувати цей потік.</string>

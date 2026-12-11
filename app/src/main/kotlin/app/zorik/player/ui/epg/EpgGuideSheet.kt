@@ -85,6 +85,9 @@ fun EpgGuideSheet(
         val epgChannel = epgData?.index?.match(channel) ?: return@remember null
         epgData.programmesByChannelId[epgChannel.id]
     }
+    val previousDayFocus = remember { FocusRequester() }
+    val nextDayFocus = remember { FocusRequester() }
+    val television = LocalTvMode.current
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState, containerColor = UaTheme.palette.surface2,
         dragHandle = { if (!compact) BottomSheetDefaults.DragHandle() }) {
@@ -100,22 +103,34 @@ fun EpgGuideSheet(
                 onNext = { dayOffset = (dayOffset + 1).coerceAtMost(LAST_DAY_OFFSET) },
                 onToday = { dayOffset = 0 },
                 compact = compact,
+                previousFocus = previousDayFocus,
+                nextFocus = nextDayFocus,
             )
-            val onRefresh = LocalEpgRefresh.current
-            val needsRefresh = hasError || programmes.isNullOrEmpty()
-            if (!programmes.isNullOrEmpty() && (isLoading || hasError)) {
-                Text(
-                    stringResource(if (isLoading) R.string.epg_guide_loading else R.string.epg_guide_error),
-                    style = Caption,
-                    color = UaTheme.palette.labelSecondary,
-                )
-            }
-            if (!isLoading && onRefresh != null && needsRefresh) {
-                TextButton(onClick = onRefresh) { Text(stringResource(R.string.common_retry)) }
-            }
+            // Offered when the guide failed or has nothing for this channel, never while it loads.
+            val retry = LocalEpgRefresh.current
+                ?.takeIf { !isLoading && (hasError || programmes.isNullOrEmpty()) }
+                ?.let { refresh ->
+                    {
+                        // The retry goes away while the guide loads, and on TV a removed control
+                        // takes the focus with it: hand it to the day arrow that can be pressed.
+                        if (television) {
+                            (if (dayOffset < LAST_DAY_OFFSET) nextDayFocus else previousDayFocus).requestFocus()
+                        }
+                        refresh()
+                    }
+                }
             if (programmes.isNullOrEmpty()) {
-                GuideMessage(epgGuideEmptyMessage(epgData != null, isLoading, hasError), compact)
+                GuideMessage(epgGuideNotice(epgData != null, isLoading, hasError), compact, retry)
             } else {
+                // A refresh over a schedule still kept: one line about it, and the schedule stays.
+                if (isLoading || hasError) {
+                    Text(
+                        stringResource(if (isLoading) R.string.epg_guide_loading else R.string.epg_guide_error),
+                        style = Caption,
+                        color = UaTheme.palette.labelSecondary,
+                    )
+                }
+                if (retry != null) TextButton(onClick = retry) { Text(stringResource(R.string.common_retry)) }
                 val schedule = remember(programmes, nowMillis, zoneId, selectedDate) {
                     DayScheduleBuilder.build(programmes, nowMillis, zoneId, selectedDate)
                 }
@@ -138,10 +153,29 @@ private fun GuideChannelTitle(name: String, compact: Boolean) {
         modifier = Modifier.padding(bottom = 4.dp).semantics { heading() })
 }
 
+/** The guide's card in place of a schedule, with the retry as its action rather than above it. */
 @Composable
-private fun GuideMessage(message: Int, compact: Boolean) {
-    if (compact) Text(stringResource(message), style = BodyText, color = UaTheme.palette.labelSecondary)
-    else IconHeader(AppIcons.Tv, stringResource(message), modifier = Modifier.fillMaxWidth())
+private fun GuideMessage(notice: EpgGuideNotice, compact: Boolean, onRetry: (() -> Unit)?) {
+    val title = stringResource(notice.title)
+    val hint = notice.hint?.let { stringResource(it) }
+    val retryLabel = stringResource(R.string.common_retry)
+    if (compact) {
+        // A short window has no room for the card: the same words as plain text, the action under them.
+        Column {
+            Text(title, style = BodyText, color = UaTheme.palette.labelSecondary)
+            if (hint != null) Text(hint, style = Caption, color = UaTheme.palette.labelSecondary)
+            if (onRetry != null) TextButton(onClick = onRetry) { Text(retryLabel) }
+        }
+    } else {
+        IconHeader(
+            AppIcons.Tv,
+            title,
+            modifier = Modifier.fillMaxWidth(),
+            subtitle = hint,
+            primaryActionLabel = retryLabel.takeIf { onRetry != null },
+            onPrimaryAction = onRetry,
+        )
+    }
 }
 
 @Composable
@@ -154,6 +188,8 @@ private fun EpgDaySelector(
     onNext: () -> Unit,
     onToday: () -> Unit,
     compact: Boolean,
+    previousFocus: FocusRequester,
+    nextFocus: FocusRequester,
 ) {
     val locale = LocalLocale.current.platformLocale
     val dateLabel = if (selectedDate == today) {
@@ -165,8 +201,6 @@ private fun EpgDaySelector(
     }
     val canGoBack = dayOffset > 0
     val canGoForward = dayOffset < LAST_DAY_OFFSET
-    val previousFocus = remember { FocusRequester() }
-    val nextFocus = remember { FocusRequester() }
     val television = LocalTvMode.current
     var lastPressed by remember { mutableStateOf<DayControl?>(null) }
     // On TV the control that was just pressed holds the focus. An arrow switches itself off on the
