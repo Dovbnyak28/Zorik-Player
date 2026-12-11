@@ -19,6 +19,9 @@
 # Usage: scripts/run-instrumented-tests.sh (run from the repo root, with a device attached)
 
 set -euo pipefail
+# Phase lines go to the job log on their own descriptor, so they still show when a call's output
+# is redirected - the failure diagnostics write theirs to files, which hid whether they timed out.
+exec 3>&2
 
 PACKAGE="app.zorik.player.debug"
 RUNNER="$PACKAGE.test/androidx.test.runner.AndroidJUnitRunner"
@@ -54,11 +57,11 @@ fi
 run_adb() {
     local timeout_seconds=$1 phase=$2 command_status=0
     shift 2
-    printf 'run-instrumented-tests: %s\n' "$phase" | tee -a "$setup_log" >&2
-    timeout --kill-after=5s "${timeout_seconds}s" bash -c 'adb "$@"' -- "$@" || command_status=$?
+    printf 'run-instrumented-tests: %s\n' "$phase" | tee -a "$setup_log" >&3
+    timeout --kill-after=5s "${timeout_seconds}s" bash -c 'adb "$@"' -- "$@" 3>&- || command_status=$?
     if [ "$command_status" -ne 0 ]; then
         printf 'run-instrumented-tests: %s failed with status %s\n' "$phase" "$command_status" \
-            | tee -a "$setup_log" >&2
+            | tee -a "$setup_log" >&3
     fi
     return "$command_status"
 }
@@ -69,6 +72,8 @@ run_adb() {
 capture_failed_emulator_crash() {
     local exit_status=$?
     if [ "$exit_status" -ne 0 ] && [ "$device_is_emulator" = "1" ]; then
+        run_adb "$adb_timeout_seconds" "emulator memory after failure" -s "$DEVICE_SERIAL" \
+            shell head -n 3 /proc/meminfo || true
         run_adb "$adb_timeout_seconds" "emulator crash diagnostics" -s "$DEVICE_SERIAL" logcat -b crash -d -v threadtime \
             > "$report_dir/crash-logcat.txt" 2>&1 || true
         # "Process crashed" with an empty crash buffer means the process was killed rather than
@@ -156,6 +161,12 @@ if [ "$device_is_emulator" = "1" ]; then
 fi
 run_adb "$adb_timeout_seconds" "app stop" -s "$DEVICE_SERIAL" shell am force-stop "$PACKAGE" >/dev/null 2>&1 || true
 run_adb "$adb_timeout_seconds" "test package stop" -s "$DEVICE_SERIAL" shell am force-stop "$PACKAGE.test" >/dev/null 2>&1 || true
+
+# A guest short of memory stalls installs and whole suites without any test failing, so an
+# emulator run logs what it had to work with. Emulators only, like the other diagnostics.
+if [ "$device_is_emulator" = "1" ]; then
+  run_adb "$adb_timeout_seconds" "emulator memory" -s "$DEVICE_SERIAL" shell head -n 3 /proc/meminfo || true
+fi
 
 echo "Running $RUNNER"
 # Stream progress to CI and disk instead of retaining everything in a command substitution.

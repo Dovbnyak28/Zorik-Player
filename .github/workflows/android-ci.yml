@@ -407,6 +407,12 @@ jobs:
           api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
+          # Left unset, the emulator raises each AVD only to its level's minimum: 2048 MB on API 30,
+          # 2560 MB on API 36, but 1024 MB on API 24. Only that 1 GB guest stalled - `adb install`
+          # hung for seven minutes twice in a row, the suite went silent mid-run until the runner
+          # timeout while adb could not even read logcat, and a system window took focus from a run
+          # of tests. API 24 gets the 2 GB API 30 runs with; the other levels keep their defaults.
+          ram-size: ${{ matrix.api-level == 24 && '2048M' || '' }}
           disable-animations: true
           script: |
             bash scripts/run-instrumented-tests.sh
