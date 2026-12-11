@@ -549,8 +549,9 @@
     <string name="home_epg_not_configured">Телегід не налаштовано</string>
     <string name="home_epg_waiting">Очікує завантаження телегіда</string>
     <string name="home_epg_configure">Налаштувати телегід</string>
-    <string name="home_more_details">Докладніше</string>
-    <string name="home_less_details">Згорнути подробиці</string>
+    <string name="home_details">Подробиці плейлиста</string>
+    <string name="home_details_expanded">Розгорнуто</string>
+    <string name="home_details_collapsed">Згорнуто</string>
     <string name="add_playlist_returning_hint">Додайте інше джерело від свого ТВ-провайдера.</string>
     <string name="add_playlist_advanced">Додатково · власна назва</string>
     <string name="add_playlist_less">Сховати додаткове</string>

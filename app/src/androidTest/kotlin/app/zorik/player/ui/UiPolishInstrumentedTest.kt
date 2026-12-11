@@ -196,7 +196,7 @@ class UiPolishInstrumentedTest {
     @Test fun homeGuideShortcutOpensTheGuideEditorAndBackReturnsToSettingsOverview() {
         rule.onNodeWithContentDescription(label(R.string.common_back)).performClick()
         rule.onNodeWithContentDescription(label(R.string.nav_home)).performClick()
-        rule.onNodeWithContentDescription(label(R.string.home_more_details)).performScrollTo().performClick()
+        rule.onNodeWithContentDescription(label(R.string.home_details)).performScrollTo().performClick()
         rule.onNodeWithText(label(R.string.home_epg_configure)).performScrollTo().performClick()
         rule.onNodeWithText(label(R.string.settings_epg_source_label)).assertIsDisplayed()
         screenshot("home-epg-editor")
