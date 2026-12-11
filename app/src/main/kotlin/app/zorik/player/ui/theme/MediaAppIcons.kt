@@ -278,4 +278,36 @@ internal object MediaAppIcons {
         }.build()
     }
 
+    /** [HelpCircle]'s ring around an "i": information about something, where the question mark
+     * means help. Details, hints and notices use this one, so "?" is left to the help pages. */
+    val Info: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "Info", defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f
+        ).apply {
+            path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
+                moveTo(12f, 2f)
+                arcTo(10f, 10f, 0f, isMoreThanHalf = false, isPositiveArc = true, 12f, 22f)
+                arcTo(10f, 10f, 0f, isMoreThanHalf = false, isPositiveArc = true, 12f, 2f)
+                close()
+                moveTo(12f, 4.2f)
+                arcTo(7.8f, 7.8f, 0f, isMoreThanHalf = false, isPositiveArc = false, 12f, 19.8f)
+                arcTo(7.8f, 7.8f, 0f, isMoreThanHalf = false, isPositiveArc = false, 12f, 4.2f)
+                close()
+            }
+            path(fill = SolidColor(Color.Black), pathFillType = PathFillType.NonZero) {
+                moveTo(10.9f, 6.6f)
+                lineTo(13.1f, 6.6f)
+                lineTo(13.1f, 8.8f)
+                lineTo(10.9f, 8.8f)
+                close()
+                moveTo(10.9f, 10.6f)
+                lineTo(13.1f, 10.6f)
+                lineTo(13.1f, 17.4f)
+                lineTo(10.9f, 17.4f)
+                close()
+            }
+        }.build()
+    }
+
 }

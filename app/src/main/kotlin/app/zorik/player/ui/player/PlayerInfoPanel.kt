@@ -123,7 +123,7 @@ internal fun CastIncompatibilityBanner(message: String, modifier: Modifier = Mod
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            AppIcons.HelpCircle,
+            AppIcons.Info,
             contentDescription = null,
             tint = UaTheme.palette.routeAmber,
             modifier = Modifier.size(18.dp),

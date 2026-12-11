@@ -45,6 +45,7 @@ object AppIcons {
     val LargeIcons: ImageVector get() = MediaAppIcons.LargeIcons
     val Storage: ImageVector get() = MediaAppIcons.Storage
     val HelpCircle: ImageVector get() = MediaAppIcons.HelpCircle
+    val Info: ImageVector get() = MediaAppIcons.Info
 
     val Upload: ImageVector get() = ActionAppIcons.Upload
     val Search: ImageVector get() = ActionAppIcons.Search

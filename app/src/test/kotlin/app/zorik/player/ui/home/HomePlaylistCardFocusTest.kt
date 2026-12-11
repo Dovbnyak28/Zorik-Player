@@ -72,9 +72,9 @@ class HomePlaylistCardFocusTest {
         rule.onNodeWithContentDescription(text(R.string.home_details)).performClick()
     }
 
-    /** Retry disappears under the focus, and Compose's own fallback is the first focusable in the
-     * card's column: Refresh, near the top, for a playlist with a URL - which is why it has one. */
-    @Test fun `a guide retry hands the TV focus to the guide settings below it`() {
+    /** Retry disappears under the focus, and Compose's own fallback lands elsewhere in the card - on
+     * Refresh for a playlist with a URL, which is why this one has one. */
+    @Test fun `a guide retry hands the TV focus to the guide settings beside it`() {
         val epg = mutableStateOf(EpgUiState(hasError = true, customUrl = "https://example/guide.xml", nowMillis = 0L))
         var retries = 0
         showExpandedCard(
@@ -100,7 +100,7 @@ class HomePlaylistCardFocusTest {
             refreshes++
             playlist.value = playlist.value.copy(isLoading = true)
         })
-        val refresh = rule.onNodeWithContentDescription(text(R.string.home_refresh_playlist))
+        val refresh = rule.onNodeWithText(text(R.string.home_refresh_playlist))
         refresh.performSemanticsAction(SemanticsActions.RequestFocus) { it() }
         refresh.assertIsFocused().performKeyInput { pressKey(Key.DirectionCenter) }
         refresh.assertIsFocused().assertIsNotEnabled().performKeyInput { pressKey(Key.DirectionCenter) }
@@ -115,7 +115,7 @@ class HomePlaylistCardFocusTest {
             television = false,
             playlist = mutableStateOf(PlaylistUiState(sourceUrl = "https://example/list.m3u", isLoading = true)),
         )
-        rule.onNodeWithContentDescription(text(R.string.home_refresh_playlist)).assertIsNotEnabled()
+        rule.onNodeWithText(text(R.string.home_refresh_playlist)).assertIsNotEnabled()
     }
 
     @Test fun `the details toggle keeps one name and reports whether it is open`() {
