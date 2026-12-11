@@ -70,6 +70,7 @@ assert_case() {
 
 MOCK_QEMU=1 MOCK_RUNNER_EXIT=0 MOCK_RUNNER_OUTPUT='OK (142 tests)'
 assert_case pass 0 no
+grep -Fq 'run-instrumented-tests: emulator memory' "$fixture_dir/pass/test-output.txt"
 MOCK_RUNNER_OUTPUT=$'INSTRUMENTATION_STATUS: test=syntheticMethod\nINSTRUMENTATION_STATUS_CODE: 1\nINSTRUMENTATION_STATUS_CODE: 0\nINSTRUMENTATION_RESULT: stream=\nOK (1 test)'
 assert_case raw_summary 0 no
 MOCK_RUNNER_OUTPUT='INSTRUMENTATION_RESULT: shortMsg=Process crashed.'
@@ -80,12 +81,19 @@ MOCK_RUNNER_OUTPUT='transport disconnected' MOCK_RUNNER_EXIT=17
 assert_case transport_failure 17 yes
 MOCK_QEMU=0 MOCK_RUNNER_EXIT=0 MOCK_RUNNER_OUTPUT='Process crashed.'
 assert_case physical_privacy 1 no
+if grep -Fq 'emulator memory' "$fixture_dir/physical_privacy/test-output.txt"; then
+    echo 'A physical device must not be asked for its memory' >&2
+    exit 1
+fi
 MOCK_QEMU=1 MOCK_HANG_PHASE=install
 assert_case hanging_install 124 yes
 grep -Fq 'app installation failed with status 124' "$fixture_dir/hanging_install/app/build/reports/instrumented/setup.txt"
 MOCK_HANG_PHASE=runner MOCK_RUNNER_OUTPUT='INSTRUMENTATION_STATUS: test=unfinishedSyntheticMethod'
 assert_case hanging_runner 124 yes
 grep -Fq 'unfinishedSyntheticMethod' "$fixture_dir/hanging_runner/app/build/reports/instrumented/runner.txt"
+# The failure diagnostics write to files, but whether each one ran must still reach the job log.
+grep -Fq 'run-instrumented-tests: emulator memory after failure' "$fixture_dir/hanging_runner/test-output.txt"
+grep -Fq 'run-instrumented-tests: emulator crash diagnostics' "$fixture_dir/hanging_runner/test-output.txt"
 MOCK_HANG_PHASE=discovery
 assert_case hanging_discovery 124 no
 grep -Fq 'device discovery failed with status 124' "$fixture_dir/hanging_discovery/app/build/reports/instrumented/setup.txt"
