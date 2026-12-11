@@ -261,7 +261,7 @@ internal fun ProviderSourceHint() {
         verticalAlignment = Alignment.Top,
     ) {
         Icon(
-            imageVector = AppIcons.HelpCircle,
+            imageVector = AppIcons.Info,
             contentDescription = null,
             tint = UaTheme.palette.accentText,
         )
