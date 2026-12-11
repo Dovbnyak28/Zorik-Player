@@ -492,7 +492,10 @@
     <string name="player_tracks_empty">No selectable tracks in this stream.</string>
     <string name="epg_guide_loading">Loading the TV guide…</string>
     <string name="epg_guide_error">The TV guide could not be loaded. Check your connection and the EPG source in Settings.</string>
-    <string name="epg_guide_no_match">This EPG source has no schedule for this channel. Choose another source in Settings.</string>
+    <string name="epg_guide_error_title">The TV guide could not be loaded</string>
+    <string name="epg_guide_error_hint">Check your connection and the EPG source in Settings.</string>
+    <string name="epg_guide_no_match_title">No schedule for this channel</string>
+    <string name="epg_guide_no_match_hint">This EPG source does not list it. Choose another source in Settings.</string>
     <string name="epg_guide_empty_day">No programmes for this date. Try another day.</string>
     <string name="dlna_connecting_device">Connecting to %1$s…</string>
     <string name="dlna_connection_failed">Could not start playback on %1$s. The TV may be unavailable or may not support this stream.</string>

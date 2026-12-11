@@ -489,7 +489,10 @@
     <string name="player_tracks_empty">Este flujo no tiene pistas seleccionables.</string>
     <string name="epg_guide_loading">Cargando la guía…</string>
     <string name="epg_guide_error">No se pudo cargar la guía. Comprueba la conexión y la fuente EPG en Ajustes.</string>
-    <string name="epg_guide_no_match">Esta fuente EPG no tiene programación para este canal. Elige otra fuente en Ajustes.</string>
+    <string name="epg_guide_error_title">No se pudo cargar la guía</string>
+    <string name="epg_guide_error_hint">Comprueba la conexión y la fuente EPG en Ajustes.</string>
+    <string name="epg_guide_no_match_title">No hay programación para este canal</string>
+    <string name="epg_guide_no_match_hint">Esta fuente EPG no lo incluye. Elige otra fuente en Ajustes.</string>
     <string name="epg_guide_empty_day">No hay programas para esta fecha. Prueba otro día.</string>
     <string name="dlna_connecting_device">Conectando con %1$s…</string>
     <string name="dlna_connection_failed">No se pudo reproducir en %1$s. Puede que el televisor no esté disponible o no admita este flujo.</string>
