@@ -46,6 +46,15 @@ import kotlinx.coroutines.withContext
 
 private const val MAX_INITIALS = 2
 
+/** The longest number kept whole as one initial; a longer one is a year or a code, not a channel
+ * number, and gives its first digit as before. */
+private const val MAX_NUMBER_DIGITS = 3
+
+/** Two initials fill the tile at [INITIALS_SCALE]. A number makes them longer - "S10", "C100" - and
+ * these draw them smaller, so a wide letter still clears the edge of a 32dp tile. */
+private const val THREE_INITIALS_FACTOR = 0.85f
+private const val FOUR_INITIALS_FACTOR = 0.72f
+
 /** Initials at about a third of the tile: legible on a 40dp row icon, bold on a 96dp card. */
 private const val INITIALS_SCALE = 0.34f
 
@@ -128,7 +137,8 @@ private fun ChannelIconContent(
     } else {
         // A coloured tile, stable per channel name, so logo-less playlists still scan by colour.
         // Initials are sized from the tile, not the font scale, so they never outgrow it.
-        val initialsSize = with(LocalDensity.current) { (size * INITIALS_SCALE).toSp() }
+        val initials = initialsFor(channel.displayName)
+        val initialsSize = with(LocalDensity.current) { (size * initialsScale(initials)).toSp() }
         Box(
             modifier = modifier
                 .size(size)
@@ -137,7 +147,7 @@ private fun ChannelIconContent(
             contentAlignment = Alignment.Center,
         ) {
             Text(
-                text = initialsFor(channel.displayName),
+                text = initials,
                 style = Caption.copy(fontWeight = FontWeight.Bold, fontSize = initialsSize),
                 color = ChannelAvatarColors.initials,
                 maxLines = 1,
@@ -156,6 +166,8 @@ private fun plateColour(plate: LogoPlate) = when (plate) {
 
 /**
  * The first letter or digit of each of the first [MAX_INITIALS] words that have one, uppercased.
+ * A word that starts with a number gives the whole number, up to [MAX_NUMBER_DIGITS] digits:
+ * "Sport 1" and "Sport 10" were both "S1", and "Канал 24" was "К2".
  *
  * Punctuation and symbols are passed over: a separator word ("UA | 1+1") gives nothing rather than
  * a "|" on the tile, a bracket or quote opening a word ("(UA)", "«Інтер»") gives the letter after
@@ -181,6 +193,14 @@ fun initialsFor(name: String): String {
         if (Character.isWhitespace(codePoint) || Character.isSpaceChar(codePoint)) {
             atWordStart = true
         } else if (atWordStart && Character.isLetterOrDigit(codePoint)) {
+            val digits = if (Character.isDigit(codePoint)) leadingDigitCount(name, index) else 0
+            if (digits in 2..MAX_NUMBER_DIGITS) {
+                initials.append(name, index, index + digits)
+                index += digits
+                taken++
+                atWordStart = false
+                continue
+            }
             initials.appendCodePoint(Character.toUpperCase(codePoint))
             taken++
             atWordStart = false
@@ -188,6 +208,24 @@ fun initialsFor(name: String): String {
         index += Character.charCount(codePoint)
     }
     return initials.toString()
+}
+
+/** Counted in code points: a letter outside the BMP is one character on the tile, not two. */
+private fun initialsScale(initials: String): Float {
+    val characters = initials.codePointCount(0, initials.length)
+    return INITIALS_SCALE * when {
+        characters <= MAX_INITIALS -> 1f
+        characters == MAX_INITIALS + 1 -> THREE_INITIALS_FACTOR
+        else -> FOUR_INITIALS_FACTOR
+    }
+}
+
+/** How many digits run on from [start] in [name], stopping one past [MAX_NUMBER_DIGITS] - enough
+ * to tell a number that fits from one that does not. */
+private fun leadingDigitCount(name: String, start: Int): Int {
+    var end = start
+    while (end < name.length && end - start <= MAX_NUMBER_DIGITS && Character.isDigit(name[end])) end++
+    return end - start
 }
 
 /** No file to resolve here, so this always renders the initials-fallback path - the file-found/

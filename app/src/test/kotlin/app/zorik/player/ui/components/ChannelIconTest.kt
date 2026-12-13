@@ -96,6 +96,31 @@ class ChannelIconTest {
         assertEquals("НК", initialsFor("новий канал"))
     }
 
+    /** One digit apiece made a numbered series indistinguishable: Sport 1 and Sport 10 were both
+     * "S1", and "Канал 24" read as channel 2. */
+    @Test
+    fun `a number keeps all its digits, so numbered channels stay apart`() {
+        assertEquals("S1", initialsFor("Sport 1"))
+        assertEquals("S10", initialsFor("Sport 10"))
+        assertEquals("\u041a24", initialsFor("\u041a\u0430\u043d\u0430\u043b 24"))
+        assertEquals("C100", initialsFor("Channel 100"))
+        assertEquals("112\u0423", initialsFor("112 \u0423\u043a\u0440\u0430\u0457\u043d\u0430"))
+    }
+
+    @Test
+    fun `a number ends at the first character that is not a digit`() {
+        assertEquals("D4", initialsFor("Discovery 4K"))
+        assertEquals("1U", initialsFor("1+1 Ukraine"))
+        assertEquals("24N", initialsFor("24/7 News"))
+    }
+
+    /** Four digits or more is a year or a code rather than a channel number, and too wide a tile. */
+    @Test
+    fun `a number longer than three digits gives only its first digit`() {
+        assertEquals("E2", initialsFor("Euro 2024"))
+        assertEquals("2E", initialsFor("2024 Euro"))
+    }
+
     /** The scan stops at two rather than splitting a long name in full and discarding the rest -
      * this pins that the early exit doesn't change the answer. */
     @Test
