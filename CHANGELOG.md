@@ -63,6 +63,52 @@ local build produces.
 - Opening a channel from search now closes the keyboard and releases the search field.
 - Settings section titles no longer clip at 320dp / 200% font; 10 oversized source files split
   without behaviour change.
+- Channel logos: when none of your icon packs has a channel, its logo now comes from the
+  playlist's own `tvg-logo`. Packs still come first, the Minimal detail level still loads no
+  logos, and Chromecast shows the same logo as the phone. Clearing the logo cache or adding a pack
+  forgets logos that answered 404, so files a pack owner adds later show up at once instead of
+  after a week.
+- Tiles without a logo: initials skip separators, brackets and emoji ("UA | 1+1" shows "U1", not
+  "U|"). A group's quality chip reads whole words: "Movies UHD" shows 4K, not HD, and a group
+  named just "4K" gets no chip.
+- Cast: fewer needless reloads and early give-ups.
+  - A slow provider gets up to 12 s to send its first bytes instead of being reloaded just before
+    it answered.
+  - A reload the receiver made unnecessary by recovering on its own no longer uses up a retry.
+  - A reload still loading is judged by the bytes it receives, not by the 15 s buffering timer.
+  - The proxy is no longer loaded twice after a direct attempt fails, and recovery on the direct
+    route falls back to the proxy as intended.
+  - A channel the provider answers with 404 or 410 gives up at once instead of after about
+    2.7 minutes of reloads.
+- Casting on Android 7: starting a new cast session can no longer drop the receiver's first
+  request.
+- DLNA: a TV told that a channel is an MPEG-TS stream is no longer handed a playlist instead when
+  one of the provider's first segments fails to download.
+- Sleep timer: while casting to a Chromecast or DLNA TV with the phone's screen off, the phone
+  stays awake until the timer ends, so the TV stops on time instead of whenever the phone next
+  wakes.
+- TV guide:
+  - The day switcher offers only the days the guide keeps (today and the next two), instead of
+    leading to "No programmes for this date".
+  - A channel without a schedule gets a short title with a hint, and "Try again" sits on the card.
+    Before, a long paragraph appeared in heading type with the button above the card.
+  - On a TV, the focus moves to a control that still works when an arrow or the retry goes away.
+- Channel search: the playlist search and the player's channel picker now match the same way.
+  - The apostrophes ', ’ and ʼ are interchangeable, and extra spaces are ignored.
+  - The picker also finds a channel by its tvg-name.
+  - A Greek name typed exactly as written is found.
+- The parental-control PIN, the TV pairing code and the remote address accept digits typed in any
+  script (Arabic, Persian, Devanagari and others) and read them as 0-9, so a PIN set on such a
+  keyboard matches the TV remote's number keys.
+- Texts: "No channels match …" shows the search words in quotes again (the quotes were being
+  dropped). Apostrophes, quotes and dashes use one form per language.
+- Android TV: the pairing dialog says "Connecting…" instead of "TV address: null" for its first
+  moment.
+- Android TV: every control on Home draws the focus ring, and Retry and Refresh keep the focus
+  after they are pressed.
+- Home: the playlist card's details read as one block. The cache note sits beside a labelled
+  Refresh button under the counters, and the guide actions share one line. The details toggle
+  uses an "i" icon, leaving "?" for Help.
 
 ## 0.9.7
 
