@@ -1,6 +1,8 @@
 package app.zorik.player.ui.tv
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.assertIsDisplayed
@@ -45,6 +47,39 @@ class TvBrowseUsabilityTest {
         rule.onNodeWithText(context.getString(R.string.add_playlist_title)).assertDoesNotExist()
     }
 
+    /** The OK hint, a "0 channels" count and a search field described a list that was not there,
+     * and the field took the remote's first focus. */
+    @Test fun emptyFavoritesShowNoSearchHintOrCount() {
+        show(BottomDestination.FAVORITES, PlaylistUiState(channels = listOf(channel("News"))))
+        rule.onNodeWithText(context.getString(R.string.favorites_empty_message)).assertIsDisplayed()
+        rule.onNodeWithTag("tv_search").assertDoesNotExist()
+        rule.onNodeWithText(context.getString(R.string.tv_dpad_hint)).assertDoesNotExist()
+        rule.onNodeWithText(context.resources.getQuantityString(R.plurals.channels_total_count, 0, 0))
+            .assertDoesNotExist()
+    }
+
+    /** A search with text in it stays even when the list under it empties, so it can be cleared. */
+    @Test fun aSearchWithTextOutlivesTheListUnderIt() {
+        val saved = listOf(FavoriteChannel("news", "News", "https://example.test/news", null, null))
+        val favorites = mutableStateOf(saved)
+        rule.setContent {
+            ZorikTheme(AppTheme.CINEMA) {
+                TvPresentation(true, remember { TvInputRegistry() }) {
+                    val current by favorites
+                    TvBrowseScreen(BottomDestination.FAVORITES, PlaylistUiState(),
+                        HomeSourceState(emptyList(), null, {}, {}, {}, {}), current, emptySet(), { null },
+                        { _, _ -> })
+                }
+            }
+        }
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("tv_channel_0").fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag("tv_search").performTextInput("Zzz")
+        favorites.value = emptyList()
+        rule.waitForIdle()
+        rule.onNodeWithTag("tv_search").assertIsDisplayed()
+        rule.onNodeWithTag("tv_search_clear_empty").assertIsDisplayed()
+    }
+
     @Test fun unmatchedSavedFavoriteDoesNotAskToImportAnotherPlaylist() {
         show(BottomDestination.FAVORITES, PlaylistUiState(),
             listOf(FavoriteChannel("news", "News", "https://example.test/news", null, null)))
@@ -60,6 +95,7 @@ class TvBrowseUsabilityTest {
             listOf(FavoriteChannel("news", "News", "https://example.test/news", null, null)))
         rule.onNodeWithText(context.getString(R.string.home_empty_message)).assertIsDisplayed()
         rule.onNodeWithText(context.getString(R.string.add_playlist_title)).assertIsDisplayed()
+        rule.onNodeWithTag("tv_search").assertDoesNotExist()
     }
 
     @Test fun remoteCanClearAnUnmatchedSearchWithoutOpeningAnyChannel() {

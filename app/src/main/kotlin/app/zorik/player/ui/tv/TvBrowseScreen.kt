@@ -120,27 +120,15 @@ fun TvBrowseScreen(
     val displayedChannels = visible.channels
     val grid = rememberLazyGridState()
     val focus = rememberTvBrowseFocus(displayedChannels, query, grid, listIsCurrent = visible.inputs === listInputs)
+    // With no favourites, or no playlist, there is nothing to browse: the OK hint, a "0 channels"
+    // count and a search field all described a list that was not there, and the field took the
+    // remote's first focus. A search that still has text stays, so it can be cleared.
+    val nothingToBrowse = if (destination == BottomDestination.FAVORITES) favorites.isEmpty()
+        else !playlist.hasChannels
+    val browsing = !nothingToBrowse || query.isNotEmpty()
     Column(modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(stringResource(R.string.tv_dpad_hint), style = Caption, color = UaTheme.palette.labelSecondary,
-                modifier = Modifier.weight(1f))
-            Text(pluralStringResource(R.plurals.channels_total_count, displayedChannels.size, displayedChannels.size),
-                style = Caption, color = UaTheme.palette.labelSecondary)
-        }
-        if (destination == BottomDestination.HOME) TvSourceActions(source)
-        if (destination == BottomDestination.HOME) OpenLocalVideoButton()
-        OutlinedTextField(
-            value = query, onValueChange = { query = it }, singleLine = true,
-            label = { Text(stringResource(R.string.channels_search_hint)) }, colors = uaTextFieldColors(),
-            trailingIcon = {
-                if (query.isNotEmpty()) IconButton(onClick = clearSearch,
-                    modifier = Modifier.tvFocus().testTag("tv_search_clear")) {
-                    Icon(AppIcons.Close, stringResource(R.string.channels_clear_search))
-                }
-            },
-            modifier = Modifier.fillMaxWidth().focusRequester(searchFocus)
-                .tvTextFieldNavigation().testTag("tv_search"),
-        )
+        TvBrowseControls(destination, browsing, displayedChannels.size, source, query, { query = it },
+            clearSearch, searchFocus)
         playlist.error?.let { Text(it.asUserMessage(), color = UaTheme.palette.labelPrimary) }
         if (playlist.isLoading) CircularProgressIndicator()
         if (displayedChannels.isEmpty() && !playlist.isLoading) {
@@ -173,6 +161,34 @@ fun TvBrowseScreen(
             }
         }
     }
+}
+
+/** What sits above the list: the remote hint and count, Home's source actions, and the search
+ * field. Emitted straight into the caller's column, so its spacing applies between these too. */
+@Composable
+private fun TvBrowseControls(destination: BottomDestination, browsing: Boolean, count: Int,
+    source: HomeSourceState, query: String, onQueryChange: (String) -> Unit, clearSearch: () -> Unit,
+    searchFocus: FocusRequester) {
+    if (browsing) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(stringResource(R.string.tv_dpad_hint), style = Caption, color = UaTheme.palette.labelSecondary,
+            modifier = Modifier.weight(1f))
+        Text(pluralStringResource(R.plurals.channels_total_count, count, count),
+            style = Caption, color = UaTheme.palette.labelSecondary)
+    }
+    if (destination == BottomDestination.HOME) TvSourceActions(source)
+    if (destination == BottomDestination.HOME) OpenLocalVideoButton()
+    if (browsing) OutlinedTextField(
+        value = query, onValueChange = onQueryChange, singleLine = true,
+        label = { Text(stringResource(R.string.channels_search_hint)) }, colors = uaTextFieldColors(),
+        trailingIcon = {
+            if (query.isNotEmpty()) IconButton(onClick = clearSearch,
+                modifier = Modifier.tvFocus().testTag("tv_search_clear")) {
+                Icon(AppIcons.Close, stringResource(R.string.channels_clear_search))
+            }
+        },
+        modifier = Modifier.fillMaxWidth().focusRequester(searchFocus)
+            .tvTextFieldNavigation().testTag("tv_search"),
+    )
 }
 
 @Composable
