@@ -27,6 +27,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /** Wraps a resolved icon [File] so a *negative* result (channel has no icon) can be cached in
@@ -51,6 +52,7 @@ class IconRepository(
     private val trimAfterWrites: Int = TRIM_AFTER_WRITES,
     private val trimAfterBytes: Long = TRIM_AFTER_BYTES,
     private val nowMillis: () -> Long = System::currentTimeMillis,
+    private val httpClient: OkHttpClient = AppHttp.client(connectTimeoutSeconds = 10, readTimeoutSeconds = 15),
 ) {
 
     private val appContext = context.applicationContext
@@ -64,7 +66,6 @@ class IconRepository(
     private var bytesSinceTrim = 0L
     private val trimMutex = Mutex()
     private val resolutionCoordinator = IconResolutionCoordinator()
-    private val httpClient = AppHttp.client(connectTimeoutSeconds = 10, readTimeoutSeconds = 15)
 
     /** Keeps [castArtworkUrl]'s verdict from being written down once a second - see the call site. */
     private val castArtworkNotes = RepeatedNoteFilter()

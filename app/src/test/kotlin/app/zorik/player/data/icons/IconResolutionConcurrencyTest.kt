@@ -2,6 +2,7 @@ package app.zorik.player.data.icons
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
+import app.zorik.player.core.net.AppHttp
 import java.io.IOException
 import java.net.ServerSocket
 import java.net.Socket
@@ -14,6 +15,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
+import okhttp3.Dispatcher
+import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -55,7 +58,7 @@ class IconResolutionConcurrencyTest {
             resetFixture()
             val channelId = "cancel-owner-$attempt"
             HeldIconOrigin(holdDuplicates = false).use { origin ->
-                val repository = repository(origin)
+                val repository = repository(origin, oneRequestPerHostClient())
                 val owner = async(start = CoroutineStart.UNDISPATCHED) { repository.resolveIconFile(channelId) }
                 assertTrue(origin.firstStarted.await(5, TimeUnit.SECONDS))
                 val waiter = async(start = CoroutineStart.UNDISPATCHED) { repository.resolveIconFile(channelId) }
@@ -88,9 +91,26 @@ class IconResolutionConcurrencyTest {
     @Test fun obsoletePermanentFailureCannotReblockASuccessfulRetryAfterDiskEviction() =
         staleFailureAfterRetry("404 Not Found")
 
-    private fun repository(origin: HeldIconOrigin): IconRepository = IconRepository(application).apply {
-        addCustomIconSource(origin.base)
-    }
+    private fun repository(origin: HeldIconOrigin, httpClient: OkHttpClient? = null): IconRepository =
+        (httpClient?.let { IconRepository(application, httpClient = it) } ?: IconRepository(application)).apply {
+            addCustomIconSource(origin.base)
+        }
+
+    /**
+     * The waiter's request may start only once OkHttp has finished the cancelled owner's call, not
+     * merely once the owner's coroutine has returned. The coroutine completes as soon as it is
+     * cancelled, while OkHttp's own thread is still unwinding its read of the socket that
+     * [okhttp3.Call.cancel] just closed. On Windows the JDK frees a socket's handle at once, even
+     * with another thread still blocked on it, and the waiter's new sockets in this same process
+     * often get the freed handle number. Under load the waiter's exchange then sometimes stalled
+     * until its 15 s read timeout: a real IO failure, correctly remembered, which the assertion
+     * reported as a cached failure about once in two thousand attempts. One request per host is
+     * also how a single-connection IPTV origin behaves.
+     */
+    private fun oneRequestPerHostClient(): OkHttpClient = AppHttp.client(
+        connectTimeoutSeconds = 10,
+        readTimeoutSeconds = 15,
+    ).newBuilder().dispatcher(Dispatcher().apply { maxRequestsPerHost = 1 }).build()
 
     private fun resolveDuplicates(code: String) = runBlocking {
         HeldIconOrigin(code).use { origin ->
