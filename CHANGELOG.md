@@ -70,7 +70,8 @@ local build produces.
   after a week.
 - Tiles without a logo: initials skip separators, brackets and emoji ("UA | 1+1" shows "U1", not
   "U|"). A group's quality chip reads whole words: "Movies UHD" shows 4K, not HD, and a group
-  named just "4K" gets no chip.
+  named just "4K" gets no chip. A channel numbered with two or three digits keeps the whole number
+  ("Sport 10" shows "S10", "112 Україна" shows "112У"), and longer initials shrink to fit the tile.
 - Cast: fewer needless reloads and early give-ups.
   - A slow provider gets up to 12 s to send its first bytes instead of being reloaded just before
     it answered.
@@ -106,6 +107,8 @@ local build produces.
   moment.
 - Android TV: every control on Home draws the focus ring, and Retry and Refresh keep the focus
   after they are pressed.
+- Android TV: empty Favorites, or a playlist without channels, no longer shows a search field, an
+  OK hint and "0 channels" over a list that is not there. A search with text in it stays.
 - Home: the playlist card's details read as one block. The cache note sits beside a labelled
   Refresh button under the counters, and the guide actions share one line. The details toggle
   uses an "i" icon, leaving "?" for Help.
