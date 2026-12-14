@@ -5,6 +5,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.Clipboard
 import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performTextInput
@@ -14,11 +16,15 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import app.zorik.player.playlist.PlaylistUiState
 import app.zorik.player.testing.RequiresComposeTestManifest
 import app.zorik.player.ui.theme.AppTheme
 import app.zorik.player.ui.theme.ZorikTheme
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.experimental.categories.Category
@@ -44,6 +50,24 @@ class PlaylistFormUsabilityTest {
         rule.onNodeWithText("https://provider.example/list.m3u").assertExists()
         rule.onNodeWithText("Download and save").performScrollTo().assertIsEnabled()
         rule.runOnIdle { assertEquals(1, clipboard.reads) }
+    }
+
+    /** The first-run card's heading reads as a heading: not smaller than its text, not letter-spaced apart. */
+    @Test fun theProviderCardHeadingIsNotSmallerThanItsText() {
+        rule.setContent { ZorikTheme(AppTheme.CINEMA) {
+            AddPlaylistScreen(PlaylistUiState(), {}, {}, {}, { _, _, _ -> }, {}, {})
+        } }
+        val heading = rule.onNodeWithText("Channels aren’t included").textStyle()
+        val text = rule.onNodeWithText("Zorik is a player", substring = true).textStyle()
+        assertTrue("heading ${heading.fontSize} < text ${text.fontSize}",
+            heading.fontSize.value >= text.fontSize.value)
+        assertTrue("heading letter spacing ${heading.letterSpacing}", heading.letterSpacing.value <= 0f)
+    }
+
+    private fun SemanticsNodeInteraction.textStyle(): TextStyle {
+        val layouts = mutableListOf<TextLayoutResult>()
+        performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        return layouts.single().layoutInput.style
     }
 
     @Test fun returningUsersGetAShortHintAndAnOptionalNameField() {
