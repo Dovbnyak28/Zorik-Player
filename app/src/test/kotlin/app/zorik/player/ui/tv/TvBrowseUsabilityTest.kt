@@ -75,7 +75,8 @@ class TvBrowseUsabilityTest {
         rule.waitUntil(5_000) { rule.onAllNodesWithTag("tv_channel_0").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("tv_search").performTextInput("Zzz")
         favorites.value = emptyList()
-        rule.waitForIdle()
+        // The filtered list comes from the playlist CPU thread, which waitForIdle does not wait for.
+        rule.waitUntil(5_000) { rule.onAllNodesWithTag("tv_search_clear_empty").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithTag("tv_search").assertIsDisplayed()
         rule.onNodeWithTag("tv_search_clear_empty").assertIsDisplayed()
     }
