@@ -17,6 +17,7 @@ import app.zorik.player.premium.License
 import app.zorik.player.premium.LicenseTier
 import app.zorik.player.premium.PremiumSectionState
 import app.zorik.player.testing.RequiresComposeTestManifest
+import app.zorik.player.testing.assertNumbersKeepTheirUnits
 import app.zorik.player.ui.premium.LocalFeatureGate
 import app.zorik.player.ui.premium.rememberFeatureGate
 import app.zorik.player.ui.theme.AppTheme
@@ -64,6 +65,7 @@ class BackupFileUiTest {
         assertEquals(1, exports)
         assertEquals(1, imports)
         rule.onRoot().captureRoboImage("src/test/screenshots/backup_file_narrow.png")
+        rule.onNodeWithText("Максимум даних", substring = true).assertNumbersKeepTheirUnits()
     }
 
     @Test fun liteCannotRunFileActions() {

@@ -190,7 +190,9 @@ jobs:
         run: bash scripts/check-locale-format.sh
 
       - name: String typography
-        run: bash scripts/check-string-typography.sh
+        run: |
+          bash scripts/tests/check-string-typography-test.sh
+          bash scripts/check-string-typography.sh
 
       - name: Theme color boundaries
         run: |

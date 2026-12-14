@@ -179,12 +179,12 @@ class LocalFilePlayerUsabilityTest {
         rule.setContent { ZorikTheme(AppTheme.DAYLIGHT) {
             FilePlaybackProgress(FilePlaybackTimeline(5000, 12_000), enabled.value, { target = it })
         } }
-        rule.onNodeWithText("−10 sec").assertDoesNotExist()
-        rule.onNodeWithText("+10 sec").assertDoesNotExist()
+        rule.onNodeWithText("−10\u00A0sec").assertDoesNotExist()
+        rule.onNodeWithText("+10\u00A0sec").assertDoesNotExist()
         rule.runOnIdle { enabled.value = true }
-        rule.onNodeWithText("−10 sec").performClick()
+        rule.onNodeWithText("−10\u00A0sec").performClick()
         rule.runOnIdle { assertEquals(0L, target) }
-        rule.onNodeWithText("+10 sec").performClick()
+        rule.onNodeWithText("+10\u00A0sec").performClick()
         rule.runOnIdle { assertEquals(12_000L, target) }
     }
 

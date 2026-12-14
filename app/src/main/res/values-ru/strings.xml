@@ -122,8 +122,8 @@
         <item quantity="other">%1$d канала</item>
     </plurals>
     <string name="playlist_loading">Загрузка плейлиста…</string>
-    <string name="playlist_error_size_limit">Плейлист превышает лимит 8 МБ — это примерно 45 000 каналов. Попросите у провайдера список поменьше или разделённый по категориям.</string>
-    <string name="playlist_error_channel_limit">В плейлисте больше 50 000 каналов. Попросите провайдера предоставить список поменьше или разделить его по категориям.</string>
+    <string name="playlist_error_size_limit">Плейлист превышает лимит 8\u00A0МБ — это примерно 45\u00A0000 каналов. Попросите у провайдера список поменьше или разделённый по категориям.</string>
+    <string name="playlist_error_channel_limit">В плейлисте больше 50\u00A0000 каналов. Попросите провайдера предоставить список поменьше или разделить его по категориям.</string>
     <string name="playlist_error_http">Ошибка сервера (код %1$d)</string>
     <string name="playlist_error_network">Ошибка сети, попробуйте снова</string>
     <string name="playlist_error_file_unreadable">Не удалось прочитать файл. Выберите его ещё раз или другой файл.</string>
@@ -221,7 +221,7 @@
     <string name="settings_section_playback">Воспроизведение</string>
     <string name="settings_section_cache">Кеш</string>
     <string name="settings_section_data">Данные</string>
-    <string name="settings_data_hint">Сохраните защищённый паролем файл .zorik на телефоне или компьютере. Содержит источники, локальные M3U, избранное и основные настройки. Максимум данных — 8 МБ. Старые JSON-копии также восстанавливаются после просмотра.</string>
+    <string name="settings_data_hint">Сохраните защищённый паролем файл .zorik на телефоне или компьютере. Содержит источники, локальные M3U, избранное и основные настройки. Максимум данных — 8\u00A0МБ. Старые JSON-копии также восстанавливаются после просмотра.</string>
     <string name="settings_data_export">Сохранить в файл</string>
     <string name="settings_data_export_warning_title">Экспортировать конфиденциальные данные?</string>
     <string name="settings_data_export_warning_message">Копия может содержать пароли провайдера и приватные ссылки. Файл будет зашифрован вашей парольной фразой. Сохраните её: Zorik не может восстановить забытый пароль.</string>
@@ -229,8 +229,8 @@
     <string name="settings_data_import">Восстановить из файла</string>
     <string name="settings_data_import_summary">Импортировано: %1$d плейлиста, %2$d избранных</string>
     <string name="settings_data_export_success">Резервная копия успешно экспортирована</string>
-    <string name="settings_data_export_failure">Не удалось сохранить копию. Проверьте хранилище, доступ ко всем локальным плейлистам и ограничение файла 8 МБ. Не используйте незавершённый файл.</string>
-    <string name="settings_data_import_failure">Не удалось восстановить файл. Проверьте, что это исправная копия Zorik размером до 8 МБ и что хранилище доступно. Текущие плейлисты, избранное и настройки не изменены.</string>
+    <string name="settings_data_export_failure">Не удалось сохранить копию. Проверьте хранилище, доступ ко всем локальным плейлистам и ограничение файла 8\u00A0МБ. Не используйте незавершённый файл.</string>
+    <string name="settings_data_import_failure">Не удалось восстановить файл. Проверьте, что это исправная копия Zorik размером до 8\u00A0МБ и что хранилище доступно. Текущие плейлисты, избранное и настройки не изменены.</string>
     <string name="settings_data_import_limit">Не добавлено: %1$d плейлистов — достигнут лимит 10 сохранённых источников.</string>
     <string name="settings_data_picker_unavailable">На этом устройстве системный выбор файлов отсутствует или заблокирован. Сохраните или восстановите копию на телефоне с файловым менеджером.</string>
     <string name="cache_playlist_label">Кеш плейлиста</string>
@@ -280,7 +280,7 @@
     <string name="help_dlna_title">Как транслировать на телевизор без Chromecast?</string>
     <string name="help_dlna_body">В плеере рядом с кнопкой Cast есть кнопка «Другие ТВ» (на узком экране — значок телевизора). Она ищет телевизоры с поддержкой DLNA — это большинство Samsung, LG, Sony и Philips, а также многие медиаплееры. Выберите свой телевизор из списка — канал запустится на нём. Если список пуст: проверьте, включён ли телевизор и в той ли сети он, что и телефон (телевизор по кабелю и телефон по Wi-Fi — нормально, если роутер один). И учтите: часть телевизоров выпуска после примерно 2019 года идёт с отключённым DLNA и таким способом недоступна вообще.</string>
     <string name="help_playlist_errors_title">Плейлист не загружается — что означают сообщения?</string>
-    <string name="help_playlist_errors_body">«Ошибка сети» — телефон вообще не добрался до сервера: нет интернета, ошибка в адресе или провайдер не работает. «Ошибка сервера (код …)» — сервер ответил и отказал: 401 или 403 почти всегда значит, что закончилась подписка или ссылка, 404 — что адреса больше нет. «Плейлист превышает лимит 8 МБ» — список слишком большой; попросите у провайдера короче или добавьте тот же сервис через логин Xtream. «Не удалось прочитать файл» — выбранный файл переместили или удалили, или у приложения больше нет к нему доступа: выберите его ещё раз. Проверьте, что ссылка начинается с http:// или https:// и ведёт на файл M3U, M3U8 или TXT — страница, которая открывается в браузере, не обязательно является плейлистом.</string>
+    <string name="help_playlist_errors_body">«Ошибка сети» — телефон вообще не добрался до сервера: нет интернета, ошибка в адресе или провайдер не работает. «Ошибка сервера (код …)» — сервер ответил и отказал: 401 или 403 почти всегда значит, что закончилась подписка или ссылка, 404 — что адреса больше нет. «Плейлист превышает лимит 8\u00A0МБ» — список слишком большой; попросите у провайдера короче или добавьте тот же сервис через логин Xtream. «Не удалось прочитать файл» — выбранный файл переместили или удалили, или у приложения больше нет к нему доступа: выберите его ещё раз. Проверьте, что ссылка начинается с http:// или https:// и ведёт на файл M3U, M3U8 или TXT — страница, которая открывается в браузере, не обязательно является плейлистом.</string>
     <string name="help_channel_unavailable_title">Канал пишет, что недоступен</string>
     <string name="help_channel_unavailable_body">«Этот канал сейчас недоступен» значит, что плейлист загрузился, но сам поток не ответил. В большом плейлисте это нормально для части каналов: ссылки умирают, провайдеры их переносят, а многие подписки разрешают только одно устройство или одну страну одновременно. Попробуйте несколько других каналов из той же группы — если не работает ни один, дело в плейлисте или подписке, а не в приложении. Обновление плейлиста в Настройках подтянет свежие ссылки.</string>
     <string name="help_cast_errors_title">Канал играет на телефоне, но не на телевизоре</string>
@@ -342,7 +342,7 @@
     <string name="audio_layout_surround_5_1">Объёмный звук 5.1</string>
     <string name="audio_layout_surround_7_1">Объёмный звук 7.1</string>
     <string name="player_sleep_timer">Таймер сна</string>
-    <string name="player_sleep_timer_minutes">%1$d мин</string>
+    <string name="player_sleep_timer_minutes">%1$d\u00A0мин</string>
     <string name="player_sleep_timer_cancel">Выключить таймер</string>
     <string name="player_brightness_decrease">Уменьшить яркость, сейчас %1$d процентов</string>
     <string name="player_brightness_increase">Увеличить яркость, сейчас %1$d процентов</string>
@@ -361,10 +361,10 @@
     <string name="player_pick_another_channel">Выбрать другой канал</string>
     <string name="player_quality_unknown">Неизвестно</string>
     <string name="player_track_unknown">Дорожка %1$d</string>
-    <string name="player_resolution">%1$d × %2$d</string>
-    <string name="player_frame_rate">%1$d кадр/с</string>
-    <string name="player_bitrate_kbps">%1$d кбит/с</string>
-    <string name="player_sample_rate_khz">%1$s кГц</string>
+    <string name="player_resolution">%1$d\u00A0×\u00A0%2$d</string>
+    <string name="player_frame_rate">%1$d\u00A0кадр/\u2060с</string>
+    <string name="player_bitrate_kbps">%1$d\u00A0кбит/\u2060с</string>
+    <string name="player_sample_rate_khz">%1$s\u00A0кГц</string>
     <string name="player_quality_audio_section">Аудио</string>
     <string name="player_tv_guide">Телегид</string>
     <string name="player_previous_channel">Последний канал</string>
@@ -557,8 +557,8 @@
     <string name="theme_name_daylight">Светлая</string>
     <string name="settings_reduced_effects">Меньше визуальных эффектов</string>
     <string name="settings_reduced_effects_hint">Без декоративных анимаций, фона и теней. Автоматически включено на слабых устройствах.</string>
-    <string name="local_video_rewind_ten">−10 с</string>
-    <string name="local_video_forward_ten">+10 с</string>
+    <string name="local_video_rewind_ten">−10\u00A0с</string>
+    <string name="local_video_forward_ten">+10\u00A0с</string>
     <string name="player_other_tvs">Другие ТВ</string>
     <string name="player_stop_casting">Остановить трансляцию</string>
     <string name="player_frame_displayed">Видеокадр показан</string>

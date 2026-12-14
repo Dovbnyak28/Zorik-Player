@@ -17,6 +17,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import app.zorik.player.player.AudioChannelLayout
 import app.zorik.player.player.PlaybackBadgesState
 import app.zorik.player.testing.RequiresComposeTestManifest
+import app.zorik.player.testing.assertNumbersKeepTheirUnits
 import app.zorik.player.ui.theme.AppTheme
 import app.zorik.player.ui.theme.ZorikTheme
 import org.junit.Assert.assertEquals
@@ -70,6 +71,8 @@ class QualityDetailsLayoutTest(private val locale: String) {
         val layout = layouts.single()
         assertEquals(2f, layout.layoutInput.density.fontScale, 0.01f)
         assertFalse("Audio metadata is clipped", layout.didOverflowHeight)
+        audio.assertNumbersKeepTheirUnits()
+        rule.onNodeWithText("1920", substring = true).assertNumbersKeepTheirUnits()
         rule.onNodeWithText(context.getString(R.string.common_close)).assertIsDisplayed().performClick()
         assertEquals(1, dismissals)
     }
