@@ -71,8 +71,8 @@ class CinemaPlaybackCommandUiTest {
             FilePlaybackProgress(FilePlaybackTimeline(5_000, 30_000), false, {})
         } }
         rule.onNodeWithContentDescription("Video position").assertDoesNotExist()
-        rule.onNodeWithText("−10 sec").assertDoesNotExist()
-        rule.onNodeWithText("+10 sec").assertDoesNotExist()
+        rule.onNodeWithText("−10\u00A0sec").assertDoesNotExist()
+        rule.onNodeWithText("+10\u00A0sec").assertDoesNotExist()
     }
 
     @Test fun unknownDurationHasNoSliderEvenIfCommandIsAvailable() {

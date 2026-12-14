@@ -116,7 +116,7 @@
         <item quantity="other">%1$d channels</item>
     </plurals>
     <string name="playlist_loading">Loading playlist…</string>
-    <string name="playlist_error_size_limit">Playlist is larger than the 8 MB limit — that is roughly 45,000 channels. Ask your provider for a smaller list, or one split by category.</string>
+    <string name="playlist_error_size_limit">Playlist is larger than the 8\u00A0MB limit — that is roughly 45,000 channels. Ask your provider for a smaller list, or one split by category.</string>
     <string name="playlist_error_channel_limit">This playlist contains more than 50,000 channels. Ask your provider for a smaller list or one split by category.</string>
     <string name="playlist_error_http">Server error (code %1$d)</string>
     <string name="playlist_error_network">Network error, please try again</string>
@@ -215,7 +215,7 @@
     <string name="settings_section_playback">Playback</string>
     <string name="settings_section_cache">Cache</string>
     <string name="settings_section_data">Data</string>
-    <string name="settings_data_hint">Save a password-protected .zorik file on your phone or copy it to a computer. Includes sources, local M3U files, favorites and key settings. Maximum data size: 8 MB. Old JSON copies can still be restored after reviewing their contents.</string>
+    <string name="settings_data_hint">Save a password-protected .zorik file on your phone or copy it to a computer. Includes sources, local M3U files, favorites and key settings. Maximum data size: 8\u00A0MB. Old JSON copies can still be restored after reviewing their contents.</string>
     <string name="settings_data_export">Save to file</string>
     <string name="settings_data_export_warning_title">Export sensitive data?</string>
     <string name="settings_data_export_warning_message">This backup can contain provider passwords and private links. The file will be encrypted with your passphrase. Keep the passphrase safely: Zorik cannot recover it.</string>
@@ -223,8 +223,8 @@
     <string name="settings_data_import">Restore from file</string>
     <string name="settings_data_import_summary">Imported: %1$d playlists, %2$d favorites</string>
     <string name="settings_data_export_success">Backup exported successfully</string>
-    <string name="settings_data_export_failure">Could not save the backup. Check storage, access to all local playlists and the 8 MB file limit. Do not use the incomplete file.</string>
-    <string name="settings_data_import_failure">Could not restore this file. Check that it is a valid Zorik backup, no larger than 8 MB, and that storage is available. Existing playlists, favorites and settings were not changed.</string>
+    <string name="settings_data_export_failure">Could not save the backup. Check storage, access to all local playlists and the 8\u00A0MB file limit. Do not use the incomplete file.</string>
+    <string name="settings_data_import_failure">Could not restore this file. Check that it is a valid Zorik backup, no larger than 8\u00A0MB, and that storage is available. Existing playlists, favorites and settings were not changed.</string>
     <string name="settings_data_import_limit">Not added: %1$d playlists — the limit of 10 saved sources was reached.</string>
     <string name="settings_data_picker_unavailable">A system file picker is unavailable or blocked on this device. Save or restore your backup on a phone with a file picker.</string>
     <string name="cache_playlist_label">Playlist cache</string>
@@ -276,7 +276,7 @@
     <string name="help_dlna_title">How do I cast to a TV without Chromecast?</string>
     <string name="help_dlna_body">Use the “Other TVs” button (a TV icon on narrow screens) next to the Cast button in the player. It looks for TVs that speak DLNA — most Samsung, LG, Sony and Philips sets, plus many media players. Pick your TV from the list and the channel starts there. If the list stays empty: check the TV is on and joined to the same Wi-Fi as the phone (a TV on a cable and a phone on Wi-Fi are fine as long as it is the same router), and note that some sets made after about 2019 ship with DLNA switched off and cannot be reached this way at all.</string>
     <string name="help_playlist_errors_title">My playlist will not load — what do the messages mean?</string>
-    <string name="help_playlist_errors_body">“Network error, please try again” — the phone never reached the server: no internet, a mistyped address, or the provider is down. “Server error (code …)” — the server answered and refused: 401 or 403 almost always means the subscription or the link has expired, 404 means the address no longer exists. “Playlist is larger than the 8 MB limit” — the list is too big to load; ask your provider for a shorter one, or add the same service by Xtream login instead. “Could not read the file” — a file you picked was moved or deleted, or the app may no longer read it: pick it again. Check that the link begins with http:// or https:// and points at an M3U, M3U8 or TXT file — a page you can open in a browser is not necessarily a playlist.</string>
+    <string name="help_playlist_errors_body">“Network error, please try again” — the phone never reached the server: no internet, a mistyped address, or the provider is down. “Server error (code …)” — the server answered and refused: 401 or 403 almost always means the subscription or the link has expired, 404 means the address no longer exists. “Playlist is larger than the 8\u00A0MB limit” — the list is too big to load; ask your provider for a shorter one, or add the same service by Xtream login instead. “Could not read the file” — a file you picked was moved or deleted, or the app may no longer read it: pick it again. Check that the link begins with http:// or https:// and points at an M3U, M3U8 or TXT file — a page you can open in a browser is not necessarily a playlist.</string>
     <string name="help_channel_unavailable_title">A channel says it is not available</string>
     <string name="help_channel_unavailable_body">“This channel isn’t available right now” means the playlist loaded but that particular stream did not answer. In a large playlist this is normal for a share of the channels: links go dead, providers move them, and many subscriptions allow only one device or one country at a time. Try a few other channels in the same group — if they all fail, the problem is the playlist or the subscription rather than the app. Reloading the playlist in Settings fetches fresh links.</string>
     <string name="help_cast_errors_title">A channel plays on the phone but not on the TV</string>
@@ -338,7 +338,7 @@
     <string name="audio_layout_surround_5_1">5.1 surround</string>
     <string name="audio_layout_surround_7_1">7.1 surround</string>
     <string name="player_sleep_timer">Sleep timer</string>
-    <string name="player_sleep_timer_minutes">%1$d min</string>
+    <string name="player_sleep_timer_minutes">%1$d\u00A0min</string>
     <string name="player_sleep_timer_cancel">Turn off timer</string>
     <string name="player_brightness_decrease">Decrease brightness, currently %1$d percent</string>
     <string name="player_brightness_increase">Increase brightness, currently %1$d percent</string>
@@ -355,10 +355,10 @@
     <string name="player_pick_another_channel">Pick another channel</string>
     <string name="player_quality_unknown">Unknown</string>
     <string name="player_track_unknown">Track %1$d</string>
-    <string name="player_resolution">%1$d × %2$d</string>
-    <string name="player_frame_rate">%1$d fps</string>
-    <string name="player_bitrate_kbps">%1$d kbps</string>
-    <string name="player_sample_rate_khz">%1$s kHz</string>
+    <string name="player_resolution">%1$d\u00A0×\u00A0%2$d</string>
+    <string name="player_frame_rate">%1$d\u00A0fps</string>
+    <string name="player_bitrate_kbps">%1$d\u00A0kbps</string>
+    <string name="player_sample_rate_khz">%1$s\u00A0kHz</string>
     <string name="player_quality_audio_section">Audio</string>
     <string name="player_tv_guide">TV guide</string>
     <string name="player_previous_channel">Last channel</string>
@@ -553,8 +553,8 @@
     <string name="theme_name_daylight">Daylight</string>
     <string name="settings_reduced_effects">Reduced visual effects</string>
     <string name="settings_reduced_effects_hint">Removes decorative animation, wallpaper and shadows. Enabled automatically on low-end devices.</string>
-    <string name="local_video_rewind_ten">−10 sec</string>
-    <string name="local_video_forward_ten">+10 sec</string>
+    <string name="local_video_rewind_ten">−10\u00A0sec</string>
+    <string name="local_video_forward_ten">+10\u00A0sec</string>
     <string name="player_other_tvs">Other TVs</string>
     <string name="player_stop_casting">Stop casting</string>
     <string name="player_frame_displayed">Video frame displayed</string>

@@ -7,7 +7,13 @@
 #
 #   - a spaced hyphen used as a dash (" - ") in any language: every language uses " — ";
 #   - «guillemets» in English, which quotes with “ and ”;
-#   - the modifier-letter apostrophe ʼ in Ukrainian, which uses ’ everywhere else.
+#   - the modifier-letter apostrophe ʼ in Ukrainian, which uses ’ everywhere else;
+#   - a number and its unit split by an ordinary space ("8 MB", "%1$d kbps", "−10 s"), a digit
+#     group split the same way ("45 000"), or "×" between two numbers with ordinary spaces: the
+#     line could break there, which at large font sizes left "8" at the end of one line and "MB" at
+#     the start of the next. These take a no-break space, written \u00A0;
+#   - a per-second unit whose slash the line could break after ("8000 кбіт/" + "с"): these take a
+#     word joiner after the slash, written \u2060.
 #
 # Only text inside <string> and <item> is checked; comments may say anything.
 #
@@ -15,7 +21,9 @@
 
 set -euo pipefail
 
-RES="app/src/main/res"
+RES="${RES:-app/src/main/res}"
+# [:alpha:] has to know Cyrillic letters, so "10 с" is a unit but "10 сезонів" is not.
+export LC_ALL=C.UTF-8
 # One string value per line: the opening tag, then text up to the next markup.
 VALUE='<(string|item)\b[^>]*>[^<]*'
 
@@ -33,6 +41,13 @@ check() {
 check "spaced hyphen used as a dash (use \" — \")" ' - ' "$RES"/values*/*.xml
 check "guillemet in English (use “ and ”)" '(«|»)' "$RES"/values/*.xml
 check "modifier-letter apostrophe in Ukrainian (use ’)" 'ʼ' "$RES"/values-uk/*.xml
+check "number and unit split by an ordinary space (use \\u00A0)" \
+    '([0-9]|%[0-9]\$[ds]) (MB|МБ|GB|ГБ|KB|КБ|fps|kbps|кбіт/с|кбит/с|кадр/с|kHz|кГц|min|хв|мин|sec|s|с)([^[:alpha:]]|$)' \
+    "$RES"/values*/*.xml
+check "digit group split by an ordinary space (use \\u00A0)" '[0-9] [0-9]{3}([^0-9]|$)' "$RES"/values*/*.xml
+check "× between numbers with ordinary spaces (use \\u00A0)" '([0-9d] ×|× [0-9%])' "$RES"/values*/*.xml
+check "per-second unit that can break after its slash (use /\\u2060)" '(кбіт|кбит|кадр|kbit|bit)/(s|с)' \
+    "$RES"/values*/*.xml
 
 if [ -n "$failures" ]; then
     printf 'check-string-typography: FAILED\n%s' "$failures" >&2
