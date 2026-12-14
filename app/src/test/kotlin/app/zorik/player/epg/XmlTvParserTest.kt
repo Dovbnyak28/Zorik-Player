@@ -141,6 +141,27 @@ class XmlTvParserTest {
         assertEquals(programme.startMillis, programme.stopMillis)
     }
 
+    /**
+     * The XMLTV DTD allows any leading part of `YYYYMMDDhhmmss`, and its own example stops at the
+     * minute. A feed written that way must still fill the guide rather than lose every programme.
+     */
+    @Test
+    fun `a feed whose times stop at the minute still yields its programmes`() {
+        val result = parse(
+            """
+            <tv>
+              <programme channel="ch1" start="202401151200 +0200" stop="202401151330 +0200">
+                <title>Minute precision</title>
+              </programme>
+            </tv>
+            """.trimIndent()
+        )
+        assertEquals(1, result.programmes.size)
+        val programme = result.programmes[0]
+        assertEquals(90 * 60_000L, programme.stopMillis - programme.startMillis)
+        assertEquals(1_705_312_800_000L, programme.startMillis)
+    }
+
     @Test
     fun `a programme with no start time is skipped`() {
         val result = parse(

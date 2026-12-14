@@ -56,7 +56,8 @@ config, because many IPTV/EPG providers serve nothing else.
 - Timestamps are `yyyyMMddHHmmss ±ZZZZ` (`epg/XmlTvTimeParser.kt`), converted by plain arithmetic
   (Howard Hinnant's `days_from_civil`) rather than by `java.util.Calendar` - the Calendar version
   allocated per call and synchronized on a shared zone lookup, which a field capture caught holding
-  the EPG worker for 1.2s at a stretch.
+  the EPG worker for 1.2s at a stretch. The seconds may be missing (`yyyyMMddHHmm`), as the XMLTV
+  DTD allows; anything coarser than a minute is refused.
 
 ## Caching and refresh
 
