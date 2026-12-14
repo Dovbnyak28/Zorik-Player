@@ -220,4 +220,74 @@ class DayScheduleBuilderTest {
 
         assertEquals(listOf(first, second, third), schedule.past)
     }
+
+    /** A listing with no stop time, which the XMLTV parser records as ending where it starts. */
+    private fun open(id: String, startMillis: Long) = programme(id, startMillis, startMillis)
+
+    private fun ProgrammeLookup.currentTitle(programmes: List<EpgProgramme>, nowMillis: Long): String? =
+        currentAndNext(programmes.sortedBy { it.startMillis }, nowMillis).current?.title
+
+    /**
+     * XMLTV makes `stop` optional, and a feed without it means "until the next one starts" - which
+     * is how [ProgrammeLookup] has always read it for the player's "now" line. The guide sheet read
+     * each such listing as over the moment it began, so it showed the programme on air as past and
+     * nothing at all as current.
+     */
+    @Test
+    fun `a feed without stop times has the programme on air that the player shows`() {
+        val morning = open("morning", dayStart + 10 * hour)
+        val midday = open("midday", dayStart + 11 * hour)
+        val afternoon = open("afternoon", dayStart + 12 * hour)
+        val nowMillis = dayStart + 11 * hour + hour / 2
+
+        val schedule = DayScheduleBuilder.build(listOf(afternoon, morning, midday), nowMillis, zone)
+
+        assertEquals(
+            ProgrammeLookup.currentTitle(listOf(morning, midday, afternoon), nowMillis),
+            schedule.current?.title,
+        )
+        assertEquals("midday", schedule.current?.title)
+        assertEquals("it runs until the next listing starts", dayStart + 12 * hour, schedule.current?.stopMillis)
+        assertEquals(listOf("morning"), schedule.past.map { it.title })
+        assertEquals(dayStart + 11 * hour, schedule.past.single().stopMillis)
+        assertEquals(listOf("afternoon"), schedule.upcoming.map { it.title })
+    }
+
+    @Test
+    fun `a stop-less listing at midnight opens the day it starts`() {
+        val midnight = open("midnight", dayStart)
+        val later = open("later", dayStart + hour)
+
+        val schedule = DayScheduleBuilder.build(listOf(midnight, later), dayStart + hour / 2, zone)
+
+        assertEquals("midnight", schedule.current?.title)
+        assertEquals(listOf("later"), schedule.upcoming.map { it.title })
+    }
+
+    /** The last listing of a feed without stop times has no end to borrow; the player keeps it on
+     * air, and so does the guide, rather than calling it over the moment it started. */
+    @Test
+    fun `the last stop-less listing stays on air, as in the player`() {
+        val evening = open("evening", dayStart + 20 * hour)
+        val night = open("night", dayStart + 22 * hour)
+        val nowMillis = dayStart + 23 * hour
+
+        val schedule = DayScheduleBuilder.build(listOf(evening, night), nowMillis, zone)
+
+        assertEquals(ProgrammeLookup.currentTitle(listOf(evening, night), nowMillis), schedule.current?.title)
+        assertEquals("night", schedule.current?.title)
+        assertEquals(listOf("evening"), schedule.past.map { it.title })
+    }
+
+    @Test
+    fun `stop times a feed does give are kept as they are`() {
+        val declared = programme("declared", dayStart + 10 * hour, dayStart + 10 * hour + hour / 2)
+        val next = programme("next", dayStart + 11 * hour, dayStart + 12 * hour)
+
+        val schedule = DayScheduleBuilder.build(listOf(declared, next), dayStart + 10 * hour + 45 * 60_000L, zone)
+
+        assertEquals(listOf(declared), schedule.past)
+        assertNull(schedule.current)
+        assertEquals(listOf(next), schedule.upcoming)
+    }
 }

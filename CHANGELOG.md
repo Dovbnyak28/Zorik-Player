@@ -96,6 +96,10 @@ local build produces.
   - On a TV, the focus moves to a control that still works when an arrow or the retry goes away.
   - An XMLTV feed whose times stop at the minute (`202401151200 +0200`, which the XMLTV format
     allows) now fills the guide; before, every programme in it was dropped.
+  - A feed that leaves out stop times (also allowed) shows the programme on air, with its time
+    range and progress, as the player does: each listing runs until the next starts. Before, the
+    guide called every started programme past and showed nothing as current, and the day's
+    midnight programme was dropped.
 - Channel search: the playlist search and the player's channel picker now match the same way.
   - The apostrophes ', ’ and ʼ are interchangeable, and extra spaces are ignored.
   - The picker also finds a channel by its tvg-name.

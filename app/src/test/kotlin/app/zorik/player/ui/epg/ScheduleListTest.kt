@@ -1,5 +1,8 @@
 package app.zorik.player.ui.epg
 
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -45,13 +48,14 @@ class ScheduleListTest {
     private fun programme(title: String, startMillis: Long, stopMillis: Long) =
         EpgProgramme(channelId = "ch", startMillis = startMillis, stopMillis = stopMillis, title = title)
 
-    private fun render(programmes: List<EpgProgramme>, nowMillis: Long) {
+    private fun render(programmes: List<EpgProgramme>, nowMillis: Long, progressNowMillis: Long? = nowMillis) {
         composeRule.setContent {
             ZorikTheme(AppTheme.CINEMA) {
                 ScheduleList(
                     schedule = DayScheduleBuilder.build(programmes, nowMillis, zone),
                     nowMillis = nowMillis,
                     zoneId = zone,
+                    progressNowMillis = progressNowMillis,
                 )
             }
         }
@@ -126,5 +130,40 @@ class ScheduleListTest {
 
         composeRule.onNodeWithText("Анонс").assertIsDisplayed()
         composeRule.onNodeWithText("Концерт").assertIsDisplayed()
+    }
+
+    private val progressBars = SemanticsMatcher.keyIsDefined(SemanticsProperties.ProgressBarRangeInfo)
+
+    /** A feed without stop times: each listing runs until the next starts, as the player reads it. */
+    @Test
+    fun aFeedWithoutStopTimesShowsTheProgrammeOnAirWithItsRangeAndProgress() {
+        val nowMillis = dayStart + 11 * hour + hour / 2
+        render(
+            listOf(10, 11, 12).map { programme("Show $it", dayStart + it * hour, dayStart + it * hour) },
+            nowMillis,
+            progressNowMillis = nowMillis,
+        )
+
+        composeRule.onNodeWithText("11:00 – 12:00").assertIsDisplayed()
+        val progress = composeRule.onAllNodes(progressBars).fetchSemanticsNodes()
+            .single().config[SemanticsProperties.ProgressBarRangeInfo]
+        assertEquals(0.5f, progress.current, 0.01f)
+    }
+
+    /** The feed's last stop-less listing is still on air, but how far through it is nobody knows. */
+    @Test
+    fun theLastStopLessProgrammeOnAirShowsNoProgressItCannotKnow() {
+        val nowMillis = dayStart + 23 * hour
+        render(
+            listOf(programme("Evening", dayStart + 20 * hour, dayStart + 20 * hour),
+                programme("Night", dayStart + 22 * hour, dayStart + 22 * hour)),
+            nowMillis,
+            progressNowMillis = nowMillis,
+        )
+
+        composeRule.onNodeWithText("Night").assertIsDisplayed()
+        assertEquals(emptyList<ProgressBarRangeInfo>(),
+            composeRule.onAllNodes(progressBars).fetchSemanticsNodes()
+                .map { it.config[SemanticsProperties.ProgressBarRangeInfo] })
     }
 }
