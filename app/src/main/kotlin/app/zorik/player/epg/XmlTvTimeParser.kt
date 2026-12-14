@@ -3,6 +3,11 @@ package app.zorik.player.epg
 /**
  * Parses XMLTV's `yyyyMMddHHmmss ±ZZZZ` timestamp format into epoch milliseconds (UTC).
  *
+ * The seconds may be left off (`yyyyMMddHHmm ±ZZZZ`): the XMLTV DTD allows any leading part of the
+ * timestamp and its own example stops at the minute, so a feed written that way would otherwise
+ * lose every programme. Anything coarser than a minute cannot place a programme in a schedule and
+ * is still refused.
+ *
  * The conversion is plain arithmetic rather than a [java.util.Calendar]. This runs twice per
  * `<programme>` - up to 500k times for one feed - and the Calendar version allocated a
  * `GregorianCalendar` on every call and looked the UTC zone up through
@@ -18,21 +23,35 @@ object XmlTvTimeParser {
         var end = value.length
         while (start < end && value[start].isWhitespace()) start++
         while (end > start && value[end - 1].isWhitespace()) end--
-        if (end - start < TIMESTAMP_WIDTH) return null
+        val width = when (leadingDigitCount(value, start, end)) {
+            TIMESTAMP_WIDTH -> TIMESTAMP_WIDTH
+            MINUTE_TIMESTAMP_WIDTH -> MINUTE_TIMESTAMP_WIDTH
+            else -> return null
+        }
 
-        val civilMillis = readCivilMillis(value, start)
-        val offsetMillis = readOffsetMillis(value, start + TIMESTAMP_WIDTH, end)
+        val civilMillis = readCivilMillis(value, start, hasSeconds = width == TIMESTAMP_WIDTH)
+        val offsetMillis = readOffsetMillis(value, start + width, end)
         return if (civilMillis == null || offsetMillis == null) null else civilMillis - offsetMillis
     }
 
-    /** Epoch millis for the `yyyyMMddHHmmss` block at [from], before any UTC offset is applied. */
-    private fun readCivilMillis(value: String, from: Int): Long? {
+    /** ASCII digits at [from], counted no further than one past a full timestamp: more is invalid. */
+    private fun leadingDigitCount(value: String, from: Int, to: Int): Int {
+        var i = from
+        while (i < to && i - from <= TIMESTAMP_WIDTH && value[i] in '0'..'9') i++
+        return i - from
+    }
+
+    /**
+     * Epoch millis for the `yyyyMMddHHmm[ss]` block at [from], before any UTC offset is applied. A
+     * block without seconds starts on the minute.
+     */
+    private fun readCivilMillis(value: String, from: Int, hasSeconds: Boolean): Long? {
         val year = readDigits(value, from + YEAR_OFFSET, YEAR_WIDTH)
         val month = readDigits(value, from + MONTH_OFFSET, FIELD_WIDTH)
         val day = readDigits(value, from + DAY_OFFSET, FIELD_WIDTH)
         val hour = readDigits(value, from + HOUR_OFFSET, FIELD_WIDTH)
         val minute = readDigits(value, from + MINUTE_OFFSET, FIELD_WIDTH)
-        val second = readDigits(value, from + SECOND_OFFSET, FIELD_WIDTH)
+        val second = if (hasSeconds) readDigits(value, from + SECOND_OFFSET, FIELD_WIDTH) else 0
         return if (isDateInRange(year, month, day) && isTimeInRange(hour, minute, second)) {
             val dayMillis = daysFromCivil(year, month, day) * MILLIS_PER_DAY
             dayMillis + hour * MILLIS_PER_HOUR + minute * MILLIS_PER_MINUTE + second * MILLIS_PER_SECOND
@@ -147,8 +166,11 @@ object XmlTvTimeParser {
     private const val OFFSET_DIGITS = 4
     private const val SIGN_WIDTH = 1
 
-    /** `yyyyMMddHHmmss` - the fixed-width block every XMLTV timestamp starts with. */
+    /** `yyyyMMddHHmmss` - the full-width block an XMLTV timestamp starts with. */
     private const val TIMESTAMP_WIDTH = 14
+
+    /** `yyyyMMddHHmm` - the same block without its seconds. */
+    private const val MINUTE_TIMESTAMP_WIDTH = 12
     private const val YEAR_WIDTH = 4
     private const val YEAR_OFFSET = 0
     private const val MONTH_OFFSET = 4

@@ -43,8 +43,31 @@ class XmlTvTimeParserTest {
     }
 
     @Test
-    fun `returns null for a string shorter than 14 characters`() {
+    fun `parses a timestamp without seconds, as the XMLTV DTD allows`() {
+        // The DTD's own example, "200007281733 BST", stops at the minute.
+        val result = XmlTvTimeParser.parse("202401151230 +0300")
+        assertEquals(expected(LocalDateTime.of(2024, 1, 15, 12, 30), 3), result)
+    }
+
+    @Test
+    fun `a timestamp without seconds takes an offset with no space, or none at all`() {
+        assertEquals(
+            expected(LocalDateTime.of(2024, 1, 15, 12, 30), -5),
+            XmlTvTimeParser.parse("202401151230-0500"),
+        )
+        assertEquals(expected(LocalDateTime.of(2024, 1, 15, 12, 30), 0), XmlTvTimeParser.parse(" 202401151230 "))
+    }
+
+    @Test
+    fun `returns null for less than minute precision`() {
         assertNull(XmlTvTimeParser.parse("2024011512"))
+        assertNull(XmlTvTimeParser.parse("2024011512 +0000"))
+    }
+
+    @Test
+    fun `returns null for a digit run between minute and second precision`() {
+        assertNull(XmlTvTimeParser.parse("2024011512300 +0000"))
+        assertNull(XmlTvTimeParser.parse("2024011512300"))
     }
 
     @Test

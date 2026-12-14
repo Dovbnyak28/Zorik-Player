@@ -94,6 +94,8 @@ local build produces.
   - A channel without a schedule gets a short title with a hint, and "Try again" sits on the card.
     Before, a long paragraph appeared in heading type with the button above the card.
   - On a TV, the focus moves to a control that still works when an arrow or the retry goes away.
+  - An XMLTV feed whose times stop at the minute (`202401151200 +0200`, which the XMLTV format
+    allows) now fills the guide; before, every programme in it was dropped.
 - Channel search: the playlist search and the player's channel picker now match the same way.
   - The apostrophes ', ’ and ʼ are interchangeable, and extra spaces are ignored.
   - The picker also finds a channel by its tvg-name.
