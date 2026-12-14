@@ -17,6 +17,10 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -35,9 +39,9 @@ class IconResolutionConcurrencyTest {
         application.getSharedPreferences("zorik_icon_failures", Application.MODE_PRIVATE).edit().clear().commit()
     }
 
-    @Test fun simultaneousRowsAndPrefetchRequestTheSameIconOnlyOnce() = resolveDuplicates("200 OK")
+    @Test fun simultaneousRowsAndPrefetchRequestTheSameIconOnlyOnce() = resolveDuplicates(200)
 
-    @Test fun simultaneousMissesDoNotRepeatTheSameFailingRequest() = resolveDuplicates("503 Unavailable")
+    @Test fun simultaneousMissesDoNotRepeatTheSameFailingRequest() = resolveDuplicates(503)
 
     @Test fun cancelledWaiterDoesNotCancelTheOwnersHttpRequest() = runBlocking {
         HeldIconOrigin().use { origin ->
@@ -73,7 +77,7 @@ class IconResolutionConcurrencyTest {
     }
 
     @Test fun unrelatedChannelDoesNotWaitForTheSlowIcon() = runBlocking {
-        HeldIconOrigin().use { origin ->
+        InMemoryIconOrigin().use { origin ->
             val repository = repository(origin)
             val slow = async(start = CoroutineStart.UNDISPATCHED) { repository.resolveIconFile("slow") }
             assertTrue(origin.firstStarted.await(5, TimeUnit.SECONDS))
@@ -86,15 +90,18 @@ class IconResolutionConcurrencyTest {
     }
 
     @Test fun obsoleteTransientFailureCannotReblockASuccessfulRetryAfterDiskEviction() =
-        staleFailureAfterRetry("503 Unavailable")
+        staleFailureAfterRetry(503)
 
     @Test fun obsoletePermanentFailureCannotReblockASuccessfulRetryAfterDiskEviction() =
-        staleFailureAfterRetry("404 Not Found")
+        staleFailureAfterRetry(404)
 
     private fun repository(origin: HeldIconOrigin, httpClient: OkHttpClient? = null): IconRepository =
         (httpClient?.let { IconRepository(application, httpClient = it) } ?: IconRepository(application)).apply {
             addCustomIconSource(origin.base)
         }
+
+    private fun repository(origin: InMemoryIconOrigin): IconRepository =
+        IconRepository(application, httpClient = origin.client).apply { addCustomIconSource(origin.base) }
 
     /**
      * The waiter's request may start only once OkHttp has finished the cancelled owner's call, not
@@ -112,8 +119,8 @@ class IconResolutionConcurrencyTest {
         readTimeoutSeconds = 15,
     ).newBuilder().dispatcher(Dispatcher().apply { maxRequestsPerHost = 1 }).build()
 
-    private fun resolveDuplicates(code: String) = runBlocking {
-        HeldIconOrigin(code).use { origin ->
+    private fun resolveDuplicates(code: Int) = runBlocking {
+        InMemoryIconOrigin(code).use { origin ->
             val repository = repository(origin)
             val owner = async(start = CoroutineStart.UNDISPATCHED) { repository.resolveIconFile("shared") }
             assertTrue(origin.firstStarted.await(5, TimeUnit.SECONDS))
@@ -125,13 +132,13 @@ class IconResolutionConcurrencyTest {
             origin.secondStarted.await(500, TimeUnit.MILLISECONDS)
             origin.releaseFirst.countDown()
             val results = (listOf(owner) + waiters).awaitAll()
-            if (code == "200 OK") results.forEach { assertNotNull(it) } else results.forEach { assertNull(it) }
+            if (code == 200) results.forEach { assertNotNull(it) } else results.forEach { assertNull(it) }
             assertEquals("one generation must request a shared channel logo once", 1, origin.requests.get())
         }
     }
 
-    private fun staleFailureAfterRetry(oldCode: String) = runBlocking {
-        HeldIconOrigin(oldCode, holdDuplicates = false).use { origin ->
+    private fun staleFailureAfterRetry(oldCode: Int) = runBlocking {
+        InMemoryIconOrigin(oldCode, holdDuplicates = false).use { origin ->
             val repository = repository(origin)
             val old = async(start = CoroutineStart.UNDISPATCHED) { repository.resolveIconFile("generation") }
             assertTrue(origin.firstStarted.await(5, TimeUnit.SECONDS))
@@ -150,7 +157,57 @@ class IconResolutionConcurrencyTest {
     }
 }
 
-/** Bounded local origin: only the first response (or shared duplicates) waits for an explicit release. */
+/**
+ * The icon origin the generation and sharing tests talk to, answered in memory by an interceptor:
+ * only the first response (or shared duplicates) waits for an explicit release.
+ *
+ * These tests are about which generation may record a failure and which callers share a request,
+ * not about sockets. Over a loopback socket, in the one JVM the whole unit suite shares, an
+ * exchange on Windows now and then stalled until its 15 s read timeout although the origin had
+ * already written the full response on that very connection: 1 to 4 in 1000 attempts, never in
+ * a JVM running this class alone. The repository then correctly remembered a current-generation
+ * IO failure, and the stale-failure test reported it as an obsolete 404 or 503 blacklisting the
+ * URL. Nothing here dials a socket, so the interceptor's own client keeps its own dispatcher.
+ */
+private class InMemoryIconOrigin(private val firstCode: Int = 200,
+    private val holdDuplicates: Boolean = true) : AutoCloseable {
+    /**
+     * Only ever a key for the custom-source policy and the candidate URLs: never connected to. Each
+     * origin gets its own port, as a listening socket would, so no cached file or failure of an
+     * earlier origin can answer for this one.
+     */
+    val base = "http://127.0.0.1:${NEXT_IN_MEMORY_PORT.getAndIncrement()}"
+    val requests = AtomicInteger()
+    val firstStarted = CountDownLatch(1)
+    val secondStarted = CountDownLatch(1)
+    val releaseFirst = CountDownLatch(1)
+    val client: OkHttpClient = OkHttpClient.Builder().addInterceptor { chain -> respond(chain.request()) }.build()
+
+    private fun respond(request: Request): Response {
+        val number = requests.incrementAndGet()
+        if (number == 1) firstStarted.countDown() else secondStarted.countDown()
+        val held = number == 1 || (holdDuplicates && request.url.encodedPath.endsWith("/shared.png"))
+        if (held) check(releaseFirst.await(10, TimeUnit.SECONDS))
+        val code = if (held) firstCode else 200
+        val body = if (code == 200) PNG_BYTES else "fixture failure".toByteArray()
+        return Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(code).message("fixture")
+            .body(body.toResponseBody()).build()
+    }
+
+    override fun close() {
+        releaseFirst.countDown()
+        client.dispatcher.executorService.shutdown()
+    }
+}
+
+private val NEXT_IN_MEMORY_PORT = AtomicInteger(20_000)
+
+private val PNG_BYTES = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) + ByteArray(64)
+
+/**
+ * Bounded loopback origin for the cancellation tests, which need a real exchange to cancel: only
+ * the first response (or shared duplicates) waits for an explicit release.
+ */
 private class HeldIconOrigin(private val firstCode: String = "200 OK",
     private val holdDuplicates: Boolean = true) : AutoCloseable {
     private val listener = ServerSocket(0)
@@ -184,9 +241,7 @@ private class HeldIconOrigin(private val firstCode: String = "200 OK",
                 val sharedDuplicate = holdDuplicates && line.contains("/shared.png")
                 if (number == 1 || sharedDuplicate) check(releaseFirst.await(10, TimeUnit.SECONDS))
                 val code = if (number == 1 || sharedDuplicate) firstCode else "200 OK"
-                val body = if (code == "200 OK") {
-                    byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) + ByteArray(64)
-                } else "fixture failure".toByteArray()
+                val body = if (code == "200 OK") PNG_BYTES else "fixture failure".toByteArray()
                 val headers = "HTTP/1.1 $code\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n"
                 socket.getOutputStream().apply { write(headers.toByteArray()); write(body); flush() }
             }
