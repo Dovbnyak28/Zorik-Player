@@ -43,6 +43,7 @@ import app.zorik.player.ui.theme.raisedSurface
 import app.zorik.player.ui.theme.AppIcons
 import app.zorik.player.ui.theme.BodyText
 import app.zorik.player.ui.theme.CardPadding
+import app.zorik.player.ui.theme.CardTitle
 import app.zorik.player.ui.theme.Caption
 import app.zorik.player.ui.theme.GapL
 import app.zorik.player.ui.theme.GapM
@@ -266,9 +267,11 @@ internal fun ProviderSourceHint() {
             tint = UaTheme.palette.accentText,
         )
         Column(modifier = Modifier.padding(start = GapM)) {
+            // A card heading, not a small tracked label: as SectionLabel it was smaller than the text
+            // under it, and its letter spacing pulled a whole sentence apart at large font sizes.
             Text(
                 text = stringResource(R.string.add_playlist_source_title),
-                style = SectionLabel,
+                style = CardTitle,
                 color = UaTheme.palette.labelPrimary,
             )
             Text(
