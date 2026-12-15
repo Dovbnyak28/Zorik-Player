@@ -10,11 +10,24 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Exercise responses larger than a TCP window, with readers deliberately delayed at a barrier. */
+/**
+ * Exercise responses larger than a TCP window, with readers deliberately delayed at a barrier.
+ *
+ * Each handler keeps its connection open until its receiver has the whole body, and only then
+ * returns and lets the proxy close it. On Windows, under CPU load, a short last write followed at
+ * once by a close sometimes never reached a receiver that was still reading through its 8 KiB
+ * buffer: the receiver had exactly the first 256 KiB of the response, Windows retransmitted the
+ * 62-byte tail for about 19 s and then reset the connection. A bare `ServerSocket` writing the same
+ * 8 KiB chunks and tail did the same (8 in 800 attempts under load), so it is the operating system,
+ * not the proxy; one 256 KiB write, or a close after the receiver has drained, never did (0 in
+ * 3800). Android and the Linux CI never showed it. What this test is about - every byte reaching
+ * every slow receiver, then the close - is unchanged.
+ */
 class ProxyLargeResponseTest {
     @Test fun `large responses drain completely to concurrent slow receivers`() {
         val payload = ByteArray(256 * 1024) { (it % 251).toByte() }
         val started = CountDownLatch(3)
+        val drained = CountDownLatch(3)
         val finished = AtomicInteger()
         val server = ProxyHttpServer { _, output ->
             started.countDown()
@@ -23,6 +36,7 @@ class ProxyLargeResponseTest {
             output.write(payload)
             output.flush()
             finished.incrementAndGet()
+            drained.await(30, TimeUnit.SECONDS)
         }
         val clients = Executors.newFixedThreadPool(3)
         val port = server.start()
@@ -39,7 +53,7 @@ class ProxyLargeResponseTest {
                         socket.soTimeout = 20_000
                         socket.getOutputStream().write("GET /large HTTP/1.1\r\nHost: localhost\r\n\r\n".toByteArray())
                         assertTrue(started.await(5, TimeUnit.SECONDS))
-                        readResponse(socket, payload, server, finished)
+                        readResponse(socket, payload, server, finished, drained)
                     }
                 }
             }
@@ -54,17 +68,23 @@ class ProxyLargeResponseTest {
         }
     }
 
-    private fun readResponse(socket: Socket, payload: ByteArray, server: ProxyHttpServer, finished: AtomicInteger) {
+    private fun readResponse(
+        socket: Socket,
+        payload: ByteArray,
+        server: ProxyHttpServer,
+        finished: AtomicInteger,
+        drained: CountDownLatch,
+    ) {
         val input = socket.getInputStream().buffered()
         val header = StringBuilder()
-        while (!header.endsWith("\r\n\r\n")) {
-            val value = input.read()
-            assertTrue("truncated headers", value >= 0)
-            header.append(value.toChar())
-        }
         val received = ByteArray(payload.size)
         var offset = 0
         try {
+            while (!header.endsWith("\r\n\r\n")) {
+                val value = input.read()
+                assertTrue("truncated headers", value >= 0)
+                header.append(value.toChar())
+            }
             while (offset < received.size) {
                 val count = input.read(received, offset, received.size - offset)
                 check(count > 0) { "EOF at $offset" }
@@ -73,6 +93,9 @@ class ProxyLargeResponseTest {
         } catch (failure: java.io.IOException) {
             throw AssertionError("received=$offset/${payload.size}, finished=${finished.get()}, " +
                 "active=${server.activeClientCountForTesting()}", failure)
+        } finally {
+            // Once every receiver has its body, the handlers return and the proxy closes.
+            drained.countDown()
         }
         assertArrayEquals(payload, received)
         assertEquals("server must close a completed response", -1, input.read())
