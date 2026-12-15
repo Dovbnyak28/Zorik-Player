@@ -396,20 +396,6 @@ jobs:
           name: software-decoder-relink-probe-test-only
           path: build/software-decoder-relink-probe
 
-      - name: Build the test APKs and resolve the decoder's device-test dependencies
-        # Every Gradle build of the emulator step runs here first, without a device, so a job whose
-        # emulator step fails has still used every dependency that step needs. Before saving, setup-
-        # gradle deletes the cached files no Gradle build of the job touched. When the API 24 app
-        # suite failed on master, the decoder's Gradle run never started, so master's cache lost the
-        # files only it uses: kotlinx-coroutines 1.8.1 and the Unified Test Platform's libraries.
-        # Pull requests then fetched them from Maven Central after the whole app suite had passed,
-        # and 6 of 17 API 24 failures from 2026-12-09 to 2026-12-15 were its HTTP 429. Storing the
-        # configuration cache entry resolves every input of the decoder's device task, so --dry-run
-        # fetches them without an emulator.
-        run: |
-          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :ffmpegdecoder:assembleDebugAndroidTest --stacktrace
-          ./gradlew --dry-run :ffmpegdecoder:connectedDebugAndroidTest --stacktrace
-
       - name: Run instrumented tests
         # Leave time inside the 45-minute job budget to upload partial results after a hang.
         timeout-minutes: 30
@@ -429,7 +415,19 @@ jobs:
           # API 24 gets the 2 GB API 30 runs with; the other levels keep their defaults.
           ram-size: ${{ matrix.api-level == 24 && '2048M' || '' }}
           disable-animations: true
+          # The dry run comes first so a job whose app suite fails has still used every dependency
+          # the decoder step needs. Before saving, setup-gradle deletes the cached files no Gradle
+          # build of the job touched. When the API 24 app suite failed on master, the decoder's
+          # Gradle run never started, so master's cache lost the files only it uses (kotlinx-coroutines
+          # 1.8.1, the Unified Test Platform's libraries), and pull requests fetched them from Maven
+          # Central after the whole app suite had passed: 6 of 17 API 24 failures from 2026-12-09 to
+          # 2026-12-15 were its HTTP 429. Storing the configuration cache entry resolves every input
+          # of the decoder's device task, so --dry-run fetches them without running it.
+          # It runs here, after boot, not in a step of its own before the emulator: building first
+          # started the suite 13 s after boot_completed instead of 44 s, and on API 30 both such runs
+          # lost the test process in the fourth test.
           script: |
+            ./gradlew --dry-run :ffmpegdecoder:connectedDebugAndroidTest --stacktrace
             bash scripts/run-instrumented-tests.sh
             bash scripts/run-decoder-instrumented-tests.sh
             if [ '${{ matrix.api-level }}' = 30 ]; then bash scripts/run-software-decoder-relink-test.sh; fi
