@@ -309,7 +309,11 @@ each APK installation at 180 seconds, and instrumentation at 900 seconds, with a
 termination grace. `INSTRUMENTED_ADB_TIMEOUT_SECONDS`, `INSTRUMENTED_INSTALL_TIMEOUT_SECONDS`
 and `INSTRUMENTED_RUNNER_TIMEOUT_SECONDS` accept positive integer seconds up to 3600 for an
 explicitly slower disposable test device. CI's outer step/job deadlines still apply; increasing
-these values does not bypass failing assertions or grant a passing result.
+these values does not bypass failing assertions or grant a passing result. On an emulator only,
+a timed-out installation is retried twice with `adb install --no-streaming` (the hosted API 24
+emulator sometimes never finishes a streamed install), with the package manager's log kept in
+`install-logcat.txt`; and a crash or "isn't responding" dialog that holds window focus before the
+suite starts is closed, because Espresso cannot act while it is up. On a phone neither happens.
 `app/build/reports/instrumented/setup.txt` records phase names before installation, and
 `runner.txt` streams per-method progress. The helper resets only its own generated reports at
 the start, so an early setup failure cannot retain a previous passing summary. A timeout fails the run. Failure diagnostics are

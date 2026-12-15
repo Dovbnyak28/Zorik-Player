@@ -400,23 +400,34 @@ jobs:
         # Leave time inside the 45-minute job budget to upload partial results after a hang.
         timeout-minutes: 30
         env:
-          # API 24 compiles the whole universal APK (with the software decoder) ahead of time during
-          # `adb install`; on the hosted emulator that repeatedly exceeded the 180s default and the
-          # job failed before a single test ran. Generous here, unchanged for local devices.
-          INSTRUMENTED_INSTALL_TIMEOUT_SECONDS: 420
+          # A hosted API 24 install finishes within half a minute or not at all: 94 of 104 took 27 s
+          # or less and the other 10 still hung at 420 s (2026-12-08 to 2026-12-15). Two minutes is
+          # four times the slowest one that finished; the runner then retries twice without streaming.
+          INSTRUMENTED_INSTALL_TIMEOUT_SECONDS: 120
         uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808 # v2
         with:
           api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
           # Left unset, the emulator raises each AVD only to its level's minimum: 2048 MB on API 30,
-          # 2560 MB on API 36, but 1024 MB on API 24. Only that 1 GB guest stalled - `adb install`
-          # hung for seven minutes twice in a row, the suite went silent mid-run until the runner
-          # timeout while adb could not even read logcat, and a system window took focus from a run
-          # of tests. API 24 gets the 2 GB API 30 runs with; the other levels keep their defaults.
+          # 2560 MB on API 36, but 1024 MB on API 24. That 1 GB guest twice went silent mid-suite until
+          # the runner timeout, adb unable to read even logcat; with 2 GB it has not happened since.
+          # API 24 gets the 2 GB API 30 runs with; the other levels keep their defaults.
           ram-size: ${{ matrix.api-level == 24 && '2048M' || '' }}
           disable-animations: true
+          # The dry run comes first so a job whose app suite fails has still used every dependency
+          # the decoder step needs. Before saving, setup-gradle deletes the cached files no Gradle
+          # build of the job touched. When the API 24 app suite failed on master, the decoder's
+          # Gradle run never started, so master's cache lost the files only it uses (kotlinx-coroutines
+          # 1.8.1, the Unified Test Platform's libraries), and pull requests fetched them from Maven
+          # Central after the whole app suite had passed: 6 of 17 API 24 failures from 2026-12-09 to
+          # 2026-12-15 were its HTTP 429. Storing the configuration cache entry resolves every input
+          # of the decoder's device task, so --dry-run fetches them without running it.
+          # It runs here, after boot, not in a step of its own before the emulator: building first
+          # started the suite 13 s after boot_completed instead of 44 s, and on API 30 both such runs
+          # lost the test process in the fourth test.
           script: |
+            ./gradlew --dry-run :ffmpegdecoder:connectedDebugAndroidTest --stacktrace
             bash scripts/run-instrumented-tests.sh
             bash scripts/run-decoder-instrumented-tests.sh
             if [ '${{ matrix.api-level }}' = 30 ]; then bash scripts/run-software-decoder-relink-test.sh; fi

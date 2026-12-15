@@ -35,7 +35,8 @@ setup_log="$report_dir/setup.txt"
 # This directory is generated test output, not application data. A failed setup must not upload
 # the previous invocation's passing summary or crash buffer as evidence for the current run.
 : > "$report_dir/runner.txt"
-rm -f -- "$report_dir/crash-logcat.txt" "$report_dir/process-death-logcat.txt"
+rm -f -- "$report_dir/crash-logcat.txt" "$report_dir/process-death-logcat.txt" \
+    "$report_dir/install-logcat.txt"
 device_is_emulator=0
 adb_timeout_seconds=${INSTRUMENTED_ADB_TIMEOUT_SECONDS:-30}
 install_timeout_seconds=${INSTRUMENTED_INSTALL_TIMEOUT_SECONDS:-180}
@@ -127,18 +128,34 @@ fi
 
 # The debug variant is split per ABI (see the splits block in app/build.gradle.kts), so there is no
 # plain app-debug.apk - the universal one is the only build that fits any device.
-# Some hosted API-24 emulator instances hang in the package manager during install (seven
-# minutes without finishing, while a sibling job on the same commit installs in under two).
-# On an emulator only, give a timed-out install one more attempt after the device answers again;
-# on a phone a hang is reported, not repeated.
+# On the hosted API 24 emulator an install either finishes within half a minute or not at all: of
+# 104 CI installs from 2026-12-08 to 2026-12-15, 94 took 27 s or less and the other 10 were still
+# hanging when cut off at 420 s. Repeating the same streamed install got through only half of them.
+# On an emulator only, a timed-out install is retried twice by pushing the APK first and installing
+# it from the device (--no-streaming), a different transfer path, and the package manager's log is
+# kept for the report. On a phone a hang is reported, not repeated.
+capture_install_diagnostics() {
+    {
+        printf '== %s\n' "$1"
+        run_adb "$adb_timeout_seconds" "$1 package manager diagnostics" -s "$DEVICE_SERIAL" \
+            logcat -d -v threadtime -s PackageManager:V PackageInstaller:V installd:V dex2oat:V 2>&1
+    } >> "$report_dir/install-logcat.txt" || true
+}
 install_apk() {
-    local phase=$1 apk=$2 install_status=0
+    local phase=$1 apk=$2 install_status=0 retry
     run_adb "$install_timeout_seconds" "$phase" -s "$DEVICE_SERIAL" install -r "$apk" || install_status=$?
-    if [ "$install_status" -eq 124 ] && [ "$device_is_emulator" = "1" ]; then
+    if [ "$install_status" -ne 124 ] || [ "$device_is_emulator" != "1" ]; then
+        return "$install_status"
+    fi
+    capture_install_diagnostics "$phase"
+    for retry in 1 2; do
         run_adb "$adb_timeout_seconds" "$phase device wait" -s "$DEVICE_SERIAL" wait-for-device || true
         install_status=0
-        run_adb "$install_timeout_seconds" "$phase retry" -s "$DEVICE_SERIAL" install -r "$apk" || install_status=$?
-    fi
+        run_adb "$install_timeout_seconds" "$phase retry $retry without streaming" -s "$DEVICE_SERIAL" \
+            install --no-streaming -r "$apk" || install_status=$?
+        [ "$install_status" -eq 124 ] || return "$install_status"
+        capture_install_diagnostics "$phase retry $retry"
+    done
     return "$install_status"
 }
 install_apk "app installation" "$APP_APK"
@@ -161,6 +178,40 @@ if [ "$device_is_emulator" = "1" ]; then
 fi
 run_adb "$adb_timeout_seconds" "app stop" -s "$DEVICE_SERIAL" shell am force-stop "$PACKAGE" >/dev/null 2>&1 || true
 run_adb "$adb_timeout_seconds" "test package stop" -s "$DEVICE_SERIAL" shell am force-stop "$PACKAGE.test" >/dev/null 2>&1 || true
+
+# Some hosted API 24 boots crash Google Messages about ten seconds after boot_completed, and Android 7
+# then shows its "has stopped" dialog, which keeps window focus until the system closes it five
+# minutes later. Compose tests carry on regardless, but Espresso waits for a focused app window: from
+# the suite's first Espresso call (closeSoftKeyboard in PlayerLifecycleInstrumentedTest) 4 to 17
+# tests in a row failed with RootViewWithoutFocusException, in each of the four such CI runs from
+# 2026-12-09 to 2026-12-14. Close a crash or "isn't responding" dialog that has focus the way the
+# system closes its own dialogs. Emulators only: on a phone that dialog is the owner's to read.
+close_focused_system_error_dialog() {
+    local attempt focus
+    for attempt in 1 2 3 4; do
+        # sed, not grep -m 1: reading to the end keeps an early exit from failing the pipeline.
+        focus=$(run_adb "$adb_timeout_seconds" "focused window check" -s "$DEVICE_SERIAL" \
+            shell dumpsys window windows | tr -d '\r' | sed -n 's/.*\(mCurrentFocus=.*\)/\1/p') || return 0
+        focus=${focus%%$'\n'*}
+        case "$focus" in
+            *"Application Error: "* | *"Application Not Responding: "*) ;;
+            *) return 0 ;;
+        esac
+        if [ "$attempt" -eq 4 ]; then
+            printf 'run-instrumented-tests: a system dialog still has window focus: %s\n' \
+                "${focus#mCurrentFocus=}" | tee -a "$setup_log" >&3
+            return 0
+        fi
+        printf 'run-instrumented-tests: closing a system dialog that has window focus: %s\n' \
+            "${focus#mCurrentFocus=}" | tee -a "$setup_log" >&3
+        run_adb "$adb_timeout_seconds" "system dialog dismissal" -s "$DEVICE_SERIAL" \
+            shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
+        sleep 1
+    done
+}
+if [ "$device_is_emulator" = "1" ]; then
+  close_focused_system_error_dialog
+fi
 
 # A guest short of memory stalls installs and whole suites without any test failing, so an
 # emulator run logs what it had to work with. Emulators only, like the other diagnostics.

@@ -28,15 +28,29 @@ adb() {
             return "$MOCK_RUNNER_EXIT"
             ;;
         'logcat -b crash') printf 'synthetic platform crash evidence\n' ;;
+        'shell dumpsys window')
+            # Old devices end shell lines with CR LF. A dismissal (below) puts the launcher back.
+            local focus=${MOCK_FOCUS:-com.android.launcher3/com.android.launcher3.Launcher}
+            if [ -e mock-dialog-closed ]; then focus=com.android.launcher3/com.android.launcher3.Launcher; fi
+            printf 'WINDOW MANAGER WINDOWS\r\n  mCurrentFocus=Window{4c4858 u0 %s}\r\n  mFocusedApp=null\r\n' "$focus"
+            ;;
+        'shell am broadcast')
+            printf '%s\n' "$*" >> mock-broadcasts.txt
+            if [ "${MOCK_DIALOG_STAYS:-0}" != 1 ]; then touch mock-dialog-closed; fi
+            ;;
         *)
-            if [ "${1:-}" = install ] && [ "${MOCK_HANG_PHASE:-}" = install ]; then sleep 30; fi
+            if [ "${1:-}" = install ]; then
+                printf '%s\n' "$*" >> mock-installs.txt
+                if [ "${MOCK_HANG_PHASE:-}" = install ]; then sleep 30; fi
+                if [ "${MOCK_HANG_PHASE:-}" = streamed_install ] && [ "${2:-}" != --no-streaming ]; then sleep 30; fi
+            fi
             return 0
             ;;
     esac
 }
 export -f adb
 export MOCK_QEMU MOCK_RUNNER_OUTPUT MOCK_RUNNER_EXIT
-export MOCK_HANG_PHASE='' MOCK_DEVICES_EXIT=0
+export MOCK_HANG_PHASE='' MOCK_DEVICES_EXIT=0 MOCK_FOCUS='' MOCK_DIALOG_STAYS=0
 export INSTRUMENTED_ADB_TIMEOUT_SECONDS=1 INSTRUMENTED_INSTALL_TIMEOUT_SECONDS=1
 export INSTRUMENTED_RUNNER_TIMEOUT_SECONDS=1
 unset ADB_SERIAL
@@ -80,14 +94,60 @@ assert_case failures_even_with_ok 1 yes
 MOCK_RUNNER_OUTPUT='transport disconnected' MOCK_RUNNER_EXIT=17
 assert_case transport_failure 17 yes
 MOCK_QEMU=0 MOCK_RUNNER_EXIT=0 MOCK_RUNNER_OUTPUT='Process crashed.'
+MOCK_FOCUS='Application Error: com.example.owner.app'
 assert_case physical_privacy 1 no
 if grep -Fq 'emulator memory' "$fixture_dir/physical_privacy/test-output.txt"; then
     echo 'A physical device must not be asked for its memory' >&2
     exit 1
 fi
-MOCK_QEMU=1 MOCK_HANG_PHASE=install
+# A dialog on the owner's phone is theirs to read; the runner neither looks for it nor closes it.
+if grep -Fq 'focused window check' "$fixture_dir/physical_privacy/test-output.txt" ||
+    [ -e "$fixture_dir/physical_privacy/mock-broadcasts.txt" ]; then
+    echo 'A physical device must not have its dialogs inspected or closed' >&2
+    exit 1
+fi
+MOCK_QEMU=1 MOCK_RUNNER_OUTPUT='OK (142 tests)' MOCK_FOCUS='Application Error: com.google.android.apps.messaging'
+assert_case boot_crash_dialog 0 no
+grep -Fq 'closing a system dialog that has window focus: Window{4c4858 u0 Application Error: com.google.android.apps.messaging}' \
+    "$fixture_dir/boot_crash_dialog/test-output.txt"
+[ "$(cat "$fixture_dir/boot_crash_dialog/mock-broadcasts.txt")" = \
+    'shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS' ]
+MOCK_FOCUS='Application Not Responding: com.android.systemui' MOCK_DIALOG_STAYS=1
+assert_case stubborn_anr_dialog 0 no
+grep -Fq 'a system dialog still has window focus: Window{4c4858 u0 Application Not Responding: com.android.systemui}' \
+    "$fixture_dir/stubborn_anr_dialog/test-output.txt"
+[ "$(wc -l < "$fixture_dir/stubborn_anr_dialog/mock-broadcasts.txt")" -eq 3 ]
+MOCK_FOCUS='' MOCK_DIALOG_STAYS=0
+assert_case no_dialog 0 no
+if [ -e "$fixture_dir/no_dialog/mock-broadcasts.txt" ]; then
+    echo 'An app window with focus must not be disturbed' >&2
+    exit 1
+fi
+MOCK_HANG_PHASE=streamed_install
+assert_case streamed_install_hang 0 no
+setup="$fixture_dir/streamed_install_hang/app/build/reports/instrumented/setup.txt"
+grep -Fxq 'run-instrumented-tests: app installation failed with status 124' "$setup"
+grep -Fxq 'run-instrumented-tests: app installation retry 1 without streaming' "$setup"
+grep -Fq '== app installation' "$fixture_dir/streamed_install_hang/app/build/reports/instrumented/install-logcat.txt"
+grep -Fxq 'install --no-streaming -r app/build/outputs/apk/debug/app-universal-debug.apk' \
+    "$fixture_dir/streamed_install_hang/mock-installs.txt"
+MOCK_HANG_PHASE=install
 assert_case hanging_install 124 yes
 grep -Fq 'app installation failed with status 124' "$fixture_dir/hanging_install/app/build/reports/instrumented/setup.txt"
+grep -Fxq 'run-instrumented-tests: app installation retry 2 without streaming failed with status 124' \
+    "$fixture_dir/hanging_install/app/build/reports/instrumented/setup.txt"
+if grep -Fq 'test installation' "$fixture_dir/hanging_install/app/build/reports/instrumented/setup.txt"; then
+    echo 'A hung app installation must stop the run before the test APK' >&2
+    exit 1
+fi
+MOCK_QEMU=0
+assert_case physical_hanging_install 124 no
+if grep -Fq 'retry' "$fixture_dir/physical_hanging_install/app/build/reports/instrumented/setup.txt" ||
+    [ -e "$fixture_dir/physical_hanging_install/app/build/reports/instrumented/install-logcat.txt" ]; then
+    echo 'A hang on a phone is reported, not repeated or logged from the device' >&2
+    exit 1
+fi
+MOCK_QEMU=1
 MOCK_HANG_PHASE=runner MOCK_RUNNER_OUTPUT='INSTRUMENTATION_STATUS: test=unfinishedSyntheticMethod'
 assert_case hanging_runner 124 yes
 grep -Fq 'unfinishedSyntheticMethod' "$fixture_dir/hanging_runner/app/build/reports/instrumented/runner.txt"
@@ -108,4 +168,4 @@ if [ -s "$fixture_dir/stale_install/app/build/reports/instrumented/runner.txt" ]
     echo 'A failed setup must not retain a previous passing runner report' >&2
     exit 1
 fi
-printf 'Instrumented runner contract: 12 cases passed\n'
+printf 'Instrumented runner contract: 17 cases passed\n'
