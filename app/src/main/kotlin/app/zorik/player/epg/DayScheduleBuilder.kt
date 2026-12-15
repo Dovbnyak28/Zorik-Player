@@ -20,7 +20,7 @@ data class DaySchedule(
  */
 object DayScheduleBuilder {
 
-    /** [programmes] need not be sorted or pre-filtered to a single channel/day - both are done here. */
+    /** [programmes] are one channel's listings; they need not be sorted or cut to the day - both are done here. */
     fun build(programmes: List<EpgProgramme>, nowMillis: Long, zoneId: ZoneId): DaySchedule {
         val today = Instant.ofEpochMilli(nowMillis).atZone(zoneId).toLocalDate()
         return build(programmes, nowMillis, zoneId, today)
@@ -44,9 +44,10 @@ object DayScheduleBuilder {
         // A programme belongs to "today" if any part of its run overlaps today's window - this
         // deliberately keeps a programme that started yesterday and airs past midnight, and one
         // that starts before midnight tonight, so the guide never has a gap at the day boundary.
-        val todays = programmes
-            .filter { it.stopMillis > dayStartMillis && it.startMillis < dayEndMillis }
-            .sortedBy { it.startMillis }
+        // Ends are filled in before the overlap test, so a stop-less listing that started last
+        // night and runs until this morning's first one is still drawn at the top of today.
+        val todays = withEndsFromTheNextStart(programmes.sortedBy { it.startMillis })
+            .filter { EpgRetentionPolicy.runsWithin(it.startMillis, it.stopMillis, dayStartMillis, dayEndMillis) }
 
         // Only the real current day has an on-air programme. Historical and future dates are
         // intentionally rendered as a static timeline; marking an overnight listing as CURRENT
@@ -67,7 +68,12 @@ object DayScheduleBuilder {
         // reason [ProgrammeLookup] prefers the next start over the declared stop is that feeds
         // disagree with themselves about where one programme ends. The second of two overlapping
         // programmes matched none of the three and was dropped from the guide silently.
-        val (past, unfinished) = todays.partition { it.stopMillis <= bucketNowMillis }
+        // A listing still without an end is the feed's last stop-less one: nothing has started
+        // after it, so like [ProgrammeLookup] the guide keeps it on air rather than calling it over
+        // the moment it began.
+        val (past, unfinished) = todays.partition {
+            it.stopMillis > it.startMillis && it.stopMillis <= bucketNowMillis
+        }
         // The list is sorted by start, so the first unfinished programme that has already begun is
         // the one on air. Anything else still to finish is upcoming - including a programme running
         // alongside this one, which now reads as "starting next" rather than as nothing at all.
@@ -76,5 +82,26 @@ object DayScheduleBuilder {
         val upcoming = unfinished.filterIndexed { index, _ -> index != currentIndex }
 
         return DaySchedule(past, current, upcoming)
+    }
+
+    /**
+     * [sorted] with each stop-less listing ending where the next later one starts.
+     *
+     * XMLTV makes `stop` optional, and the parser records a listing without one as ending where it
+     * starts. A feed written that way means "until the next programme", which is how
+     * [ProgrammeLookup] reads it for the player's "now" line. The guide read every such listing as
+     * over the moment it began, so it showed the programme on air as past and nothing as current.
+     * A stop the feed does give is left alone, overlaps included. The last stop-less listing has no
+     * next start to borrow and keeps its own.
+     */
+    private fun withEndsFromTheNextStart(sorted: List<EpgProgramme>): List<EpgProgramme> {
+        if (sorted.none { it.stopMillis <= it.startMillis }) return sorted
+        var later = 0
+        return sorted.mapIndexed { index, programme ->
+            if (programme.stopMillis > programme.startMillis) return@mapIndexed programme
+            if (later <= index) later = index + 1
+            while (later < sorted.size && sorted[later].startMillis <= programme.startMillis) later++
+            sorted.getOrNull(later)?.let { programme.copy(stopMillis = it.startMillis) } ?: programme
+        }
     }
 }

@@ -168,7 +168,11 @@ private fun ProgrammeRow(
                     Text(text = programme.title, style = BodyText, color = textColor, modifier = Modifier.weight(1f))
                 }
             }
-            if (state == ProgrammeRowState.CURRENT && effectiveStopMillis != null) {
+            // No bar for a programme with no known end - the feed's last stop-less listing. Its
+            // fraction would be a flat 0% for its whole run, the same thing the player hides.
+            if (state == ProgrammeRowState.CURRENT && effectiveStopMillis != null &&
+                effectiveStopMillis > programme.startMillis
+            ) {
                 val progress = ProgrammeProgress.progress(programme.startMillis, effectiveStopMillis, nowMillis)
                 TrackProgress(progress = progress,
                     modifier = Modifier.padding(top = 8.dp, start = if (stacked) 0.dp else timeWidth)

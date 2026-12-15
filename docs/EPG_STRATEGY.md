@@ -131,3 +131,13 @@ Nothing between the XML and that list promises start times differ: `XmlTvParser`
 providers repeats entries as a matter of course. A repeat with no stop time is a second way in,
 since `EpgProgramme` falls back to the start for its stop. Row keys therefore carry the position as
 well as the start time.
+
+**A listing without a stop runs until the next one starts.** XMLTV makes `stop` optional and the
+parser records its absence as a stop equal to the start. `ProgrammeLookup` always read such a feed
+correctly, but the guide judged each listing over the moment it began: every started programme was
+past and nothing was on air, while the player showed one. The builder now gives each stop-less
+listing the next later start as its end before it splits the day; a stop the feed does give is left
+alone. The feed's last stop-less listing has nothing to borrow, so it stays on air as in
+`ProgrammeLookup`, with no progress bar. For the same reason `EpgRetentionPolicy.runsWithin` places
+a listing without a run by its start: judged by "ends after midnight", one starting at exactly
+midnight was dropped.

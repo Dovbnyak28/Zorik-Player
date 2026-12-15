@@ -70,6 +70,19 @@ class EpgRetentionPolicyTest {
         )
     }
 
+    /**
+     * A listing with no stop time is recorded as ending where it starts. One at exactly midnight
+     * used to fail "finished after midnight" and was dropped - the first programme of every day in
+     * a feed that leaves out stop times.
+     */
+    @Test
+    fun aStopLessProgrammeStartingAtMidnightIsKept() {
+        val keepFrom = EpgRetentionPolicy.keepFrom(at(hour = 20), kyiv)
+        assertTrue(keeps(startMillis = at(hour = 0), stopMillis = at(hour = 0), keepFromMillis = keepFrom))
+        val lastNight = at(hour = 23, day = 10)
+        assertFalse(keeps(startMillis = lastNight, stopMillis = lastNight, keepFromMillis = keepFrom))
+    }
+
     /** What a caller with no clock gets: the whole feed, exactly as before this policy existed. */
     @Test
     fun anOpenWindowKeepsEverything() {

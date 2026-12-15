@@ -90,5 +90,20 @@ object EpgRetentionPolicy {
         stopMillis: Long,
         keepFromMillis: Long,
         keepUntilMillis: Long,
-    ): Boolean = stopMillis > keepFromMillis && startMillis < keepUntilMillis
+    ): Boolean = runsWithin(startMillis, stopMillis, keepFromMillis, keepUntilMillis)
+
+    /**
+     * Whether any part of a programme's run falls in `[fromMillis, untilMillis)`.
+     *
+     * A listing without a stop time is recorded as ending where it starts (XMLTV makes `stop`
+     * optional), so it has no run to overlap with: it belongs to the window its start falls in.
+     * Judged by "ends after the window opens", one starting at exactly midnight failed and was
+     * dropped - the first programme of every day in a feed that leaves out stop times.
+     */
+    fun runsWithin(startMillis: Long, stopMillis: Long, fromMillis: Long, untilMillis: Long): Boolean =
+        if (stopMillis > startMillis) {
+            stopMillis > fromMillis && startMillis < untilMillis
+        } else {
+            startMillis >= fromMillis && startMillis < untilMillis
+        }
 }
