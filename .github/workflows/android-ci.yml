@@ -396,24 +396,37 @@ jobs:
           name: software-decoder-relink-probe-test-only
           path: build/software-decoder-relink-probe
 
+      - name: Build the test APKs and resolve the decoder's device-test dependencies
+        # Every Gradle build of the emulator step runs here first, without a device, so a job whose
+        # emulator step fails has still used every dependency that step needs. Before saving, setup-
+        # gradle deletes the cached files no Gradle build of the job touched. When the API 24 app
+        # suite failed on master, the decoder's Gradle run never started, so master's cache lost the
+        # files only it uses: kotlinx-coroutines 1.8.1 and the Unified Test Platform's libraries.
+        # Pull requests then fetched them from Maven Central after the whole app suite had passed,
+        # and 6 of 17 API 24 failures from 2026-12-09 to 2026-12-15 were its HTTP 429. Storing the
+        # configuration cache entry resolves every input of the decoder's device task, so --dry-run
+        # fetches them without an emulator.
+        run: |
+          ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :ffmpegdecoder:assembleDebugAndroidTest --stacktrace
+          ./gradlew --dry-run :ffmpegdecoder:connectedDebugAndroidTest --stacktrace
+
       - name: Run instrumented tests
         # Leave time inside the 45-minute job budget to upload partial results after a hang.
         timeout-minutes: 30
         env:
-          # API 24 compiles the whole universal APK (with the software decoder) ahead of time during
-          # `adb install`; on the hosted emulator that repeatedly exceeded the 180s default and the
-          # job failed before a single test ran. Generous here, unchanged for local devices.
-          INSTRUMENTED_INSTALL_TIMEOUT_SECONDS: 420
+          # A hosted API 24 install finishes within half a minute or not at all: 94 of 104 took 27 s
+          # or less and the other 10 still hung at 420 s (2026-12-08 to 2026-12-15). Two minutes is
+          # four times the slowest one that finished; the runner then retries twice without streaming.
+          INSTRUMENTED_INSTALL_TIMEOUT_SECONDS: 120
         uses: reactivecircus/android-emulator-runner@4c44018e59b437e86cdfc41da381398f93ed8808 # v2
         with:
           api-level: ${{ matrix.api-level }}
           target: google_apis
           arch: x86_64
           # Left unset, the emulator raises each AVD only to its level's minimum: 2048 MB on API 30,
-          # 2560 MB on API 36, but 1024 MB on API 24. Only that 1 GB guest stalled - `adb install`
-          # hung for seven minutes twice in a row, the suite went silent mid-run until the runner
-          # timeout while adb could not even read logcat, and a system window took focus from a run
-          # of tests. API 24 gets the 2 GB API 30 runs with; the other levels keep their defaults.
+          # 2560 MB on API 36, but 1024 MB on API 24. That 1 GB guest twice went silent mid-suite until
+          # the runner timeout, adb unable to read even logcat; with 2 GB it has not happened since.
+          # API 24 gets the 2 GB API 30 runs with; the other levels keep their defaults.
           ram-size: ${{ matrix.api-level == 24 && '2048M' || '' }}
           disable-animations: true
           script: |
