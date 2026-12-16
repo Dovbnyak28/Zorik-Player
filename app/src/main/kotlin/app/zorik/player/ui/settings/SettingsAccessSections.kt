@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
@@ -61,13 +63,16 @@ internal fun HiddenGroupsSheet(
                 color = UaTheme.palette.labelPrimary,
                 modifier = Modifier.padding(bottom = 12.dp),
             )
-            for (grouped in groups) {
-                val key = groupDisplayKey(grouped.group)
-                AccessRow(
-                    label = groupLabel(grouped.group),
-                    actionLabel = stringResource(R.string.settings_hidden_groups_restore),
-                    onClick = { onRestore(key) },
-                )
+            // A list of its own that scrolls: see AccessRow.
+            LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
+                items(groups) { grouped ->
+                    val key = groupDisplayKey(grouped.group)
+                    AccessRow(
+                        label = groupLabel(grouped.group),
+                        actionLabel = stringResource(R.string.settings_hidden_groups_restore),
+                        onClick = { onRestore(key) },
+                    )
+                }
             }
         }
     }
@@ -174,17 +179,28 @@ private fun LockedChannelsSheet(
                 color = UaTheme.palette.labelPrimary,
                 modifier = Modifier.padding(bottom = 12.dp),
             )
-            for (channel in channels) {
-                AccessRow(
-                    label = channel.displayName,
-                    actionLabel = stringResource(R.string.parental_control_unlock_action),
-                    onClick = { onUnlock(channel) },
-                )
+            // A list of its own that scrolls: see AccessRow.
+            LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
+                items(channels) { channel ->
+                    AccessRow(
+                        label = channel.displayName,
+                        actionLabel = stringResource(R.string.parental_control_unlock_action),
+                        onClick = { onUnlock(channel) },
+                    )
+                }
             }
         }
     }
 }
 
+/**
+ * One row of the hidden-groups or locked-channels sheet. Both sheets put their rows in a
+ * [LazyColumn]: laid out in the sheet's own Column, which cannot grow past the screen and does
+ * not scroll, the rows below the bottom edge were drawn off-screen, so a group or channel there
+ * could be hidden or locked but never brought back from here. Ten rows on a small phone are
+ * enough for that, a few at a large font. No item keys: two rows of the same channel are
+ * possible, since a playlist can list one twice.
+ */
 @Composable
 private fun AccessRow(label: String, actionLabel: String, onClick: () -> Unit) {
     Row(
