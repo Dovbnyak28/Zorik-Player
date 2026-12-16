@@ -303,6 +303,10 @@ scripts/run-instrumented-tests.sh
 
 That script is the whole route - build both APKs, install with `-r`, run through `am instrument` -
 and it is what CI's `instrumented` job runs too, so a local pass and a CI pass mean the same thing.
+`scripts/run-instrumented-tests.sh decoder` runs the software decoder module's suite the same way:
+one self-instrumenting test APK, no app, reports in `ffmpegdecoder/build/reports/instrumented/`. CI
+runs it after the app's suite instead of `:ffmpegdecoder:connectedDebugAndroidTest`, whose streamed
+ddmlib install sometimes failed on the hosted API 24 emulator after about four minutes.
 
 The Bash helper requires GNU `timeout`. Device setup commands are bounded at 30 seconds,
 each APK installation at 180 seconds, and instrumentation at 900 seconds, with a five-second

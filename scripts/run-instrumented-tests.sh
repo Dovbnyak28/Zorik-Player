@@ -16,19 +16,46 @@
 # all. So the output is inspected, and the run is only a pass if the runner actually printed
 # "OK (n tests)".
 #
-# Usage: scripts/run-instrumented-tests.sh (run from the repo root, with a device attached)
+# The software decoder module's suite runs the same way, as `decoder`. Its connectedDebugAndroidTest
+# installs through ddmlib's streamed session. On the hosted API 24 emulator its tests started within
+# 16 s of the build, or the install failed after about four minutes: in 7 of 98 CI runs from
+# 2026-12-08 to 2026-12-16, and in one of them again when repeated. Here it gets the app's bounded
+# install and non-streaming retry.
+#
+# Usage: scripts/run-instrumented-tests.sh [app|decoder] (from the repo root, with a device attached;
+# app, the default, is the app's suite)
 
 set -euo pipefail
 # Phase lines go to the job log on their own descriptor, so they still show when a call's output
 # is redirected - the failure diagnostics write theirs to files, which hid whether they timed out.
 exec 3>&2
 
-PACKAGE="app.zorik.player.debug"
-RUNNER="$PACKAGE.test/androidx.test.runner.AndroidJUnitRunner"
-APP_APK="app/build/outputs/apk/debug/app-universal-debug.apk"
-TEST_APK="app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+suite=${1:-app}
+case "$suite" in
+    app)
+        PACKAGE="app.zorik.player.debug"
+        TEST_PACKAGE="$PACKAGE.test"
+        APP_APK="app/build/outputs/apk/debug/app-universal-debug.apk"
+        TEST_APK="app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+        build_tasks=(:app:assembleDebug :app:assembleDebugAndroidTest)
+        report_dir="app/build/reports/instrumented"
+        ;;
+    decoder)
+        # A library's test APK instruments itself: there is no app package to install or stop.
+        PACKAGE=""
+        TEST_PACKAGE="androidx.media3.decoder.ffmpeg.test"
+        APP_APK=""
+        TEST_APK="ffmpegdecoder/build/outputs/apk/androidTest/debug/ffmpegdecoder-debug-androidTest.apk"
+        build_tasks=(:ffmpegdecoder:assembleDebugAndroidTest)
+        report_dir="ffmpegdecoder/build/reports/instrumented"
+        ;;
+    *)
+        printf "run-instrumented-tests: unknown suite '%s' (expected app or decoder)\n" "$suite" >&2
+        exit 2
+        ;;
+esac
+RUNNER="$TEST_PACKAGE/androidx.test.runner.AndroidJUnitRunner"
 
-report_dir="app/build/reports/instrumented"
 mkdir -p "$report_dir"
 setup_log="$report_dir/setup.txt"
 : > "$setup_log"
@@ -124,7 +151,7 @@ if [ "$device_is_emulator" != "1" ] && [ "${ALLOW_DEVICE_DATA_REPLACEMENT:-0}" !
     exit 1
 fi
 
-./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --stacktrace
+./gradlew "${build_tasks[@]}" --stacktrace
 
 # The debug variant is split per ABI (see the splits block in app/build.gradle.kts), so there is no
 # plain app-debug.apk - the universal one is the only build that fits any device.
@@ -158,7 +185,9 @@ install_apk() {
     done
     return "$install_status"
 }
-install_apk "app installation" "$APP_APK"
+if [ -n "$APP_APK" ]; then
+    install_apk "app installation" "$APP_APK"
+fi
 install_apk "test installation" "$TEST_APK"
 
 # A locked or sleeping OEM handset can keep MainActivity resumed while hiding its window. That
@@ -176,8 +205,10 @@ run_adb "$adb_timeout_seconds" "non-secure keyguard dismissal" -s "$DEVICE_SERIA
 if [ "$device_is_emulator" = "1" ]; then
   run_adb "$adb_timeout_seconds" "immersive hint suppression" -s "$DEVICE_SERIAL" shell settings put secure immersive_mode_confirmations confirmed >/dev/null 2>&1 || true
 fi
-run_adb "$adb_timeout_seconds" "app stop" -s "$DEVICE_SERIAL" shell am force-stop "$PACKAGE" >/dev/null 2>&1 || true
-run_adb "$adb_timeout_seconds" "test package stop" -s "$DEVICE_SERIAL" shell am force-stop "$PACKAGE.test" >/dev/null 2>&1 || true
+if [ -n "$PACKAGE" ]; then
+  run_adb "$adb_timeout_seconds" "app stop" -s "$DEVICE_SERIAL" shell am force-stop "$PACKAGE" >/dev/null 2>&1 || true
+fi
+run_adb "$adb_timeout_seconds" "test package stop" -s "$DEVICE_SERIAL" shell am force-stop "$TEST_PACKAGE" >/dev/null 2>&1 || true
 
 # Some hosted API 24 boots crash Google Messages about ten seconds after boot_completed, and Android 7
 # then shows its "has stopped" dialog, which keeps window focus until the system closes it five
