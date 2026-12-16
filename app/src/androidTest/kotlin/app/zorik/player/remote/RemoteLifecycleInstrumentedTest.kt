@@ -1,12 +1,18 @@
 package app.zorik.player.remote
 
+import android.app.Activity
 import android.app.Application
+import android.os.Looper
+import android.os.SystemClock
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.lifecycle.ActivityLifecycleCallback
+import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
+import androidx.test.runner.lifecycle.Stage
 import app.zorik.player.MainActivity
 import app.zorik.player.core.remote.RemoteCommand
 import app.zorik.player.data.remote.PhoneRemoteClient
@@ -15,7 +21,9 @@ import app.zorik.player.data.remote.RemoteWire
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -153,13 +161,66 @@ class RemoteLifecycleInstrumentedTest {
     }
 
     private suspend fun connect(phone: PhoneRemoteViewModel, server: TvRemoteServer) {
-        onMain { phone.connect(server.endpoint.toString(), server.pairingCode) }
-        // Only authentication has a larger production budget on old Android crypto providers.
-        // Delivery, cancellation, socket EOF and state changes retain their original 8s assertions.
-        withTimeout(RemoteWire.AUTH_TIMEOUT_MILLIS + TIMEOUT_MILLIS) { phone.state.first { it.connected } }
+        val trace = ConnectionTrace()
+        ActivityLifecycleMonitorRegistry.getInstance().addLifecycleCallback(trace)
+        try {
+            onMain { phone.connect(server.endpoint.toString(), server.pairingCode) }
+            // Only authentication has a larger production budget on old Android crypto providers.
+            // Delivery, cancellation, socket EOF and state changes retain their original 8s assertions.
+            withTimeout(RemoteWire.AUTH_TIMEOUT_MILLIS + TIMEOUT_MILLIS) {
+                phone.state.first { trace.record("phone $it"); it.connected }
+            }
+        } catch (timeout: TimeoutCancellationException) {
+            throw AssertionError(trace.report(), timeout)
+        } finally {
+            ActivityLifecycleMonitorRegistry.getInstance().removeLifecycleCallback(trace)
+        }
     }
 
     private suspend fun onMain(action: () -> Unit) = withContext(Dispatchers.Main.immediate) { action() }
 
     private companion object { const val TIMEOUT_MILLIS = 8_000L }
+}
+
+/**
+ * What a connection wait saw, for the one case it cannot show by itself: a connection that never
+ * became connected. On the API 24 CI emulator one replacement connection did not connect in 48 s
+ * (2026-12-16), while 300 local repetitions each connected within 1.4 s. The phone then either
+ * failed its handshake, hung in it, or was reset by its Activity stopping - MainActivity.onStop
+ * disconnects it. The phone's states and the Activity's lifecycle stages, timed from the connect
+ * call, and the stacks of the threads that run the handshake tell those apart.
+ */
+private class ConnectionTrace : ActivityLifecycleCallback {
+    private val startedAt = SystemClock.elapsedRealtime()
+    private val events = CopyOnWriteArrayList<String>()
+
+    fun record(event: String) {
+        events += "+${SystemClock.elapsedRealtime() - startedAt} ms $event"
+    }
+
+    override fun onActivityLifecycleChanged(activity: Activity, stage: Stage) {
+        record("activity@${Integer.toHexString(System.identityHashCode(activity))} $stage")
+    }
+
+    fun report(): String = buildString {
+        appendLine("The phone never became connected. Phone states (StateFlow may skip some) and Activity stages:")
+        events.forEach { appendLine("  $it") }
+        // On the API 24 emulator getAllStackTraces() left out the main thread, so it is asked for by itself.
+        val main = Looper.getMainLooper().thread
+        appendThread(main, main.stackTrace)
+        Thread.getAllStackTraces()
+            .filter { (thread, stack) -> thread !== main &&
+                (thread.name.startsWith("ZorikRemote") || stack.any { it.className.startsWith(REMOTE_PACKAGE) }) }
+            .forEach { (thread, stack) -> appendThread(thread, stack) }
+    }
+
+    private fun StringBuilder.appendThread(thread: Thread, stack: Array<StackTraceElement>) {
+        appendLine("Thread ${thread.name} (${thread.state}):")
+        stack.take(STACK_FRAMES).forEach { appendLine("    at $it") }
+    }
+
+    private companion object {
+        const val REMOTE_PACKAGE = "app.zorik.player.data.remote."
+        const val STACK_FRAMES = 12
+    }
 }
