@@ -2,12 +2,8 @@ package app.zorik.player.data.icons
 
 import android.app.Application
 import androidx.test.core.app.ApplicationProvider
-import app.zorik.player.core.net.AppHttp
 import java.io.IOException
-import java.net.ServerSocket
-import java.net.Socket
 import java.util.concurrent.CountDownLatch
-import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CoroutineStart
@@ -15,10 +11,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
-import okhttp3.Dispatcher
+import okhttp3.Call
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
-import okhttp3.Request
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
@@ -44,7 +40,7 @@ class IconResolutionConcurrencyTest {
     @Test fun simultaneousMissesDoNotRepeatTheSameFailingRequest() = resolveDuplicates(503)
 
     @Test fun cancelledWaiterDoesNotCancelTheOwnersHttpRequest() = runBlocking {
-        HeldIconOrigin().use { origin ->
+        InMemoryIconOrigin().use { origin ->
             val repository = repository(origin)
             val owner = async(start = CoroutineStart.UNDISPATCHED) { repository.resolveIconFile("shared") }
             assertTrue(origin.firstStarted.await(5, TimeUnit.SECONDS))
@@ -61,8 +57,8 @@ class IconResolutionConcurrencyTest {
         repeat(64) { attempt ->
             resetFixture()
             val channelId = "cancel-owner-$attempt"
-            HeldIconOrigin(holdDuplicates = false).use { origin ->
-                val repository = repository(origin, oneRequestPerHostClient())
+            InMemoryIconOrigin(holdDuplicates = false).use { origin ->
+                val repository = repository(origin)
                 val owner = async(start = CoroutineStart.UNDISPATCHED) { repository.resolveIconFile(channelId) }
                 assertTrue(origin.firstStarted.await(5, TimeUnit.SECONDS))
                 val waiter = async(start = CoroutineStart.UNDISPATCHED) { repository.resolveIconFile(channelId) }
@@ -95,29 +91,8 @@ class IconResolutionConcurrencyTest {
     @Test fun obsoletePermanentFailureCannotReblockASuccessfulRetryAfterDiskEviction() =
         staleFailureAfterRetry(404)
 
-    private fun repository(origin: HeldIconOrigin, httpClient: OkHttpClient? = null): IconRepository =
-        (httpClient?.let { IconRepository(application, httpClient = it) } ?: IconRepository(application)).apply {
-            addCustomIconSource(origin.base)
-        }
-
     private fun repository(origin: InMemoryIconOrigin): IconRepository =
         IconRepository(application, httpClient = origin.client).apply { addCustomIconSource(origin.base) }
-
-    /**
-     * The waiter's request may start only once OkHttp has finished the cancelled owner's call, not
-     * merely once the owner's coroutine has returned. The coroutine completes as soon as it is
-     * cancelled, while OkHttp's own thread is still unwinding its read of the socket that
-     * [okhttp3.Call.cancel] just closed. On Windows the JDK frees a socket's handle at once, even
-     * with another thread still blocked on it, and the waiter's new sockets in this same process
-     * often get the freed handle number. Under load the waiter's exchange then sometimes stalled
-     * until its 15 s read timeout: a real IO failure, correctly remembered, which the assertion
-     * reported as a cached failure about once in two thousand attempts. One request per host is
-     * also how a single-connection IPTV origin behaves.
-     */
-    private fun oneRequestPerHostClient(): OkHttpClient = AppHttp.client(
-        connectTimeoutSeconds = 10,
-        readTimeoutSeconds = 15,
-    ).newBuilder().dispatcher(Dispatcher().apply { maxRequestsPerHost = 1 }).build()
 
     private fun resolveDuplicates(code: Int) = runBlocking {
         InMemoryIconOrigin(code).use { origin ->
@@ -158,16 +133,20 @@ class IconResolutionConcurrencyTest {
 }
 
 /**
- * The icon origin the generation and sharing tests talk to, answered in memory by an interceptor:
- * only the first response (or shared duplicates) waits for an explicit release.
+ * The icon origin every test here talks to, answered in memory by an interceptor: only the first
+ * response (or shared duplicates) waits for an explicit release.
  *
- * These tests are about which generation may record a failure and which callers share a request,
- * not about sockets. Over a loopback socket, in the one JVM the whole unit suite shares, an
- * exchange on Windows now and then stalled until its 15 s read timeout although the origin had
- * already written the full response on that very connection: 1 to 4 in 1000 attempts, never in
- * a JVM running this class alone. The repository then correctly remembered a current-generation
- * IO failure, and the stale-failure test reported it as an obsolete 404 or 503 blacklisting the
- * URL. Nothing here dials a socket, so the interceptor's own client keeps its own dispatcher.
+ * These tests are about which generation may record a failure, which callers share a request and
+ * whose cancellation reaches the HTTP call, not about sockets. Over a loopback socket, in the one
+ * JVM the whole unit suite shares, an exchange on Windows now and then stalled until its 15 s read
+ * timeout: 1 to 4 in 1000 attempts for the generation tests (#61), and for the cancelled-owner test
+ * even with one request per host (#56), which still failed a local gate with "attempt=40,
+ * requests=1". The repository then correctly remembered a current-generation IO failure, and the
+ * assertions reported it as the bug they guard against.
+ *
+ * A held response gives up as soon as its call is cancelled, with the IOException OkHttp itself
+ * reports for a cancelled call. That is all the cancellation tests need of a real exchange: the
+ * owner's [okhttp3.Call.cancel] ends its request, and nothing else does.
  */
 private class InMemoryIconOrigin(private val firstCode: Int = 200,
     private val holdDuplicates: Boolean = true) : AutoCloseable {
@@ -181,81 +160,39 @@ private class InMemoryIconOrigin(private val firstCode: Int = 200,
     val firstStarted = CountDownLatch(1)
     val secondStarted = CountDownLatch(1)
     val releaseFirst = CountDownLatch(1)
-    val client: OkHttpClient = OkHttpClient.Builder().addInterceptor { chain -> respond(chain.request()) }.build()
+    val client: OkHttpClient = OkHttpClient.Builder().addInterceptor { chain -> respond(chain) }.build()
 
-    private fun respond(request: Request): Response {
+    private fun respond(chain: Interceptor.Chain): Response {
+        val request = chain.request()
         val number = requests.incrementAndGet()
         if (number == 1) firstStarted.countDown() else secondStarted.countDown()
         val held = number == 1 || (holdDuplicates && request.url.encodedPath.endsWith("/shared.png"))
-        if (held) check(releaseFirst.await(10, TimeUnit.SECONDS))
+        if (held) awaitRelease(chain.call())
         val code = if (held) firstCode else 200
         val body = if (code == 200) PNG_BYTES else "fixture failure".toByteArray()
         return Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(code).message("fixture")
             .body(body.toResponseBody()).build()
     }
 
+    private fun awaitRelease(call: Call) {
+        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(HOLD_SECONDS)
+        while (!releaseFirst.await(CANCEL_POLL_MILLIS, TimeUnit.MILLISECONDS)) {
+            if (call.isCanceled()) throw IOException("Canceled")
+            check(System.nanoTime() < deadline) { "A held icon response was never released" }
+        }
+    }
+
     override fun close() {
         releaseFirst.countDown()
         client.dispatcher.executorService.shutdown()
+    }
+
+    private companion object {
+        const val HOLD_SECONDS = 10L
+        const val CANCEL_POLL_MILLIS = 5L
     }
 }
 
 private val NEXT_IN_MEMORY_PORT = AtomicInteger(20_000)
 
 private val PNG_BYTES = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) + ByteArray(64)
-
-/**
- * Bounded loopback origin for the cancellation tests, which need a real exchange to cancel: only
- * the first response (or shared duplicates) waits for an explicit release.
- */
-private class HeldIconOrigin(private val firstCode: String = "200 OK",
-    private val holdDuplicates: Boolean = true) : AutoCloseable {
-    private val listener = ServerSocket(0)
-    private val workers = Executors.newCachedThreadPool()
-    val base = "http://127.0.0.1:${listener.localPort}"
-    val requests = AtomicInteger()
-    val firstStarted = CountDownLatch(1)
-    val secondStarted = CountDownLatch(1)
-    val releaseFirst = CountDownLatch(1)
-
-    init {
-        workers.execute {
-            while (!listener.isClosed) {
-                try {
-                    val client = listener.accept()
-                    workers.execute { serve(client) }
-                } catch (_: IOException) { return@execute }
-            }
-        }
-    }
-
-    private fun serve(client: Socket) {
-        try {
-            client.use { socket ->
-                socket.soTimeout = 5_000
-                val reader = socket.getInputStream().bufferedReader()
-                val line = reader.readLine()
-                while (!reader.readLine().isNullOrEmpty()) { /* consume headers */ }
-                val number = requests.incrementAndGet()
-                if (number == 1) firstStarted.countDown() else secondStarted.countDown()
-                val sharedDuplicate = holdDuplicates && line.contains("/shared.png")
-                if (number == 1 || sharedDuplicate) check(releaseFirst.await(10, TimeUnit.SECONDS))
-                val code = if (number == 1 || sharedDuplicate) firstCode else "200 OK"
-                val body = if (code == "200 OK") PNG_BYTES else "fixture failure".toByteArray()
-                val headers = "HTTP/1.1 $code\r\nContent-Length: ${body.size}\r\nConnection: close\r\n\r\n"
-                socket.getOutputStream().apply { write(headers.toByteArray()); write(body); flush() }
-            }
-        } catch (_: IOException) { /* owner cancellation deliberately closes a held socket */
-        } catch (error: InterruptedException) {
-            Thread.currentThread().interrupt()
-            check(listener.isClosed) { "An active icon fixture was interrupted: $error" }
-        }
-    }
-
-    override fun close() {
-        releaseFirst.countDown()
-        listener.close()
-        workers.shutdownNow()
-        check(workers.awaitTermination(5, TimeUnit.SECONDS)) { "Icon fixture workers did not terminate" }
-    }
-}
