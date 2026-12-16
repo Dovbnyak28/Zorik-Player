@@ -418,18 +418,19 @@ jobs:
           # The dry run comes first so a job whose app suite fails has still used every dependency
           # the decoder step needs. Before saving, setup-gradle deletes the cached files no Gradle
           # build of the job touched. When the API 24 app suite failed on master, the decoder's
-          # Gradle run never started, so master's cache lost the files only it uses (kotlinx-coroutines
-          # 1.8.1, the Unified Test Platform's libraries), and pull requests fetched them from Maven
-          # Central after the whole app suite had passed: 6 of 17 API 24 failures from 2026-12-09 to
-          # 2026-12-15 were its HTTP 429. Storing the configuration cache entry resolves every input
-          # of the decoder's device task, so --dry-run fetches them without running it.
+          # Gradle run never started, so master's cache lost the files only it uses (its test APK's
+          # kotlinx-coroutines 1.8.1 and, while it ran through connectedDebugAndroidTest, the Unified
+          # Test Platform's libraries), and pull requests fetched them from Maven Central after the
+          # whole app suite had passed: 6 of 17 API 24 failures from 2026-12-09 to 2026-12-15 were its
+          # HTTP 429. Storing the configuration cache entry resolves every input of the decoder's test
+          # APK, so --dry-run fetches them without building it.
           # It runs here, after boot, not in a step of its own before the emulator: building first
           # started the suite 13 s after boot_completed instead of 44 s, and on API 30 both such runs
           # lost the test process in the fourth test.
           script: |
-            ./gradlew --dry-run :ffmpegdecoder:connectedDebugAndroidTest --stacktrace
+            ./gradlew --dry-run :ffmpegdecoder:assembleDebugAndroidTest --stacktrace
             bash scripts/run-instrumented-tests.sh
-            bash scripts/run-decoder-instrumented-tests.sh
+            bash scripts/run-instrumented-tests.sh decoder
             if [ '${{ matrix.api-level }}' = 30 ]; then bash scripts/run-software-decoder-relink-test.sh; fi
 
       - name: Upload instrumentation reports

@@ -71,14 +71,16 @@ jobs:
           disable-animations: true
           script: |
             bash scripts/run-instrumented-tests.sh
-            bash scripts/run-decoder-instrumented-tests.sh
+            bash scripts/run-instrumented-tests.sh decoder
 
       - name: Upload instrumentation reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2, Node 24
         with:
           name: signed-release-instrumented-reports-api-${{ matrix.api-level }}
-          path: app/build/reports/
+          path: |
+            app/build/reports/
+            ffmpegdecoder/build/reports/
           retention-days: 14
 
   signed-artifacts:

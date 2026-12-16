@@ -9,6 +9,7 @@ cp "$repo_root/scripts/tests/fixtures/instrumented-gradlew-stub.sh" "$fixture_di
 chmod +x "$fixture_dir/gradlew"
 
 adb() {
+    printf '%s\n' "$*" >> mock-adb.txt
     if [ "${1:-}" = devices ]; then
         if [ "${MOCK_HANG_PHASE:-}" = discovery ]; then sleep 30; fi
         if [ "${MOCK_DEVICES_EXIT:-0}" -ne 0 ]; then return "$MOCK_DEVICES_EXIT"; fi
@@ -23,6 +24,7 @@ adb() {
                 printf 'Raw per-method progress is required\n' >&2
                 return 19
             fi
+            printf '%s\n' "$*" >> mock-instruments.txt
             printf '%s\n' "$MOCK_RUNNER_OUTPUT"
             if [ "${MOCK_HANG_PHASE:-}" = runner ]; then sleep 30; fi
             return "$MOCK_RUNNER_EXIT"
@@ -55,25 +57,28 @@ export INSTRUMENTED_ADB_TIMEOUT_SECONDS=1 INSTRUMENTED_INSTALL_TIMEOUT_SECONDS=1
 export INSTRUMENTED_RUNNER_TIMEOUT_SECONDS=1
 unset ADB_SERIAL
 export ALLOW_DEVICE_DATA_REPLACEMENT=1
+# The suite argument for the runner (empty: its default, the app) and where that suite reports.
+SUITE='' REPORTS=app/build/reports/instrumented
 
 assert_case() {
     local name=$1 expected_status=$2 expected_crash=$3
     local case_dir="$fixture_dir/$name"
+    local reports="$case_dir/$REPORTS"
     mkdir -p "$case_dir"
     cp "$fixture_dir/runner.sh" "$fixture_dir/gradlew" "$case_dir/"
     if [ "${4:-}" = stale ]; then
-        local reports="$case_dir/app/build/reports/instrumented"
         mkdir -p "$reports"
         printf 'OK (9999 tests)\n' > "$reports/runner.txt"
         printf 'synthetic evidence from a previous run\n' > "$reports/crash-logcat.txt"
     fi
     local actual_status=0
-    (cd "$case_dir" && timeout --kill-after=1s 8s bash runner.sh) > "$case_dir/test-output.txt" 2>&1 || actual_status=$?
+    (cd "$case_dir" && timeout --kill-after=1s 8s bash runner.sh ${SUITE:+"$SUITE"}) > "$case_dir/test-output.txt" 2>&1 ||
+        actual_status=$?
     if [ "$actual_status" -ne "$expected_status" ]; then
         printf '%s: expected status %s, got %s\n' "$name" "$expected_status" "$actual_status" >&2
         exit 1
     fi
-    local crash_path="$case_dir/app/build/reports/instrumented/crash-logcat.txt"
+    local crash_path="$reports/crash-logcat.txt"
     if [ "$expected_crash" = yes ]; then
         grep -Fxq 'synthetic platform crash evidence' "$crash_path"
     elif [ -e "$crash_path" ]; then
@@ -168,4 +173,35 @@ if [ -s "$fixture_dir/stale_install/app/build/reports/instrumented/runner.txt" ]
     echo 'A failed setup must not retain a previous passing runner report' >&2
     exit 1
 fi
-printf 'Instrumented runner contract: 17 cases passed\n'
+
+# The decoder module's suite: one self-instrumenting test APK, installed the same bounded way. Gradle's
+# connectedDebugAndroidTest streams its install through ddmlib, which hung on the API 24 emulator.
+SUITE=decoder REPORTS=ffmpegdecoder/build/reports/instrumented
+MOCK_HANG_PHASE='' MOCK_RUNNER_OUTPUT='OK (15 tests)'
+assert_case decoder_pass 0 no
+decoder_apk=ffmpegdecoder/build/outputs/apk/androidTest/debug/ffmpegdecoder-debug-androidTest.apk
+[ "$(cat "$fixture_dir/decoder_pass/mock-gradle.txt")" = ':ffmpegdecoder:assembleDebugAndroidTest --stacktrace' ]
+[ "$(cat "$fixture_dir/decoder_pass/mock-installs.txt")" = "install -r $decoder_apk" ]
+grep -Fq ' androidx.media3.decoder.ffmpeg.test/androidx.test.runner.AndroidJUnitRunner' \
+    "$fixture_dir/decoder_pass/mock-instruments.txt"
+grep -Fxq 'OK (15 tests)' "$fixture_dir/decoder_pass/$REPORTS/runner.txt"
+if grep -Fq 'app.zorik.player' "$fixture_dir/decoder_pass/mock-adb.txt" ||
+    [ -e "$fixture_dir/decoder_pass/app/build/reports" ]; then
+    echo "The decoder suite must neither touch the app's packages nor write the app's reports" >&2
+    exit 1
+fi
+MOCK_HANG_PHASE=streamed_install
+assert_case decoder_streamed_install_hang 0 no
+grep -Fxq 'run-instrumented-tests: test installation retry 1 without streaming' \
+    "$fixture_dir/decoder_streamed_install_hang/$REPORTS/setup.txt"
+grep -Fxq "install --no-streaming -r $decoder_apk" "$fixture_dir/decoder_streamed_install_hang/mock-installs.txt"
+MOCK_HANG_PHASE='' MOCK_RUNNER_OUTPUT=$'FAILURES!!!\nTests run: 15,  Failures: 1'
+assert_case decoder_failures 1 yes
+SUITE=player
+assert_case unknown_suite 2 no
+grep -Fq "unknown suite 'player'" "$fixture_dir/unknown_suite/test-output.txt"
+if [ -e "$fixture_dir/unknown_suite/mock-gradle.txt" ] || [ -e "$fixture_dir/unknown_suite/mock-adb.txt" ]; then
+    echo 'An unknown suite must stop before building or contacting a device' >&2
+    exit 1
+fi
+printf 'Instrumented runner contract: 21 cases passed\n'
