@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -177,7 +178,11 @@ private fun PlaylistSourceRow(source: PlaylistSource, isActive: Boolean, onSelec
                     ?: stringResource(R.string.playlist_unnamed),
                 style = BodyText,
                 color = UaTheme.palette.labelPrimary,
-                maxLines = 1,
+                // The user's own name, of any length: two lines and an ellipsis, as on the home
+                // card. One clipped line cut a long name after its first words with no sign that
+                // anything was missing, and a bare host mid-character.
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
             Text(text = stringResource(source.type.labelRes()), style = Caption, color = UaTheme.palette.labelSecondary)
         }
