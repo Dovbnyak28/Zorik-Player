@@ -2,7 +2,10 @@
 <resources>
     <string name="icon_pack_check_action">Check</string>
     <string name="icon_pack_check_title">Logo pack check</string>
-    <string name="icon_pack_check_summary">Found: %1$d of %2$d samples\nChannels without tvg-id: %3$d</string>
+    <plurals name="icon_pack_check_summary">
+        <item quantity="one">Found: %1$d of %2$d sample\nChannels without tvg-id: %3$d</item>
+        <item quantity="other">Found: %1$d of %2$d samples\nChannels without tvg-id: %3$d</item>
+    </plurals>
     <string name="icon_pack_check_hint">This checks up to six unique channel IDs, not the entire pack. Files must be named tvg-id.png. A 404 can mean a different ID or filename; channels without an ID cannot match.</string>
     <string name="icon_pack_check_no_channels">Add or select a playlist first.</string>
     <string name="icon_pack_check_found">Image received</string>

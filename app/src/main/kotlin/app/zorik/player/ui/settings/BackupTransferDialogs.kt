@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.KeyboardType
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
 import app.zorik.player.R
+import app.zorik.player.playlist.PlaylistSourcePolicy
 import app.zorik.player.backup.BackupPreview
 import app.zorik.player.core.security.BackupCipher
 import app.zorik.player.ui.components.uaTextFieldColors
@@ -94,6 +96,12 @@ private fun SecretField(value: String, onChange: (String) -> Unit, label: Int) {
     )
 }
 
+/** Says how many playlists a restore left out, and that the saved-source limit is why. */
+@Composable
+internal fun importLimitText(skippedSourceCount: Int): String = pluralStringResource(
+    R.plurals.settings_data_import_limit, skippedSourceCount, skippedSourceCount, PlaylistSourcePolicy.MAX_SOURCES,
+)
+
 @Composable
 internal fun BackupPreviewDialog(preview: BackupPreview, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
@@ -109,7 +117,7 @@ internal fun BackupPreviewDialog(preview: BackupPreview, onConfirm: () -> Unit, 
                 ))
                 Text(stringResource(R.string.backup_preview_merge_hint))
                 if (preview.skippedSourceCount > 0) {
-                    Text(stringResource(R.string.settings_data_import_limit, preview.skippedSourceCount))
+                    Text(importLimitText(preview.skippedSourceCount))
                 }
                 Text(stringResource(R.string.backup_preview_settings, preview.changedSettings.size))
                 preview.changedSettings.forEach { Text(stringResource(settingLabel(it))) }

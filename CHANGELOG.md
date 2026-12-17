@@ -108,7 +108,10 @@ local build produces.
   script (Arabic, Persian, Devanagari and others) and read them as 0-9, so a PIN set on such a
   keyboard matches the TV remote's number keys.
 - Texts: "No channels match …" shows the search words in quotes again (the quotes were being
-  dropped). Apostrophes, quotes and dashes use one form per language.
+  dropped). Apostrophes, quotes and dashes use one form per language. A count agrees with its
+  word in every language: the backup restore summary says "1 playlist" (in Ukrainian "1 плейлист",
+  "2 плейлисти") instead of one fixed form, and so do the icon-pack check and the player's
+  brightness and volume buttons as TalkBack reads them ("зараз 1 відсоток").
 - Android TV: the pairing dialog says "Connecting…" instead of "TV address: null" for its first
   moment.
 - Android TV: every control on Home draws the focus ring, and Retry and Refresh keep the focus

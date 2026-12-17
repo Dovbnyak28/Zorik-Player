@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -78,8 +79,9 @@ internal fun IconPackCheckDialog(source: String, channels: List<M3uChannel>, onD
 @Composable
 internal fun IconPackCheckContent(result: IconPackCheckResult) {
     Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(
-            R.string.icon_pack_check_summary,
+        Text(pluralStringResource(
+            R.plurals.icon_pack_check_summary,
+            result.samples.size,
             result.samples.count { it.status == IconPackSampleStatus.FOUND },
             result.samples.size, result.plan.missingIds,
         ))

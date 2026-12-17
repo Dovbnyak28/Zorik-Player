@@ -227,11 +227,28 @@
     <string name="settings_data_export_warning_message">Копия может содержать пароли провайдера и приватные ссылки. Файл будет зашифрован вашей парольной фразой. Сохраните её: Zorik не может восстановить забытый пароль.</string>
     <string name="settings_data_export_confirm">Продолжить</string>
     <string name="settings_data_import">Восстановить из файла</string>
-    <string name="settings_data_import_summary">Импортировано: %1$d плейлиста, %2$d избранных</string>
+    <string name="settings_data_import_summary">Импортировано: %1$s, %2$s</string>
+    <plurals name="settings_data_import_playlists">
+        <item quantity="one">%1$d плейлист</item>
+        <item quantity="few">%1$d плейлиста</item>
+        <item quantity="many">%1$d плейлистов</item>
+        <item quantity="other">%1$d плейлиста</item>
+    </plurals>
+    <plurals name="settings_data_import_favorites">
+        <item quantity="one">%1$d избранный</item>
+        <item quantity="few">%1$d избранных</item>
+        <item quantity="many">%1$d избранных</item>
+        <item quantity="other">%1$d избранного</item>
+    </plurals>
     <string name="settings_data_export_success">Резервная копия успешно экспортирована</string>
     <string name="settings_data_export_failure">Не удалось сохранить копию. Проверьте хранилище, доступ ко всем локальным плейлистам и ограничение файла 8\u00A0МБ. Не используйте незавершённый файл.</string>
     <string name="settings_data_import_failure">Не удалось восстановить файл. Проверьте, что это исправная копия Zorik размером до 8\u00A0МБ и что хранилище доступно. Текущие плейлисты, избранное и настройки не изменены.</string>
-    <string name="settings_data_import_limit">Не добавлено: %1$d плейлистов — достигнут лимит 10 сохранённых источников.</string>
+    <plurals name="settings_data_import_limit">
+        <item quantity="one">Не добавлено: %1$d плейлист — достигнут лимит %2$d сохранённых источников.</item>
+        <item quantity="few">Не добавлено: %1$d плейлиста — достигнут лимит %2$d сохранённых источников.</item>
+        <item quantity="many">Не добавлено: %1$d плейлистов — достигнут лимит %2$d сохранённых источников.</item>
+        <item quantity="other">Не добавлено: %1$d плейлиста — достигнут лимит %2$d сохранённых источников.</item>
+    </plurals>
     <string name="settings_data_picker_unavailable">На этом устройстве системный выбор файлов отсутствует или заблокирован. Сохраните или восстановите копию на телефоне с файловым менеджером.</string>
     <string name="cache_playlist_label">Кеш плейлиста</string>
     <string name="cache_epg_label">Кеш телепрограммы</string>
@@ -344,10 +361,30 @@
     <string name="player_sleep_timer">Таймер сна</string>
     <string name="player_sleep_timer_minutes">%1$d\u00A0мин</string>
     <string name="player_sleep_timer_cancel">Выключить таймер</string>
-    <string name="player_brightness_decrease">Уменьшить яркость, сейчас %1$d процентов</string>
-    <string name="player_brightness_increase">Увеличить яркость, сейчас %1$d процентов</string>
-    <string name="player_volume_decrease">Уменьшить громкость, сейчас %1$d процентов</string>
-    <string name="player_volume_increase">Увеличить громкость, сейчас %1$d процентов</string>
+    <plurals name="player_brightness_decrease">
+        <item quantity="one">Уменьшить яркость, сейчас %1$d процент</item>
+        <item quantity="few">Уменьшить яркость, сейчас %1$d процента</item>
+        <item quantity="many">Уменьшить яркость, сейчас %1$d процентов</item>
+        <item quantity="other">Уменьшить яркость, сейчас %1$d процента</item>
+    </plurals>
+    <plurals name="player_brightness_increase">
+        <item quantity="one">Увеличить яркость, сейчас %1$d процент</item>
+        <item quantity="few">Увеличить яркость, сейчас %1$d процента</item>
+        <item quantity="many">Увеличить яркость, сейчас %1$d процентов</item>
+        <item quantity="other">Увеличить яркость, сейчас %1$d процента</item>
+    </plurals>
+    <plurals name="player_volume_decrease">
+        <item quantity="one">Уменьшить громкость, сейчас %1$d процент</item>
+        <item quantity="few">Уменьшить громкость, сейчас %1$d процента</item>
+        <item quantity="many">Уменьшить громкость, сейчас %1$d процентов</item>
+        <item quantity="other">Уменьшить громкость, сейчас %1$d процента</item>
+    </plurals>
+    <plurals name="player_volume_increase">
+        <item quantity="one">Увеличить громкость, сейчас %1$d процент</item>
+        <item quantity="few">Увеличить громкость, сейчас %1$d процента</item>
+        <item quantity="many">Увеличить громкость, сейчас %1$d процентов</item>
+        <item quantity="other">Увеличить громкость, сейчас %1$d процента</item>
+    </plurals>
     <string name="player_back_to_channels">Назад к каналам</string>
     <string name="player_toggle_controls">Показать или скрыть элементы управления</string>
     <string name="player_next_channels_title">Следующие каналы</string>
@@ -524,7 +561,12 @@
     <string name="playlist_sources_saving">Сохраняем изменения плейлистов…</string>
     <string name="playlist_sources_save_failed">Изменения не сохранены. Повторите попытку перед закрытием приложения.</string>
     <string name="playlist_sources_retry_save">Повторить сохранение</string>
-    <string name="playlist_sources_limit">Можно сохранить до %1$d плейлистов. Удалите один, прежде чем добавлять другой.</string>
+    <plurals name="playlist_sources_limit">
+        <item quantity="one">Можно сохранить до %1$d плейлиста. Удалите один, прежде чем добавлять другой.</item>
+        <item quantity="few">Можно сохранить до %1$d плейлистов. Удалите один, прежде чем добавлять другой.</item>
+        <item quantity="many">Можно сохранить до %1$d плейлистов. Удалите один, прежде чем добавлять другой.</item>
+        <item quantity="other">Можно сохранить до %1$d плейлиста. Удалите один, прежде чем добавлять другой.</item>
+    </plurals>
     <string name="download_banner_expand">Показать сведения о загрузках</string>
     <string name="download_banner_collapse">Скрыть сведения о загрузках</string>
     <string name="local_video_open">Открыть видеофайл</string>

@@ -44,6 +44,7 @@ import app.zorik.player.playlist.PlaylistSourceType
 import app.zorik.player.playlist.PlaylistSourceSaveState
 import app.zorik.player.playlist.PlaylistSourcePolicy
 import app.zorik.player.ui.playlist.PlaylistPersistenceStatus
+import app.zorik.player.ui.playlist.playlistSourcesLimitText
 import app.zorik.player.ui.components.PrimaryButton
 import app.zorik.player.ui.theme.AppIcons
 import app.zorik.player.ui.theme.BodyText
@@ -98,7 +99,7 @@ fun PlaylistSourceSheet(
             PlaylistPersistenceStatus(saveState, onRetrySave)
             val atCapacity = sources.size >= PlaylistSourcePolicy.MAX_SOURCES
             if (atCapacity) {
-                Text(stringResource(R.string.playlist_sources_limit, PlaylistSourcePolicy.MAX_SOURCES))
+                Text(playlistSourcesLimitText())
             }
             LazyColumn(modifier = Modifier.weight(1f, fill = false).selectableGroup().testTag("playlist-source-list")) {
                 items(orderedSources, key = { it.id }) { source ->

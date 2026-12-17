@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
 import app.zorik.player.R
@@ -26,8 +27,7 @@ internal fun PlaylistPersistenceStatus(
     val message = when (state) {
         PlaylistSourceSaveState.SAVING -> stringResource(R.string.playlist_sources_saving)
         PlaylistSourceSaveState.FAILED -> stringResource(R.string.playlist_sources_save_failed)
-        PlaylistSourceSaveState.LIMIT_REACHED ->
-            stringResource(R.string.playlist_sources_limit, PlaylistSourcePolicy.MAX_SOURCES)
+        PlaylistSourceSaveState.LIMIT_REACHED -> playlistSourcesLimitText()
         else -> return
     }
     Column(Modifier.fillMaxWidth().padding(vertical = GapM).testTag("playlist-persistence-status")) {
@@ -39,4 +39,11 @@ internal fun PlaylistPersistenceStatus(
             )
         }
     }
+}
+
+/** How many playlists can be saved, and what to do once that many are. */
+@Composable
+internal fun playlistSourcesLimitText(): String {
+    val limit = PlaylistSourcePolicy.MAX_SOURCES
+    return pluralStringResource(R.plurals.playlist_sources_limit, limit, limit)
 }

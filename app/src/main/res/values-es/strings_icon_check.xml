@@ -2,7 +2,11 @@
 <resources>
     <string name="icon_pack_check_action">Comprobar</string>
     <string name="icon_pack_check_title">Comprobar paquete de logos</string>
-    <string name="icon_pack_check_summary">Encontrados: %1$d de %2$d muestras\nCanales sin tvg-id: %3$d</string>
+    <plurals name="icon_pack_check_summary">
+        <item quantity="one">Encontrados: %1$d de %2$d muestra\nCanales sin tvg-id: %3$d</item>
+        <item quantity="many">Encontrados: %1$d de %2$d muestras\nCanales sin tvg-id: %3$d</item>
+        <item quantity="other">Encontrados: %1$d de %2$d muestras\nCanales sin tvg-id: %3$d</item>
+    </plurals>
     <string name="icon_pack_check_hint">Se comprueban hasta seis ID únicos, no todo el paquete. Los archivos deben llamarse tvg-id.png. Un 404 puede indicar otro ID o nombre; sin ID no hay coincidencia.</string>
     <string name="icon_pack_check_no_channels">Primero añade o selecciona una lista.</string>
     <string name="icon_pack_check_found">Imagen recibida</string>
