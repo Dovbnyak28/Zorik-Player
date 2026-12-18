@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.DpSize
@@ -114,8 +115,12 @@ internal fun PlayerLevelControls(
             onValueChange = onBrightnessValue,
             sliderTag = "player_brightness_slider",
             percent = brightnessPercent,
-            decreaseDescription = stringResource(R.string.player_brightness_decrease, brightnessPercent),
-            increaseDescription = stringResource(R.string.player_brightness_increase, brightnessPercent),
+            decreaseDescription = pluralStringResource(
+                R.plurals.player_brightness_decrease, brightnessPercent, brightnessPercent,
+            ),
+            increaseDescription = pluralStringResource(
+                R.plurals.player_brightness_increase, brightnessPercent, brightnessPercent,
+            ),
             onDecrease = { onBrightnessStep(-LEVEL_STEP) },
             onIncrease = { onBrightnessStep(LEVEL_STEP) },
         )
@@ -126,8 +131,8 @@ internal fun PlayerLevelControls(
             onValueChange = onVolumeValue,
             sliderTag = "player_volume_slider",
             percent = volumePercent,
-            decreaseDescription = stringResource(R.string.player_volume_decrease, volumePercent),
-            increaseDescription = stringResource(R.string.player_volume_increase, volumePercent),
+            decreaseDescription = pluralStringResource(R.plurals.player_volume_decrease, volumePercent, volumePercent),
+            increaseDescription = pluralStringResource(R.plurals.player_volume_increase, volumePercent, volumePercent),
             onDecrease = { onVolumeStep(-LEVEL_STEP) },
             onIncrease = { onVolumeStep(LEVEL_STEP) },
         )

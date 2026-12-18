@@ -2,7 +2,12 @@
 <resources>
     <string name="icon_pack_check_action">Проверить</string>
     <string name="icon_pack_check_title">Проверка пакета логотипов</string>
-    <string name="icon_pack_check_summary">Найдено: %1$d из %2$d образцов\nКаналов без tvg-id: %3$d</string>
+    <plurals name="icon_pack_check_summary">
+        <item quantity="one">Найдено: %1$d из %2$d образца\nКаналов без tvg-id: %3$d</item>
+        <item quantity="few">Найдено: %1$d из %2$d образцов\nКаналов без tvg-id: %3$d</item>
+        <item quantity="many">Найдено: %1$d из %2$d образцов\nКаналов без tvg-id: %3$d</item>
+        <item quantity="other">Найдено: %1$d из %2$d образца\nКаналов без tvg-id: %3$d</item>
+    </plurals>
     <string name="icon_pack_check_hint">Проверяем до шести уникальных ID, а не весь пакет. Файлы должны называться tvg-id.png. Ошибка 404 может означать другой ID или имя файла; без ID совпадение невозможно.</string>
     <string name="icon_pack_check_no_channels">Сначала добавьте или выберите плейлист.</string>
     <string name="icon_pack_check_found">Изображение получено</string>

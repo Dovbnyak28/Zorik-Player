@@ -221,11 +221,22 @@
     <string name="settings_data_export_warning_message">This backup can contain provider passwords and private links. The file will be encrypted with your passphrase. Keep the passphrase safely: Zorik cannot recover it.</string>
     <string name="settings_data_export_confirm">Continue</string>
     <string name="settings_data_import">Restore from file</string>
-    <string name="settings_data_import_summary">Imported: %1$d playlists, %2$d favorites</string>
+    <string name="settings_data_import_summary">Imported: %1$s, %2$s</string>
+    <plurals name="settings_data_import_playlists">
+        <item quantity="one">%1$d playlist</item>
+        <item quantity="other">%1$d playlists</item>
+    </plurals>
+    <plurals name="settings_data_import_favorites">
+        <item quantity="one">%1$d favorite</item>
+        <item quantity="other">%1$d favorites</item>
+    </plurals>
     <string name="settings_data_export_success">Backup exported successfully</string>
     <string name="settings_data_export_failure">Could not save the backup. Check storage, access to all local playlists and the 8\u00A0MB file limit. Do not use the incomplete file.</string>
     <string name="settings_data_import_failure">Could not restore this file. Check that it is a valid Zorik backup, no larger than 8\u00A0MB, and that storage is available. Existing playlists, favorites and settings were not changed.</string>
-    <string name="settings_data_import_limit">Not added: %1$d playlists — the limit of 10 saved sources was reached.</string>
+    <plurals name="settings_data_import_limit">
+        <item quantity="one">Not added: %1$d playlist — the limit of %2$d saved sources was reached.</item>
+        <item quantity="other">Not added: %1$d playlists — the limit of %2$d saved sources was reached.</item>
+    </plurals>
     <string name="settings_data_picker_unavailable">A system file picker is unavailable or blocked on this device. Save or restore your backup on a phone with a file picker.</string>
     <string name="cache_playlist_label">Playlist cache</string>
     <string name="cache_epg_label">TV guide cache</string>
@@ -249,7 +260,7 @@
     <string name="settings_diagnostics_route_direct">Direct</string>
     <string name="settings_diagnostics_route_remux">Remux</string>
     <string name="settings_diagnostics_route_rewrite">Proxy rewrite</string>
-    <string name="settings_diagnostics_route_line">%1$s: %2$d attempted, %3$d played, %4$d failed</string>
+    <string name="settings_diagnostics_route_line">%1$s: attempted %2$d, played %3$d, failed %4$d</string>
     <string name="settings_diagnostics_route_never_cast">Nothing has been cast from this device yet.</string>
     <!-- Generic "Open" action for LinkRow (Help/Terms) - distinct from settings_battery_optimization_button,
          which is specific to the battery optimization row and must not be reused elsewhere. -->
@@ -340,10 +351,22 @@
     <string name="player_sleep_timer">Sleep timer</string>
     <string name="player_sleep_timer_minutes">%1$d\u00A0min</string>
     <string name="player_sleep_timer_cancel">Turn off timer</string>
-    <string name="player_brightness_decrease">Decrease brightness, currently %1$d percent</string>
-    <string name="player_brightness_increase">Increase brightness, currently %1$d percent</string>
-    <string name="player_volume_decrease">Decrease volume, currently %1$d percent</string>
-    <string name="player_volume_increase">Increase volume, currently %1$d percent</string>
+    <plurals name="player_brightness_decrease">
+        <item quantity="one">Decrease brightness, currently %1$d percent</item>
+        <item quantity="other">Decrease brightness, currently %1$d percent</item>
+    </plurals>
+    <plurals name="player_brightness_increase">
+        <item quantity="one">Increase brightness, currently %1$d percent</item>
+        <item quantity="other">Increase brightness, currently %1$d percent</item>
+    </plurals>
+    <plurals name="player_volume_decrease">
+        <item quantity="one">Decrease volume, currently %1$d percent</item>
+        <item quantity="other">Decrease volume, currently %1$d percent</item>
+    </plurals>
+    <plurals name="player_volume_increase">
+        <item quantity="one">Increase volume, currently %1$d percent</item>
+        <item quantity="other">Increase volume, currently %1$d percent</item>
+    </plurals>
     <string name="player_back_to_channels">Back to channels</string>
     <string name="player_toggle_controls">Show or hide player controls</string>
     <string name="player_next_channels_title">Next channels</string>
@@ -520,7 +543,10 @@
     <string name="playlist_sources_saving">Saving playlist changes…</string>
     <string name="playlist_sources_save_failed">Changes were not saved. Retry before closing the app.</string>
     <string name="playlist_sources_retry_save">Retry saving</string>
-    <string name="playlist_sources_limit">You can save up to %1$d playlists. Remove one before adding another.</string>
+    <plurals name="playlist_sources_limit">
+        <item quantity="one">You can save only %1$d playlist. Remove it before adding another.</item>
+        <item quantity="other">You can save up to %1$d playlists. Remove one before adding another.</item>
+    </plurals>
     <string name="download_banner_expand">Show download details</string>
     <string name="download_banner_collapse">Hide download details</string>
     <string name="local_video_open">Open video file</string>

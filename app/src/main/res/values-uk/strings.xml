@@ -227,11 +227,28 @@
     <string name="settings_data_export_warning_message">Копія може містити паролі провайдера та приватні посилання. Файл буде зашифровано вашою парольною фразою. Збережіть її: Zorik не може відновити забутий пароль.</string>
     <string name="settings_data_export_confirm">Продовжити</string>
     <string name="settings_data_import">Відновити з файлу</string>
-    <string name="settings_data_import_summary">Імпортовано: %1$d плейлисти, %2$d улюблених</string>
+    <string name="settings_data_import_summary">Імпортовано: %1$s, %2$s</string>
+    <plurals name="settings_data_import_playlists">
+        <item quantity="one">%1$d плейлист</item>
+        <item quantity="few">%1$d плейлисти</item>
+        <item quantity="many">%1$d плейлистів</item>
+        <item quantity="other">%1$d плейлиста</item>
+    </plurals>
+    <plurals name="settings_data_import_favorites">
+        <item quantity="one">%1$d улюблений</item>
+        <item quantity="few">%1$d улюблені</item>
+        <item quantity="many">%1$d улюблених</item>
+        <item quantity="other">%1$d улюбленого</item>
+    </plurals>
     <string name="settings_data_export_success">Резервну копію успішно експортовано</string>
     <string name="settings_data_export_failure">Не вдалося зберегти копію. Перевірте сховище, доступ до всіх локальних плейлистів та обмеження файлу 8\u00A0МБ. Не використовуйте незавершений файл.</string>
     <string name="settings_data_import_failure">Не вдалося відновити файл. Перевірте, що це справна копія Zorik розміром до 8\u00A0МБ і що сховище доступне. Поточні плейлисти, улюблені канали та налаштування не змінено.</string>
-    <string name="settings_data_import_limit">Не додано: %1$d плейлистів — досягнуто ліміту 10 збережених джерел.</string>
+    <plurals name="settings_data_import_limit">
+        <item quantity="one">Не додано: %1$d плейлист — досягнуто ліміту %2$d збережених джерел.</item>
+        <item quantity="few">Не додано: %1$d плейлисти — досягнуто ліміту %2$d збережених джерел.</item>
+        <item quantity="many">Не додано: %1$d плейлистів — досягнуто ліміту %2$d збережених джерел.</item>
+        <item quantity="other">Не додано: %1$d плейлиста — досягнуто ліміту %2$d збережених джерел.</item>
+    </plurals>
     <string name="settings_data_picker_unavailable">На цьому пристрої системний вибір файлів відсутній або заблокований. Збережіть чи відновіть копію на телефоні з файловим менеджером.</string>
     <string name="cache_playlist_label">Кеш плейлиста</string>
     <string name="cache_epg_label">Кеш телепрограми</string>
@@ -344,10 +361,30 @@
     <string name="player_sleep_timer">Таймер сну</string>
     <string name="player_sleep_timer_minutes">%1$d\u00A0хв</string>
     <string name="player_sleep_timer_cancel">Вимкнути таймер</string>
-    <string name="player_brightness_decrease">Зменшити яскравість, зараз %1$d відсотків</string>
-    <string name="player_brightness_increase">Збільшити яскравість, зараз %1$d відсотків</string>
-    <string name="player_volume_decrease">Зменшити гучність, зараз %1$d відсотків</string>
-    <string name="player_volume_increase">Збільшити гучність, зараз %1$d відсотків</string>
+    <plurals name="player_brightness_decrease">
+        <item quantity="one">Зменшити яскравість, зараз %1$d відсоток</item>
+        <item quantity="few">Зменшити яскравість, зараз %1$d відсотки</item>
+        <item quantity="many">Зменшити яскравість, зараз %1$d відсотків</item>
+        <item quantity="other">Зменшити яскравість, зараз %1$d відсотка</item>
+    </plurals>
+    <plurals name="player_brightness_increase">
+        <item quantity="one">Збільшити яскравість, зараз %1$d відсоток</item>
+        <item quantity="few">Збільшити яскравість, зараз %1$d відсотки</item>
+        <item quantity="many">Збільшити яскравість, зараз %1$d відсотків</item>
+        <item quantity="other">Збільшити яскравість, зараз %1$d відсотка</item>
+    </plurals>
+    <plurals name="player_volume_decrease">
+        <item quantity="one">Зменшити гучність, зараз %1$d відсоток</item>
+        <item quantity="few">Зменшити гучність, зараз %1$d відсотки</item>
+        <item quantity="many">Зменшити гучність, зараз %1$d відсотків</item>
+        <item quantity="other">Зменшити гучність, зараз %1$d відсотка</item>
+    </plurals>
+    <plurals name="player_volume_increase">
+        <item quantity="one">Збільшити гучність, зараз %1$d відсоток</item>
+        <item quantity="few">Збільшити гучність, зараз %1$d відсотки</item>
+        <item quantity="many">Збільшити гучність, зараз %1$d відсотків</item>
+        <item quantity="other">Збільшити гучність, зараз %1$d відсотка</item>
+    </plurals>
     <string name="player_back_to_channels">Назад до каналів</string>
     <string name="player_toggle_controls">Показати або сховати елементи керування</string>
     <string name="player_next_channels_title">Наступні канали</string>
@@ -526,7 +563,12 @@
     <string name="playlist_sources_saving">Зберігаємо зміни плейлистів…</string>
     <string name="playlist_sources_save_failed">Зміни не збережено. Спробуйте ще раз перед закриттям застосунку.</string>
     <string name="playlist_sources_retry_save">Повторити збереження</string>
-    <string name="playlist_sources_limit">Можна зберегти до %1$d плейлистів. Видаліть один, перш ніж додавати інший.</string>
+    <plurals name="playlist_sources_limit">
+        <item quantity="one">Можна зберегти до %1$d плейлиста. Видаліть один, перш ніж додавати інший.</item>
+        <item quantity="few">Можна зберегти до %1$d плейлистів. Видаліть один, перш ніж додавати інший.</item>
+        <item quantity="many">Можна зберегти до %1$d плейлистів. Видаліть один, перш ніж додавати інший.</item>
+        <item quantity="other">Можна зберегти до %1$d плейлиста. Видаліть один, перш ніж додавати інший.</item>
+    </plurals>
     <string name="download_banner_expand">Показати деталі завантажень</string>
     <string name="download_banner_collapse">Приховати деталі завантажень</string>
     <string name="local_video_open">Відкрити відеофайл</string>

@@ -13,7 +13,10 @@
 #     line could break there, which at large font sizes left "8" at the end of one line and "MB" at
 #     the start of the next. These take a no-break space, written \u00A0;
 #   - a per-second unit whose slash the line could break after ("8000 кбіт/" + "с"): these take a
-#     word joiner after the slash, written \u2060.
+#     word joiner after the slash, written \u2060;
+#   - a count in front of a word in a <string> ("%1$d плейлисти"): a <string> has one fixed form,
+#     which agrees with some counts and not others ("1 плейлисти", "Imported: 1 playlists"). The
+#     sentence goes in <plurals>, one <item> per form. A unit after \u00A0 is not a word here.
 #
 # Only text inside <string> and <item> is checked; comments may say anything.
 #
@@ -26,13 +29,17 @@ RES="${RES:-app/src/main/res}"
 export LC_ALL=C.UTF-8
 # One string value per line: the opening tag, then text up to the next markup.
 VALUE='<(string|item)\b[^>]*>[^<]*'
+STRING_VALUE='<string\b[^>]*>[^<]*'
 
 failures=""
 check() {
-    local description=$1 pattern=$2
-    shift 2
+    check_values "$VALUE" "$@"
+}
+check_values() {
+    local value=$1 description=$2 pattern=$3
+    shift 3
     local found
-    found=$(grep -HnE "${VALUE}${pattern}" "$@" || true)
+    found=$(grep -HnE "${value}${pattern}" "$@" || true)
     if [ -n "$found" ]; then
         failures+="${description}:"$'\n'"${found}"$'\n'
     fi
@@ -47,6 +54,8 @@ check "number and unit split by an ordinary space (use \\u00A0)" \
 check "digit group split by an ordinary space (use \\u00A0)" '[0-9] [0-9]{3}([^0-9]|$)' "$RES"/values*/*.xml
 check "× between numbers with ordinary spaces (use \\u00A0)" '([0-9d] ×|× [0-9%])' "$RES"/values*/*.xml
 check "per-second unit that can break after its slash (use /\\u2060)" '(кбіт|кбит|кадр|kbit|bit)/(s|с)' \
+    "$RES"/values*/*.xml
+check_values "$STRING_VALUE" "count in front of a word in a <string> (use <plurals>)" '%([0-9]\$)?d [[:alpha:]]' \
     "$RES"/values*/*.xml
 
 if [ -n "$failures" ]; then

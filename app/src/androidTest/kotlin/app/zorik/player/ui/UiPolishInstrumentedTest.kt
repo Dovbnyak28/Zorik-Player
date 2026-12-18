@@ -253,7 +253,8 @@ class UiPolishInstrumentedTest {
         try {
             rule.onNodeWithText(label(R.string.player_more_controls)).performScrollTo().performClick()
             rule.onNodeWithText(label(R.string.player_levels)).performClick()
-            val prefix = rule.activity.getString(R.string.player_volume_decrease, 0).substringBefore('0')
+            val prefix = rule.activity.resources.getQuantityString(R.plurals.player_volume_decrease, 0, 0)
+                .substringBefore('0')
             val decrease = rule.onNodeWithContentDescription(prefix, substring = true)
             decrease.performScrollTo().assertIsDisplayed()
             audio.setStreamVolume(AudioManager.STREAM_MUSIC, 3, 0)
@@ -268,7 +269,8 @@ class UiPolishInstrumentedTest {
     @Test fun moreMenuKeepsAccessibleLevelButtonsOperable() {
         rule.onNodeWithText(label(R.string.player_more_controls)).performScrollTo().performClick()
         rule.onNodeWithText(label(R.string.player_levels)).performClick()
-        val prefix = rule.activity.getString(R.string.player_brightness_increase, 0).substringBefore('0')
+        val prefix = rule.activity.resources.getQuantityString(R.plurals.player_brightness_increase, 0, 0)
+            .substringBefore('0')
         val increase = rule.onNodeWithContentDescription(prefix, substring = true)
         increase.performScrollTo().assertIsDisplayed()
         val before = increase.fetchSemanticsNode().config[SemanticsProperties.ContentDescription]

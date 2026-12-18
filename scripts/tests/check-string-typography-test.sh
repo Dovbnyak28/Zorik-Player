@@ -35,6 +35,19 @@ expect 0 "$(cat <<'TEXT'
 %1$d\u00A0kbps, %1$s\u00A0kHz, +10\u00A0sec
 TEXT
 )"
+expect 1 'Імпортовано: %1$d плейлисти'
+expect 1 'Знайдено: %1$d із %2$d зразків'
+expect 1 'зараз %d відсотків'
+expect 0 "$(cat <<'TEXT'
+Заблоковані канали (%1$d), %1$d / %2$d, %1$d%%, Доріжка %1$d, %1$d\u00A0хв
+TEXT
+)"
+# A counted noun belongs in <plurals>, where each <item> already agrees with its count.
+mkdir -p "$work/values-uk"
+printf '<resources>\n    <plurals name="sample">\n        <item quantity="few">%%1$d плейлисти</item>\n    </plurals>\n</resources>\n' \
+  > "$work/values-uk/strings.xml"
+RES="$work" "$BASH" "$checker" >/dev/null
+checks=$((checks + 1))
 "$BASH" "$checker" >/dev/null
 checks=$((checks + 1))
 printf 'check-string-typography-test: OK (%s cases)\n' "$checks"

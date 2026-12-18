@@ -29,6 +29,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -130,14 +131,18 @@ internal fun BackupImportSummaryBanner(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val playlists = summary.importedSourceCount
+    val favorites = summary.importedFavoriteCount
     BackupNoticeBanner(
         text = when {
             summary.fileRejected -> stringResource(R.string.settings_data_import_failure)
             summary.persistenceFailed -> stringResource(R.string.settings_data_import_persistence_failure)
             else -> stringResource(
-                R.string.settings_data_import_summary, summary.importedSourceCount, summary.importedFavoriteCount,
+                R.string.settings_data_import_summary,
+                pluralStringResource(R.plurals.settings_data_import_playlists, playlists, playlists),
+                pluralStringResource(R.plurals.settings_data_import_favorites, favorites, favorites),
             ) + if (summary.sourceLimitExceededCount > 0) {
-                "\n" + stringResource(R.string.settings_data_import_limit, summary.sourceLimitExceededCount)
+                "\n" + importLimitText(summary.sourceLimitExceededCount)
             } else {
                 ""
             }
