@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import coil3.EventListener
@@ -84,8 +85,7 @@ class ChannelArtworkInstrumentedTest {
         rule.setContent {
             ZorikTheme(AppTheme.CINEMA) { ChannelIcon(channel, { file }, refreshKey = refresh.value) }
         }
-        rule.waitUntil(10_000) { errors.get() == 1 }
-        rule.onNodeWithText("AN").assertIsDisplayed()
+        awaitInitialsAfterFailedDecode("AN")
         writeLogo(file)
         rule.runOnIdle { refresh.value++ }
         awaitSuccessfulDecode()
@@ -149,6 +149,17 @@ class ChannelArtworkInstrumentedTest {
             bitmap.eraseColor(0xFFE00000.toInt())
             file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         } finally { bitmap.recycle() }
+    }
+
+    /**
+     * Coil calls the listener on a worker thread and publishes the error to the composition only after
+     * the listener returns, so at `errors == 1` the tile may still be the undecodable logo. The count
+     * comes first because the same initials also stand in before the file is resolved.
+     */
+    private fun awaitInitialsAfterFailedDecode(initials: String) {
+        rule.waitUntil(10_000) { errors.get() == 1 }
+        rule.waitUntil(10_000) { rule.onAllNodesWithText(initials).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText(initials).assertIsDisplayed()
     }
 
     private fun awaitSuccessfulDecode() {

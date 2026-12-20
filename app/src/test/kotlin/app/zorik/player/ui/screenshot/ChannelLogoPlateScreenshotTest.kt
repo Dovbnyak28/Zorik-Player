@@ -30,6 +30,7 @@ import coil3.request.allowHardware
 import com.github.takahirom.roborazzi.captureRoboImage
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
+import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Before
 import org.junit.Rule
@@ -67,7 +68,11 @@ class ChannelLogoPlateScreenshotTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         previousLoader = SingletonImageLoader.get(context)
         // Coil's legacy decoder runs on the host; hardware bitmaps need a device.
+        // By default Coil calls the listener on a worker thread before it publishes the result to the
+        // composition, so the screenshot could miss a logo already counted. On the main
+        // thread both happen in one step.
         loader = ImageLoader.Builder(context).components { add(BitmapFactoryDecoder.Factory()) }
+            .coroutineContext(Dispatchers.Main.immediate)
             .allowHardware(false).eventListener(object : EventListener() {
                 override fun onSuccess(request: ImageRequest, result: SuccessResult) {
                     decoded.incrementAndGet()

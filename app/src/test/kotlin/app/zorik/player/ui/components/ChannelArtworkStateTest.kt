@@ -32,6 +32,7 @@ import app.zorik.player.ui.theme.ZorikTheme
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Before
 import org.junit.Assert.assertNotNull
@@ -65,7 +66,11 @@ class ChannelArtworkStateTest {
         val context = ApplicationProvider.getApplicationContext<Context>()
         previousLoader = SingletonImageLoader.get(context)
         // Use Coil's real legacy decoder on the host; hardware ImageDecoder buffers require a device.
+        // By default Coil calls the listener on a worker thread before it publishes the result to the
+        // composition, so a count could be up while the tile was still the old one. On the main
+        // thread both happen in one step.
         loader = ImageLoader.Builder(context).components { add(BitmapFactoryDecoder.Factory()) }
+            .coroutineContext(Dispatchers.Main.immediate)
             .allowHardware(false).eventListener(object : EventListener() {
             override fun onError(request: ImageRequest, result: ErrorResult) {
                 decodeErrors.incrementAndGet()
