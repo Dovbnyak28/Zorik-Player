@@ -46,6 +46,10 @@ local build produces.
   (it only did so automatically from Android 12; older releases paused the video instead).
 - Android TV: closing the player after the playlist changed under it (a refresh that removed the
   channel) now puts the focus back on the nearest channel, not on the search field.
+- Channels whose address carries its own headers, the way Kodi playlists write them
+  (`http://.../stream|User-Agent=...&Referer=...`), now play: the headers are sent and the rest is
+  the address. Before, the whole line was requested and the server did not know it. Works the same
+  for Chromecast and DLNA; favorites, channel locks and already loaded playlists are unaffected.
 - A playlist file that can no longer be read (moved, deleted, or its read permission expired) now
   says "Could not read the file" instead of "Network error", which sent people to check their Wi-Fi.
 - Dependencies: Google Play Billing 9.1, Media3 1.11.1 (software decoder rebuilt and re-verified against

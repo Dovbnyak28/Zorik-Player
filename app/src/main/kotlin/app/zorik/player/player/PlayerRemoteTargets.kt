@@ -4,6 +4,7 @@ import app.zorik.player.dlna.DlnaConnectionState
 import app.zorik.player.dlna.DlnaSessionRepository
 import app.zorik.player.log.AppLog
 import app.zorik.player.playlist.M3uChannel
+import app.zorik.player.playlist.streamRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.yield
@@ -144,13 +145,14 @@ internal class PlayerRemoteTargets(
 
     /** Tells both receivers which channel is now current. */
     fun setActiveChannel(index: Int, channel: M3uChannel, logoUrl: String?) {
+        val request = channel.streamRequest()
         castPort.setActiveChannel(
             PlayerCastChannel(
                 index = index,
-                streamUrl = channel.streamUrl,
+                streamUrl = request.url,
                 title = channel.displayName,
-                userAgent = channel.userAgent,
-                referrer = channel.referrer,
+                userAgent = request.userAgent,
+                referrer = request.referrer,
                 logoUrl = logoUrl,
                 localVideo = channel.localVideo,
             ),
@@ -160,7 +162,7 @@ internal class PlayerRemoteTargets(
         // during a DLNA cast would change nothing anywhere - the TV keeps the old channel and the
         // phone plays nothing.
         dlnaRepository.setActiveChannel(
-            channel.streamUrl, channel.displayName, channel.userAgent, channel.referrer, channel.localVideo,
+            request.url, channel.displayName, request.userAgent, request.referrer, channel.localVideo,
         )
     }
 

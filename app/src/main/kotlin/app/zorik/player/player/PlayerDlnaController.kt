@@ -3,6 +3,7 @@ package app.zorik.player.player
 import app.zorik.player.dlna.DlnaDevice
 import app.zorik.player.dlna.DlnaSessionRepository
 import app.zorik.player.playlist.M3uChannel
+import app.zorik.player.playlist.streamRequest
 
 /** User-initiated DLNA operations, separate from PlayerViewModel's Media3 wiring. */
 class PlayerDlnaController(
@@ -15,9 +16,10 @@ class PlayerDlnaController(
     /** No-op with no channel loaded - there would be nothing to hand the renderer. */
     fun connect(device: DlnaDevice) {
         val channel = currentChannel() ?: return
+        val request = channel.streamRequest()
         beforeConnect()
         repository.connect(
-            device, channel.streamUrl, channel.displayName, channel.userAgent, channel.referrer, channel.localVideo,
+            device, request.url, channel.displayName, request.userAgent, request.referrer, channel.localVideo,
         )
     }
 

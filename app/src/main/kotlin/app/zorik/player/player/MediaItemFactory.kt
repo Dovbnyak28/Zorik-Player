@@ -6,12 +6,13 @@ import androidx.media3.common.PlaybackException
 import app.zorik.player.core.media.StreamMimeClassifier
 import app.zorik.player.core.media.StreamType
 import app.zorik.player.playlist.M3uChannel
+import app.zorik.player.playlist.streamRequest
 
 object MediaItemFactory {
 
     fun forChannel(channel: M3uChannel): MediaItem = channel.localVideo?.let { video ->
         MediaItem.Builder().setUri(video.uri).setMimeType(video.mimeType).build()
-    } ?: forChannel(channel.streamUrl)
+    } ?: forChannel(channel.streamRequest().url)
 
     fun forChannel(streamUrl: String, progressive: Boolean = false): MediaItem {
         val mimeType = if (progressive) null else when (StreamMimeClassifier.classify(streamUrl)) {

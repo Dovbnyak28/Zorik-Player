@@ -2,6 +2,7 @@ package app.zorik.player.player
 
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
+import app.zorik.player.playlist.M3uChannel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -28,6 +29,15 @@ class MediaItemFactoryTest {
         )
         listOf("https://x/a.m3u8", "https://x/live/123").forEach {
             assertEquals(MimeTypes.APPLICATION_M3U8, MediaItemFactory.forChannel(it).localConfiguration!!.mimeType)
+        }
+    }
+
+    @Test fun `headers after a pipe do not hide the container extension`() {
+        val expected = mapOf("a.ts" to null, "a.mp4" to null, "a.mpd" to MimeTypes.APPLICATION_MPD)
+        for ((file, mimeType) in expected) {
+            val item = MediaItemFactory.forChannel(M3uChannel("News", "https://x/$file|User-Agent=Agent"))
+            assertEquals("https://x/$file", item.localConfiguration!!.uri.toString())
+            assertEquals(file, mimeType, item.localConfiguration!!.mimeType)
         }
     }
 

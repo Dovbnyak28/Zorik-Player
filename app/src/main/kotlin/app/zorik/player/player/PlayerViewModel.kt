@@ -15,6 +15,7 @@ import app.zorik.player.dlna.DlnaSessionRepository
 import app.zorik.player.favorites.FavoriteKey
 import app.zorik.player.R
 import app.zorik.player.playlist.M3uChannel
+import app.zorik.player.playlist.streamRequest
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -323,7 +324,7 @@ class PlayerViewModel(application: Application) : AndroidViewModel(application) 
         retryScheduler.cancel()
         val channel = transition.channel
         if (channel.localVideo == null) preferences.lastWatchedChannelKey = FavoriteKey.of(channel)
-        dataSourceFactory.setChannelHeaders(channel.userAgent, channel.referrer)
+        channel.streamRequest().let { dataSourceFactory.setChannelHeaders(it.userAgent, it.referrer) }
         exoPlayer.setMediaItem(MediaItemFactory.forChannel(channel))
         val preparesLocally = LocalPlaybackPolicy.shouldPrepareLocally(isRemoteCasting) && !foreground.isInBackground
         if (preparesLocally) {
